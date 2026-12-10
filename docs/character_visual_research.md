@@ -81,6 +81,28 @@ Use **A as the base, and add B and the face system on top**. This is the Factory
 - paid API access for the bake-off (Meshy Pro or Tripo credits), or a Hugging Face account with ZeroGPU quota for TRELLIS.2 and Hunyuan;
 - 3–5 reference characters that define "acceptable" for us.
 
+## 7. Requirement update: fully automatic generation from the customer's photo
+
+Decision (product): every customer character is **generated automatically from their photo**. No human works on a customer's character. Artists may only make one-off, shared assets: the style guide, the face sprite style and shop items. The pipeline below meets that requirement, and section 5 changes as follows. Templates become optional, there for fallback and for socket fitting. They are not the source of each character.
+
+| Step | Automatic stage | Model or tool (2026-12) | Why it raises quality |
+|---|---|---|---|
+| 1 | Consent and age check, then segment the subject | VLM plus a matting model | A clean input. Personality is never inferred. |
+| 2 | **Stylize** into a 3D-friendly canonical concept: full body, front, A-pose, eyes open, mouth closed, plain background. Three briefs. | Qwen-Image-Edit-2511, then the TLA style LoRA (section 8 of the factory doc) | Image-to-3D quality depends most on a clean, consistent source image [V14][V15]. The LoRA makes every output on-brand. |
+| 3 | **Multi-view** (back, left, right) from the concept | The same image editor | Multi-view input (Hunyuan3D 3.1, Tripo multiview) fixes the guessed back side. |
+| 4 | **Mesh**: image or multi-view to textured GLB, 30–40k triangles | Meshy 7.1, Tripo H3.1, TRELLIS.2 or Hunyuan3D 3.1, behind one provider interface | Picked by the bake-off. Routing can be per species. |
+| 5 | **Auto-rig** plus a shared clip library | Meshy or Tripo rig APIs (Meshy adds quadruped), or UniRig self-hosted | The same animations for every character. |
+| 6 | **Face layer**: generate the expression sheet from the concept (joy, sad, surprise, angry, sleepy, wink), cut out the eye and mouth sprites, and project them as a swappable decal on the head | The image editor plus segmentation | Generated meshes bake the face in and cannot emote. This gives Animal Crossing-style drawn expressions with no rig [V1]. |
+| 7 | **Sockets** for shop items: fit hat, glasses, back and hand anchors from rig bones and head bounds | Code | Universal shop items still fit. |
+| 8 | **Quality gate**: render turntable frames, then a VLM scores on-model, cute, clean face, no fused limbs and the triangle budget. On a fail, retry with a new seed. After 2 fails, fall back to the nearest template coloured from the concept. | VLM plus code | No human, and no broken character reaches a customer. |
+
+Cost per character, estimated from listed prices:
+- Meshy textured + rig + animation is listed at $1.52 [fal].
+- Image edits cost cents each.
+- Expect about $1–3 for three concepts plus one chosen 3D model, if only the concept the customer picks goes to 3D.
+
+Runner: `research/factory/auto3d.py`. Steps 2–4 and 6 are implemented, plus basic gate checks; providers are `meshy|tripo|trellis2|hunyuan` via fal.ai. First run (2026-12-10) was blocked: the fal.ai account balance is exhausted, and nothing was generated.
+
 ## Sources (checked 2026-12-10)
 
 - [V1] 80.lv, Custom Animal Crossing villager rig in Blender: https://80.lv/articles/custom-animal-crossing-villager-3d-rig-built-in-blender
