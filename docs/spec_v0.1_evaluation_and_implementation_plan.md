@@ -1,6 +1,8 @@
 # TLA Living World — Spec v0.1 evaluation and implementation plan
 **Date:** 2026-12-10 | **Input:** `TLA_Living_World_Technical_Spec_v0.1.md` | **Status:** proposal for founder review
 
+> **Update:** the findings here, plus further research and the EN/JA/VI language requirement, are folded into `TLA_Living_World_Technical_Spec_v0.2.md`. Where the two differ, v0.2 wins, especially on Vietnam entry, the companion safety layer, unit economics, and scope cut #4 below.
+
 ---
 
 ## Part A — Evaluation
@@ -94,7 +96,8 @@ The spec is **sound enough to start the two-week feasibility sprint**, but not y
 | Image preview | One managed image-edit API; Qwen-Image-Edit local benchmark on the 3090 in parallel, not blocking |
 | Auth | Managed OIDC (e.g. Auth0/Clerk/Cognito); age gate at signup |
 | Hosting | Single region (Tokyo) managed containers + managed Postgres + managed Redis + S3-compatible storage |
-| Beta markets | JP + selected EN; exclude EU/IL until legal review |
+| Languages | **EN, JA, VI all P0** (UI + dialogue + safety + catalog); contract native linguists for JA and VI |
+| Beta markets | JP + EN (exclude EU/IL; CA/NY after legal sign-off); VN closed research test until a Vietnamese entity and G2 certification exist (spec v0.2 §14) |
 
 ### B1. Repository layout (refines §16)
 ```
@@ -203,10 +206,10 @@ Assumes the founder (full-stack) plus one contract 3D artist from day 1. Each st
 1. Voice moves to P1 (text + amplitude lip-sync on optional TTS).
 2. pgvector retrieval: relational facts only.
 3. Catalog 20 → 12 items; furniture placement on a fixed grid.
-4. Japanese drops to evaluation only (EN alpha).
+4. **Languages are not cut** (EN/JA/VI are a requirement). Instead, voice ships only in the languages that pass E3, and the journal narration LLM call is dropped in favour of templated recaps.
 5. Pet spike results are documented, not prototyped.
 
-Do **not** cut the validator, entitlement idempotency, deletion, or deterministic replay. Those are the things that cannot be retrofitted.
+Do **not** cut the validator, entitlement idempotency, deletion, deterministic replay, or the companion safety layer (crisis detection/referral and AI disclosure in all three languages). Those are the things that cannot be retrofitted.
 
 ### B5. Test strategy mapped to gates
 | Gate | Automated in CI | Manual / study |
