@@ -241,7 +241,8 @@ def extract_hosted(photo: Path, args) -> dict:
         "Describe only the VISUAL features of the main subject as JSON with keys: "
         "species (one of cat, dog, bunny, bear, other), fur (hex), accent (hex, lighter secondary colour), "
         'markings (subset of ["stripes","socks","eye_patch","spots","white_chest"]), '
-        "notes (max 4 short visual phrases). Do not guess personality, age, health or anything non-visual. JSON only."
+        "notes (max 4 short visual phrases). "
+        "Do not guess personality, age, health or anything non-visual. JSON only."
     )
     out = (
         client.chat_completion(
