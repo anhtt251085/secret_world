@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Credits } from "./Credits";
 import type { ApiClient, InteractionOut } from "../api/client";
 import { connectEvents } from "../api/events";
 import { translate } from "../i18n";
@@ -11,6 +12,8 @@ export function RoomView({ api }: { api: ApiClient }) {
   const t = (k: Parameters<typeof translate>[1]) => translate(locale, k);
   const [journal, setJournal] = useState<string[]>([]);
   const [resources, setResources] = useState<InteractionOut["safety"]>(null);
+  const [emotion, setEmotion] = useState<{ value: string; at: number } | null>(null);
+  const [gesture, setGesture] = useState<{ value: string; at: number } | null>(null);
   const id = character!.id;
 
   const refresh = useCallback(async () => {
@@ -28,7 +31,11 @@ export function RoomView({ api }: { api: ApiClient }) {
 
   const apply = (res: InteractionOut) => {
     if (res.disclosure) addChat({ role: "system", text: res.disclosure });
-    if (res.reply) addChat({ role: "character", text: res.reply.speech });
+    if (res.reply) {
+      addChat({ role: "character", text: res.reply.speech });
+      setEmotion({ value: res.reply.emotion, at: Date.now() });
+      setGesture({ value: res.reply.gesture, at: Date.now() });
+    }
     setResources(res.safety);
     set({ snapshot: res.state });
   };
@@ -53,7 +60,14 @@ export function RoomView({ api }: { api: ApiClient }) {
           </span>
         )}
       </header>
-      <RoomScene room={room} snapshot={snapshot} onTap={onTap} />
+      <RoomScene
+        room={room}
+        snapshot={snapshot}
+        familyId={character!.family_id}
+        emotion={emotion}
+        gesture={gesture}
+        onTap={onTap}
+      />
       <p className="hint">{t("room.tap")}</p>
       {journal.length > 0 && (
         <section className="card">
@@ -78,6 +92,7 @@ export function RoomView({ api }: { api: ApiClient }) {
           <div key={i} className={`line ${c.role}`}>{c.text}</div>
         ))}
       </div>
+      <Credits label={t("credits.title")} />
       <ChatInput placeholder={t("chat.placeholder")} sendLabel={t("chat.send")} onSend={onSend} />
     </div>
   );

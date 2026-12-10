@@ -1,0 +1,63 @@
+{
+  "_comment": "Pinned third-party dev models. Binaries are not committed: run `make models`. Each entry keeps its license; check it before shipping anything.",
+  "files": [
+    {
+      "path": "avatar/vrm1_sample.vrm",
+      "url": "https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm",
+      "sha256": "12c2b97e95e700783a6a550dc0eee2d7880aeedccef9ae67bc4c5a2f0f2631a2",
+      "title": "VRM1_Constraint_Twist_Sample",
+      "author": "pixiv Inc.",
+      "license": "VRM Public License 1.0 (corporate commercial use, redistribution and modification allowed, credit not required)",
+      "license_url": "https://vrm.dev/licenses/1.0/"
+    },
+    {
+      "path": "anim/vrma_fixture.vrma",
+      "url": "https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm-animation/examples/models/test.vrma",
+      "sha256": "38d0fd12d61e896f1a970b5e358ebb41a96c8d5ee8e284496ea18f0ba1f04e7b",
+      "title": "three-vrm-animation example clip (test fixture for VRMA retargeting; not used in the app)",
+      "author": "pixiv Inc.",
+      "license": "MIT",
+      "license_url": "https://github.com/pixiv/three-vrm/blob/dev/LICENSE"
+    },
+    {
+      "path": "items/sheen_chair.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb",
+      "sha256": "f0af2a2b102d28d540236306ae19f8fb36842df76bd38cf76f063f9bd2853399",
+      "title": "SheenChair",
+      "author": "Eric Chadwick",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "path": "items/glam_velvet_sofa.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb",
+      "sha256": "67202c74a1a33377771f162dc7fad612a6c9bd51ee15124c488e9851d9ac5266",
+      "title": "GlamVelvetSofa",
+      "author": "Eric Chadwick",
+      "license": "CC-BY-4.0 (attribution required)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "manifest": {
+    "avatars": {
+      "chibi_human_v1": {
+        "model": "avatar/vrm1_sample.vrm",
+        "height": 1.4,
+        "gestures": {}
+      }
+    },
+    "items": {
+      "chair_wood": {
+        "model": "items/sheen_chair.glb",
+        "footprint": 0.7
+      },
+      "sofa_cloud": {
+        "model": "items/glam_velvet_sofa.glb",
+        "footprint": 1.6
+      }
+    },
+    "fixtures": {
+      "vrma": "anim/vrma_fixture.vrma"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+/**
+ * Browser end-to-end check of the room with real 3D models.
+ *
+ * Needs: `make models`, the API (`make dev`) and the web dev server (`make web`) running, and
+ * Playwright with Chromium available (`npx playwright install chromium` if it is not).
+ *   node apps/web/e2e/room-models.e2e.cjs            # WEB_URL / API_URL override the defaults
+ *
+ * Flow: onboard -> VRM avatar loads -> starter chair is a real model -> buy + place the sofa
+ * (fake payments) -> greeting makes the character wave -> credits list -> no page errors.
+ * Screenshots go to $OUT_DIR (default: the system temp dir).
+ */
+const assert = require("node:assert/strict");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const WEB = process.env.WEB_URL ?? "http://localhost:5173";
+const API = process.env.API_URL ?? "http://localhost:8000";
+const OUT = process.env.OUT_DIR ?? os.tmpdir();
+
+(async () => {
+  const user = `e2e_${Date.now()}`;
+  const H = { "x-dev-user": user, "content-type": "application/json" };
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const page = await browser.newPage({ locale: "ja-JP", viewport: { width: 1100, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const scene = page.locator(".scene");
+  const step = (msg) => console.log(`✓ ${msg}`);
+
+  await page.goto(WEB);
+  await page.locator("input").first().fill(user);
+  await page.getByRole("button").click();
+  await page.locator(".card input").first().fill("ハナ");
+  await page.locator("input[type=checkbox]").check();
+  await page.locator(".card button").click();
+
+  const t0 = Date.now();
+  await page.waitForSelector('.scene[data-avatar="vrm"]', { timeout: 60_000 });
+  step(`VRM avatar loaded (${Date.now() - t0} ms)`);
+  await page.waitForSelector('.scene[data-items-models="1"]', { timeout: 30_000 });
+  assert.equal(await scene.getAttribute("data-items-placeholders"), "3");
+  step("starter chair rendered from its glTF model, other starters as placeholders");
+  await page.screenshot({ path: path.join(OUT, "e2e_room.png") });
+
+  const req = page.request;
+  const checkout = await (await req.post(`${API}/v1/checkout`, { headers: H, data: { sku: "sofa_cloud", idempotency_key: `k-${Date.now()}` } })).json();
+  const orderId = checkout.order?.id ?? checkout.id;
+  assert.equal((await req.post(`${API}/v1/dev/payments/fake/${orderId}/pay`, { headers: H })).status(), 200);
+  const [character] = await (await req.get(`${API}/v1/characters`, { headers: H })).json();
+  const room = await (await req.get(`${API}/v1/characters/${character.id}/room`, { headers: H })).json();
+  const inventory = await (await req.get(`${API}/v1/inventory`, { headers: H })).json();
+  const sofa = (inventory.entitlements ?? inventory.items ?? inventory).find((e) => e.sku === "sofa_cloud");
+  assert.ok(sofa, "sofa granted after payment");
+  const items = room.items.map(({ entitlement_id, x, z, rotation_deg }) => ({ entitlement_id, x, z, rotation_deg }));
+  items.push({ entitlement_id: sofa.id, x: -1.7, z: 1.5, rotation_deg: 30 });
+  const put = await req.put(`${API}/v1/rooms/${room.id}/layout`, { headers: H, data: { layout_version: room.layout_version, items } });
+  assert.equal(put.status(), 200, await put.text());
+  await page.waitForSelector('.scene[data-items-models="2"]', { timeout: 30_000 });
+  step("purchased sofa placed and rendered from its glTF model (live event)");
+
+  await page.locator("textarea").fill("こんにちは");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('.scene[data-gesture^="wave:"]', { timeout: 15_000 });
+  step(`greeting reply played gesture ${await scene.getAttribute("data-gesture")}`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT, "e2e_wave.png") });
+
+  await page.locator("details.credits summary").click();
+  const credits = await page.locator("details.credits li").allInnerTexts();
+  assert.ok(credits.some((c) => c.includes("CC-BY-4.0")), "CC-BY attribution is shown");
+  assert.ok(!credits.some((c) => c.includes("fixture")), "test fixtures are not credited in the app");
+  step(`${credits.length} model credits shown`);
+
+  assert.deepEqual(errors, [], "no page errors");
+  step(`no page errors; screenshots in ${OUT}`);
+  await browser.close();
+})().catch((e) => {
+  console.error("✗", e.message);
+  process.exit(1);
+});

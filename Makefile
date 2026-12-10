@@ -1,4 +1,4 @@
-.PHONY: install dev test test-pg lint fmt schemas openapi migrate web web-build web-test drift check
+.PHONY: install dev test test-pg lint fmt schemas openapi migrate web web-build web-test drift models e2e check
 
 install:            ## install Python + web dependencies
 	uv sync
@@ -31,6 +31,9 @@ openapi:            ## regenerate the OpenAPI document and the web client's type
 migrate:            ## alembic upgrade head (uses TLA_DATABASE_URL)
 	cd services/api && uv run alembic upgrade head
 
+models:             ## download pinned third-party dev models (VRM avatar, furniture) into apps/web/public/models
+	python3 scripts/fetch_models.py
+
 web:
 	cd apps/web && npm run dev
 
@@ -41,6 +44,9 @@ drift:              ## fail if generated contracts / OpenAPI are stale
 	uv run python -m tla_contracts.export --check
 	uv run tla-api openapi --out var/openapi.check.json
 	diff -q var/openapi.check.json packages/contracts/openapi.json
+
+e2e:                ## browser test with real models; needs `make models`, `make dev` and `make web` running
+	cd apps/web && npm run e2e
 
 web-test:
 	cd apps/web && npm run typecheck && npm test

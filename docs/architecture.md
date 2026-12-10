@@ -18,6 +18,8 @@ services/api             tla_api: FastAPI service
   locales/{en,ja,vi}     server-side strings (errors, safety, journal, fallbacks)
   migrations/            Alembic (async)
 assets/catalog           item catalog (localized names, per-market prices)
+assets/models            models.lock.json: pinned third-party 3D models (URL, SHA-256, license)
+scripts/fetch_models.py  `make models`: download + verify into apps/web/public/models, write manifest.json
 infra/                   Dockerfile, docker-compose (Postgres)
 ```
 
@@ -73,6 +75,25 @@ EN/JA/VI are first-class:
 - Catalogs, items and the journal are localized.
 - Prices are per market (USD/JPY/VND). The market follows the account country.
 
+## 3D rendering (web)
+
+- `render/models.ts` reads `/models/manifest.json`. That file maps avatar families and catalog
+  SKUs to model files, gives each item a target size in metres (`footprint`) and each avatar a
+  target `height`, and lists credits.
+- Models are auto-fitted: scaled to size, centred, and stood on the floor. Lights embedded in
+  item models are removed.
+- Anything missing or failing to load falls back to a placeholder, so the room always renders.
+- `render/avatar.ts`:
+  - **Placeholder figure:** used when there is no VRM.
+  - **VRM avatar:** idle rest pose (arms down, breathing, sway), blinking, and cross-faded
+    expressions mapped from the TLA emotions.
+  - **Gestures:** VRMA clips when the manifest names one, otherwise procedural (wave, nod,
+    shake_head, think, laugh).
+- Load state is exposed on the scene element as `data-avatar`, `data-items-models`,
+  `data-items-placeholders` and `data-gesture`, which the e2e test and debugging use.
+- The licensing check is part of the data: every displayed model needs a credit, and the
+  credits are shown in the UI (CC-BY requires this).
+
 ## Known gaps (next steps)
 
 - The keyword moderation adapter is a placeholder. A real classifier adapter is needed before
@@ -83,5 +104,7 @@ EN/JA/VI are first-class:
   single process.
 - Checkout calls the provider inside the DB transaction. This should move to an outbox.
 - Durable sim events grow quickly. Compaction or snapshots are needed later.
-- The web client uses a placeholder avatar. VRM loading exists (`render/avatar.ts`) but no
-  asset is shipped.
+- The 3D models are third-party dev stand-ins: pixiv's VRM 1.0 sample avatar and Khronos
+  sample furniture (a chair and a sofa). Most catalog items still render as placeholder boxes.
+  Before launch, the `chibi_human_v1` family needs its own VRM with the `tla_curious`
+  expression, plus authored VRMA gesture clips.

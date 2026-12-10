@@ -13,14 +13,17 @@ Requirements: [uv](https://docs.astral.sh/uv/) (Python 3.12) and Node 20+.
 
 ```bash
 make install        # uv sync + npm install
+make models         # optional: fetch the pinned VRM avatar + furniture models (~18 MB, sha256-checked)
 make dev            # API on :8000 (SQLite, scripted LLM, fake payments, dev auth)
 make web            # web client on :5173 (proxies /v1 to the API)
 ```
 
-Open http://localhost:5173, choose any dev user name, then create a character.
+Open http://localhost:5173, choose any dev user name, then create a character. Without
+`make models` the room uses placeholder shapes.
 
 ```bash
 make test           # Python tests (behavior, contracts, API)
+make e2e            # browser test with the real models (needs make models, make dev, make web)
 make lint           # ruff
 make check          # everything CI runs, including contract/OpenAPI drift and the web build
 ```
@@ -38,3 +41,4 @@ To use Postgres, run `docker compose -f infra/docker-compose.yml up db`, set
 | `services/api` | FastAPI modular monolith: `core/`, `ports/`, `adapters/`, `modules/` |
 | `apps/web` | React + three.js client |
 | `assets/catalog` | item catalog with localized names and per-market prices |
+| `assets/models` | lock file of third-party 3D models (URL, SHA-256, license); binaries are fetched, not committed |

@@ -142,7 +142,23 @@ Checklist for a module:
 mirror the new id in `tla_contracts.actions.ActionType`; a test checks they agree. Then run
 `make schemas openapi`.
 
-## 5. Contracts & client types
+## 5. Add a 3D model (avatar, furniture, gesture clip)
+
+1. Add the file to `assets/models/models.lock.json` → `files`, with its URL, `sha256`,
+   author, license and license URL. **Check the license first.** VRM files carry it in
+   `VRMC_vrm.meta`.
+2. Map it in the lock file's `manifest`:
+   - Furniture: `"items": {"<sku>": {"model": "items/x.glb", "footprint": 0.8}}`, where
+     `footprint` is the largest horizontal side in metres.
+   - Avatar: `"avatars": {"<family_id>": {"model": "avatar/x.vrm", "height": 1.4,
+     "gestures": {"wave": "anim/wave.vrma"}}}`.
+3. Run `make models`, then `npm test` in `apps/web`. The real-model tests check that the file
+   parses, has a credit, fits its footprint, and (for avatars) has a humanoid rig, the mapped
+   expressions and a correct rest pose. Then run `make e2e`.
+
+Self-hosted or CDN files work the same way: put an absolute URL in `model`.
+
+## 6. Contracts & client types
 
 After changing Pydantic contracts or routes, run `make schemas openapi`. CI fails if
 `packages/contracts/schema/*.json` or `openapi.json` are stale. The web client's
