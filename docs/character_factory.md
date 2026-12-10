@@ -10,6 +10,8 @@ This changes the success metric from v0.2. v0.2 asked "do you recognise this as 
 
 ---
 
+> Visual quality plan (artist templates + texture-swap faces + AI as parameters): see `character_visual_research.md`.
+
 ## 1. Our own character universe
 
 We do not offer generic anime filters. We build a recognisable **design language**, the way Pokémon, Animal Crossing and LINE Friends each have one. These are references for *having* a consistent language, never sources to copy. No names, characters or art of theirs go into prompts, datasets or marketing.
