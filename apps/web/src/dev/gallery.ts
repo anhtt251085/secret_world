@@ -1,7 +1,8 @@
 /**
  * Dev-only character gallery (open /gallery.html on the dev server). Not part of the app build.
  *
- * Query: ?mode=species (default) | expressions | outfits ; &walk=1 to animate.
+ * Query: ?mode=species (default) | expressions | outfits | concepts&c=<base64url JSON cells>
+ * (from research/factory/try_factory.py) ; &walk=1 to animate.
  */
 import * as THREE from "three";
 import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalAvatar, type AnimalLook } from "../render/animal";
@@ -11,7 +12,11 @@ const mode = q.get("mode") ?? "species";
 
 type Cell = { look: AnimalLook; emotion?: string; outfit?: string[]; label: string };
 const cells: Cell[] = [];
-if (mode === "expressions") {
+if (mode === "concepts") {
+  const raw = atob((q.get("c") ?? "").replace(/-/g, "+").replace(/_/g, "/"));
+  for (const c of JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, (ch) => ch.charCodeAt(0)))) as Cell[])
+    cells.push(c);
+} else if (mode === "expressions") {
   for (const e of ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy"])
     cells.push({ look: { species: SPECIES[cells.length % 4] }, emotion: e, label: e });
 } else if (mode === "outfits") {
@@ -33,7 +38,7 @@ if (mode === "expressions") {
   cells.push({ look: { species: "bear", fur: "#3a3a48", pattern: "socks" }, label: "bear socks" });
 }
 
-const cols = Math.min(4, cells.length);
+const cols = Math.min(mode === "concepts" ? 3 : 4, cells.length);
 const rows = Math.ceil(cells.length / cols);
 const W = 300;
 const H = 360;
@@ -65,7 +70,7 @@ for (const c of cells) {
   const label = document.createElement("div");
   label.textContent = c.label;
   const i = avatars.length - 1;
-  Object.assign(label.style, { position: "absolute", left: `${(i % cols) * W + 8}px`, top: `${Math.floor(i / cols) * H + 6}px` });
+  Object.assign(label.style, { position: "absolute", width: `${W - 16}px`, left: `${(i % cols) * W + 8}px`, top: `${Math.floor(i / cols) * H + 6}px` });
   document.body.appendChild(label);
 }
 

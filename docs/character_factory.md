@@ -238,9 +238,10 @@ This is the **Factory prototype** (a research track). It is larger than the v0.2
 - Catalog wearables (tee, hoodie, skirt, straw hat, glasses, sneakers) drawn on animals, which shows the "universal shop" idea across families.
 - Pet families in contracts (`pet_cat_v1`, `pet_dog_v1`, `pet_bunny_v1`, `pet_bear_v1`); starter items are equipped by compatibility.
 - Dev gallery: `/gallery.html?mode=species|expressions|outfits`.
+- **Factory runner** `research/factory/try_factory.py`: input (photo or species plus colours) → features → three briefs → three Character DNA drafts (8 archetypes, names, signature moves, voice presets, stories) → 3D previews on the animal template (`/gallery.html?mode=concepts`). `--hosted` adds VLM extraction (Qwen3-VL-8B) and three Qwen-Image-Edit-2511 concept images through Hugging Face Inference Providers. That mode is untested so far: it needs an account with Inference credits.
 
 ### Not yet
-Photo upload and extraction, concept generation, DNA schema and generator, the three-concept reveal, the onboarding picker, round-creature and object templates, signature-behaviour clips, behaviour items, and the LoRA.
+Photo upload in the app, the hosted concept images (blocked on credits), the DNA schema in contracts, the three-concept reveal, the onboarding picker, round-creature and object templates, signature-behaviour clips, behaviour items, and the LoRA.
 
 ---
 

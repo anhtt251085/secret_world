@@ -150,7 +150,7 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
     ctx.fill();
   }
   if (look.pattern === "eye_patch") {
-    ctx.fillStyle = shade(look.fur, -0.32);
+    ctx.fillStyle = markingColor(look.fur);
     ctx.beginPath();
     ctx.ellipse(cx + eyeDX + 4, eyeY - 2, 62, 54, 0.3, 0, Math.PI * 2);
     ctx.fill();
@@ -275,6 +275,22 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
   }
 }
 
+function lightness(hex: string): number {
+  const hsl = { h: 0, s: 0, l: 0 };
+  new THREE.Color(hex).getHSL(hsl);
+  return hsl.l;
+}
+
+/** Colour for markings (stripes, patches): darker fur, or lighter on very dark fur. */
+export function markingColor(fur: string): string {
+  return lightness(fur) < 0.3 ? shade(fur, 0.3) : shade(fur, -0.33);
+}
+
+/** Brows are ink on most fur, and light on very dark fur so they still read. */
+export function browColor(fur: string): string {
+  return lightness(fur) < 0.25 ? "#f3ece4" : INK;
+}
+
 function shade(hex: string, amount: number): string {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -293,7 +309,7 @@ function stripeTexture(fur: string): THREE.CanvasTexture | null {
   if (!ctx) return null;
   ctx.fillStyle = fur;
   ctx.fillRect(0, 0, 512, 256);
-  ctx.fillStyle = shade(fur, -0.33);
+  ctx.fillStyle = markingColor(fur);
   // On a SphereGeometry u=0.25 faces front: three short forehead stripes, the rest on the sides.
   for (const u of [0.215, 0.25, 0.285]) {
     const x = u * 512;
@@ -434,7 +450,7 @@ function onSkull(x: number, y: number, inset = 0): THREE.Vector3 {
   return new THREE.Vector3(x, SKULL_Y + y, z - inset);
 }
 
-function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: string): Eye {
+function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: string, brows = INK): Eye {
   const group = new THREE.Group();
   group.name = side > 0 ? "eyeL" : "eyeR";
   group.position.copy(at);
@@ -481,7 +497,7 @@ function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: str
   group.add(lid);
 
   // Thick brow above the eye (in head space, so it can lift independently).
-  const brow = part(new THREE.CapsuleGeometry(radius * 0.2, radius * 0.95, 6, 12), INK, "brow", { outline: false });
+  const brow = part(new THREE.CapsuleGeometry(radius * 0.2, radius * 0.95, 6, 12), brows, "brow", { outline: false });
   brow.rotation.order = "ZXY";
   const browBase = at.clone().add(new THREE.Vector3(side * 0.005, radius + 0.03, -radius * 0.25));
   brow.position.copy(browBase);
@@ -566,14 +582,14 @@ function buildRig(look: Required<AnimalLook>): Rig {
   head.add(noseMesh);
 
   // Slightly mismatched eyes read as goofier than a perfect pair.
-  const lidColor = look.pattern === "eye_patch" ? shade(fur, -0.32) : shade(fur, -0.06);
+  const lidColor = look.pattern === "eye_patch" ? markingColor(fur) : shade(fur, -0.06);
   const eyes: Eye[] = [];
   for (const [side, r, dy] of [
     [1, 0.082, 0.05],
     [-1, 0.07, 0.04],
   ] as const) {
     const at = onSkull(side * 0.092, dy, r * 0.3);
-    const eye = buildEye(side, r, at, side > 0 ? lidColor : shade(fur, -0.06));
+    const eye = buildEye(side, r, at, side > 0 ? lidColor : shade(fur, -0.06), browColor(fur));
     head.add(eye.group, eye.brow);
     eyes.push(eye);
   }
@@ -666,7 +682,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
     seg.name = `tail_${i}`;
     if (i > 0) seg.position.y = species === "cat" ? 0.065 : 0.05;
     const tip = species === "cat" && i === segments - 1 && look.pattern === "stripes";
-    const ball = part(new THREE.SphereGeometry(r, 14, 10), species === "bunny" ? accent : tip ? shade(fur, -0.33) : fur, "tail_seg");
+    const ball = part(new THREE.SphereGeometry(r, 14, 10), species === "bunny" ? accent : tip ? markingColor(fur) : fur, "tail_seg");
     seg.add(ball);
     seg.rotation.x = species === "cat" ? -0.35 : species === "dog" ? -0.5 : 0;
     parent.add(seg);
