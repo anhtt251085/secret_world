@@ -20,5 +20,16 @@
   "safety.aiLabel": "AI character",
   "safety.resources": "Support resources",
   "error.generic": "Something went wrong.",
-  "credits.title": "3D model credits"
+  "credits.title": "3D model credits",
+  "onboarding.species": "Who are they?",
+  "species.cat": "Cat",
+  "species.dog": "Dog",
+  "species.bunny": "Bunny",
+  "species.bear": "Bear",
+  "onboarding.fur": "Fur colour",
+  "onboarding.pattern": "Pattern",
+  "pattern.solid": "Plain",
+  "pattern.stripes": "Stripes",
+  "pattern.socks": "Socks",
+  "pattern.eye_patch": "Eye patch"
 }

@@ -15,6 +15,7 @@ export function RoomView({ api }: { api: ApiClient }) {
   const [emotion, setEmotion] = useState<{ value: string; at: number } | null>(null);
   const [gesture, setGesture] = useState<{ value: string; at: number } | null>(null);
   const [speech, setSpeech] = useState<{ value: string; at: number } | null>(null);
+  const [outfit, setOutfit] = useState<string[]>([]);
   const id = character!.id;
 
   const refresh = useCallback(async () => {
@@ -22,13 +23,20 @@ export function RoomView({ api }: { api: ApiClient }) {
     set({ snapshot: s, room: r });
   }, [api, id, set]);
 
+  const refreshOutfit = useCallback(async () => {
+    const eq = await api.equipment(id);
+    setOutfit(Object.values(eq.slots).map((s) => s.sku));
+  }, [api, id]);
+
   useEffect(() => {
     refresh();
+    refreshOutfit();
     api.recap(id).then((r) => setJournal(r.entries.slice(-5).map((e) => e.text)));
     return connectEvents((after) => api.wsUrl(id, after), id, (ev) => {
       if (ev.type.startsWith("action.") || ev.type === "room.layout_changed") refresh();
+      if (ev.type === "equipment.changed") refreshOutfit();
     });
-  }, [api, id, refresh]);
+  }, [api, id, refresh, refreshOutfit]);
 
   const apply = (res: InteractionOut) => {
     if (res.disclosure) addChat({ role: "system", text: res.disclosure });
@@ -66,6 +74,8 @@ export function RoomView({ api }: { api: ApiClient }) {
         room={room}
         snapshot={snapshot}
         familyId={character!.family_id}
+        appearance={character!.appearance}
+        outfit={outfit}
         emotion={emotion}
         gesture={gesture}
         speech={speech}

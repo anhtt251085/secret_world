@@ -14,7 +14,7 @@ export interface AvatarEntry {
   /** gesture name (wave, nod, …) -> VRMA clip path */
   gestures?: Record<string, string>;
   /** Styling on top of the model (chibi head scale, resting smile, idle bounce). */
-  style?: { headScale?: number; legScale?: number; armScale?: number; smile?: number; bounce?: number };
+  style?: import("./avatar").AvatarStyle;
 }
 export interface ItemEntry {
   model: string;
@@ -39,23 +39,38 @@ export interface ModelManifest {
 
 export const EMPTY_MANIFEST: ModelManifest = { base: "/models/", avatars: {}, items: {}, credits: [] };
 
+async function fetchManifest(url: string, fetchFn: typeof fetch): Promise<Partial<ModelManifest> | null> {
+  try {
+    const res = await fetchFn(url);
+    if (!res.ok) return null;
+    return (await res.json()) as Partial<ModelManifest>;
+  } catch {
+    return null; // missing, offline, or the dev server's HTML fallback
+  }
+}
+
+/**
+ * The fetched manifest, overlaid with an optional `manifest.local.json`: a developer's own
+ * models (e.g. ones whose licence forbids redistribution) that are never committed.
+ */
 export async function loadManifest(
   url = "/models/manifest.json",
   fetchFn: typeof fetch = fetch,
 ): Promise<ModelManifest> {
-  try {
-    const res = await fetchFn(url);
-    if (!res.ok) return EMPTY_MANIFEST;
-    const data = (await res.json()) as Partial<ModelManifest>;
-    return {
-      base: data.base ?? EMPTY_MANIFEST.base,
-      avatars: data.avatars ?? {},
-      items: data.items ?? {},
-      credits: data.credits ?? [],
-    };
-  } catch {
-    return EMPTY_MANIFEST;
-  }
+  const [base, local] = await Promise.all([
+    fetchManifest(url, fetchFn),
+    fetchManifest(url.replace(/manifest\.json$/, "manifest.local.json"), fetchFn),
+  ]);
+  if (!base && !local) return EMPTY_MANIFEST;
+  const avatars = { ...base?.avatars, ...local?.avatars };
+  const items = { ...base?.items, ...local?.items };
+  // Credit exactly the models that are still displayed after the overlay.
+  const shown = new Set([
+    ...Object.values(avatars).flatMap((a) => [a.model, ...Object.values(a.gestures ?? {})]),
+    ...Object.values(items).map((i) => i.model),
+  ]);
+  const credits = [...(local?.credits ?? []), ...(base?.credits ?? [])].filter((c) => shown.has(c.path));
+  return { base: base?.base ?? local?.base ?? EMPTY_MANIFEST.base, avatars, items, credits, fixtures: base?.fixtures };
 }
 
 export function resolveModelUrl(manifest: ModelManifest, path: string): string {

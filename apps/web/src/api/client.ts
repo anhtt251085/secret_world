@@ -78,6 +78,11 @@ export class ApiClient {
     "GET",
     `/v1/characters/${id}/recap`,
   );
+  equipment = (id: string) =>
+    this.request<{ slots: Record<string, { entitlement_id: string; sku: string }> }>(
+      "GET",
+      `/v1/characters/${id}/equipment`,
+    );
   catalog = () => this.request<Json>("GET", "/v1/catalog");
   interact = (id: string, body: Omit<InteractionIn, "idempotency_key">) =>
     this.request<InteractionOut>("POST", `/v1/characters/${id}/interactions`, {

@@ -642,7 +642,7 @@ export interface components {
          * FamilyId
          * @enum {string}
          */
-        FamilyId: "chibi_human_v1" | "pet_dog_v1" | "pet_cat_v1";
+        FamilyId: "chibi_human_v1" | "pet_dog_v1" | "pet_cat_v1" | "pet_bunny_v1" | "pet_bear_v1";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */

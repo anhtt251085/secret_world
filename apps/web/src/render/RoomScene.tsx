@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { RoomOut, StateSnapshot } from "../api/client";
+import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { Effects, burstFor } from "./effects";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
@@ -18,6 +19,10 @@ interface Props {
   room: RoomOut | null;
   snapshot: StateSnapshot | null;
   familyId?: string;
+  /** Character appearance (animal fur colours and pattern). */
+  appearance?: { presets?: Record<string, string>; colors?: Record<string, string> } | null;
+  /** Equipped wearables (catalog SKUs), drawn on animal characters. */
+  outfit?: string[];
   /** Latest reply's emotion / gesture / speech; each new `at` triggers once. */
   emotion?: Stamped;
   gesture?: Stamped;
@@ -77,7 +82,17 @@ function blobShadow(): THREE.Mesh {
  * Load state is exposed as data attributes (data-avatar, data-items-*, data-gesture,
  * data-effects) for tests and debugging.
  */
-export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion, gesture, speech, onTap }: Props) {
+export function RoomScene({
+  room,
+  snapshot,
+  familyId = "chibi_human_v1",
+  appearance,
+  outfit,
+  emotion,
+  gesture,
+  speech,
+  onTap,
+}: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef(new THREE.Vector3());
@@ -86,6 +101,9 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
   const avatarRef = useRef<Avatar | null>(null);
   const effectsRef = useRef<Effects | null>(null);
   const bubbleUntil = useRef(0);
+  const outfitRef = useRef<string[]>(outfit ?? []);
+  outfitRef.current = outfit ?? [];
+  const [wearing, setWearing] = useState("");
   const onTapRef = useRef(onTap);
   onTapRef.current = onTap;
   const [manifest, setManifest] = useState<ModelManifest | null>(null);
@@ -163,9 +181,26 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
       scene.add(a.object);
       setAvatarKind(a.kind);
     };
-    setAvatar(placeholderAvatar());
+    const species = FAMILY_SPECIES[familyId];
     const entry = manifest.avatars[familyId];
-    if (entry) {
+    if (species) {
+      // Animal characters are built procedurally: no download, ready immediately.
+      const animal = createAnimalAvatar(
+        {
+          species,
+          fur: appearance?.colors?.fur,
+          accent: appearance?.colors?.accent,
+          pattern: appearance?.presets?.pattern as Pattern | undefined,
+        },
+        { height: 0.95 },
+      );
+      animal.setOutfit(outfitRef.current);
+      setWearing(animal.outfit.sort().join(","));
+      setAvatar(animal);
+    } else {
+      setAvatar(placeholderAvatar());
+    }
+    if (!species && entry) {
       const gestures = Object.fromEntries(
         Object.entries(entry.gestures ?? {}).map(([g, path]) => [g, resolveModelUrl(manifest, path)]),
       );
@@ -190,7 +225,9 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
         // Instant, local feedback; the server's reply follows.
         a.playGesture("hop");
         effects.burst("hearts", a.headTop(new THREE.Vector3()), 5);
-        setLastGesture("hop:procedural");
+        const dizzy = a.kind === "animal" && (a as AnimalAvatar).faceState.dizzy;
+        if (dizzy) effects.burst("sparkles", a.headTop(new THREE.Vector3()), 8);
+        setLastGesture(dizzy ? "dizzy:procedural" : "hop:procedural");
         setLastEffect("hearts");
         onTapRef.current();
       }
@@ -253,7 +290,8 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
-  }, [manifest, familyId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest, familyId, JSON.stringify(appearance ?? null)]);
 
   // Room items: real models where the manifest has one, placeholders otherwise.
   useEffect(() => {
@@ -307,6 +345,13 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
   }, [snapshot, room]);
 
   useEffect(() => {
+    const a = avatarRef.current;
+    if (a?.kind !== "animal") return;
+    (a as AnimalAvatar).setOutfit(outfit ?? []);
+    setWearing((a as AnimalAvatar).outfit.sort().join(","));
+  }, [JSON.stringify(outfit ?? [])]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (!emotion) return;
     avatarRef.current?.setEmotion(emotion.value);
     burst(burstFor({ emotion: emotion.value }));
@@ -332,6 +377,7 @@ export function RoomScene({ room, snapshot, familyId = "chibi_human_v1", emotion
       ref={mount}
       className="scene"
       data-avatar={avatarKind}
+      data-outfit={wearing}
       data-gesture={lastGesture}
       data-effect={lastEffect}
       data-items-models={itemStats.models}

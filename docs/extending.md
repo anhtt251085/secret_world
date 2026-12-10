@@ -158,6 +158,19 @@ mirror the new id in `tla_contracts.actions.ActionType`; a test checks they agre
 
 Self-hosted or CDN files work the same way: put an absolute URL in `model`.
 
+## 5a. Add an animal species, marking or wearable
+
+- **Species:** add it to `Species`, `SPECIES_STYLE` (default colours and swatches) and
+  `FAMILY_SPECIES` in `apps/web/src/render/animal.ts`, plus an ear/tail branch in `buildRig`.
+  Add a `pet_<species>_v1` value to `tla_contracts.assets.FamilyId` and to the
+  `compatible_family_ids` of every item it can use, then run `make schemas openapi`.
+- **Marking:** add it to `Pattern`, then draw it in `drawFace` (face) or as a fur texture like
+  `stripeTexture`.
+- **Wearable on animals:** add the SKU to `WEARABLE_SKUS` and a case to `buildWearable`.
+  Attach to `rig.torso` (shells), the arm and leg pivots (sleeves, shoes), `rig.head` (hats,
+  glasses) or `rig.body`.
+- Check the result in `/gallery.html` and add a unit test in `render/animal.test.ts`.
+
 ## 6. Contracts & client types
 
 After changing Pydantic contracts or routes, run `make schemas openapi`. CI fails if

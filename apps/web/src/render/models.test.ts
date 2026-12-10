@@ -13,6 +13,27 @@ describe("model manifest", () => {
     expect(await loadManifest("/x", offline)).toEqual(EMPTY_MANIFEST);
   });
 
+  it("overlays manifest.local.json on the fetched manifest", async () => {
+    const files: Record<string, unknown> = {
+      "/models/manifest.json": {
+        base: "/models/",
+        avatars: { chibi_human_v1: { model: "avatar/sample.vrm" } },
+        items: { chair_wood: { model: "items/chair.glb" } },
+        credits: [{ path: "avatar/sample.vrm", title: "Sample", author: "a", license: "x", license_url: "u" }],
+      },
+      "/models/manifest.local.json": {
+        avatars: { chibi_human_v1: { model: "local/my_chibi.vrm", height: 1.1 } },
+        credits: [{ path: "local/my_chibi.vrm", title: "Mine", author: "b", license: "y", license_url: "v" }],
+      },
+    };
+    const fake = (async (u: string) =>
+      u in files ? new Response(JSON.stringify(files[u])) : new Response("", { status: 404 })) as typeof fetch;
+    const m = await loadManifest("/models/manifest.json", fake);
+    expect(m.avatars.chibi_human_v1.model).toBe("local/my_chibi.vrm");
+    expect(m.items.chair_wood.model).toBe("items/chair.glb");
+    expect(m.credits.map((c) => c.title)).toEqual(["Mine"]);
+  });
+
   it("resolves relative paths against the base and keeps absolute ones", () => {
     const m = { ...EMPTY_MANIFEST, base: "/models" };
     expect(resolveModelUrl(m, "items/chair.glb")).toBe("/models/items/chair.glb");

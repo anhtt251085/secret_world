@@ -20,5 +20,16 @@
   "safety.aiLabel": "Nhân vật AI",
   "safety.resources": "Nơi hỗ trợ",
   "error.generic": "Đã xảy ra lỗi.",
-  "credits.title": "Ghi công mô hình 3D"
+  "credits.title": "Ghi công mô hình 3D",
+  "onboarding.species": "Bạn ấy là con gì?",
+  "species.cat": "Mèo",
+  "species.dog": "Chó",
+  "species.bunny": "Thỏ",
+  "species.bear": "Gấu",
+  "onboarding.fur": "Màu lông",
+  "onboarding.pattern": "Hoa văn",
+  "pattern.solid": "Trơn",
+  "pattern.stripes": "Sọc vằn",
+  "pattern.socks": "Đeo tất",
+  "pattern.eye_patch": "Mảng mắt"
 }

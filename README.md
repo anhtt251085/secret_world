@@ -2,7 +2,8 @@
 
 A cozy companion world with an AI character. It supports English, 日本語 and Tiếng Việt.
 
-- Spec (current): [TLA_Living_World_Technical_Spec_v0.2.md](TLA_Living_World_Technical_Spec_v0.2.md) — previous: [v0.1](TLA_Living_World_Technical_Spec_v0.1.md)
+- Spec (current): [TLA_Living_World_Technical_Spec_v0.3.md](TLA_Living_World_Technical_Spec_v0.3.md) — previous: [v0.2](TLA_Living_World_Technical_Spec_v0.2.md), [v0.1](TLA_Living_World_Technical_Spec_v0.1.md)
+- Character Factory design: [docs/character_factory.md](docs/character_factory.md)
 - Evaluation & implementation plan: [docs/spec_v0.1_evaluation_and_implementation_plan.md](docs/spec_v0.1_evaluation_and_implementation_plan.md)
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Adding adapters, ports and modules (plugins): [docs/extending.md](docs/extending.md)

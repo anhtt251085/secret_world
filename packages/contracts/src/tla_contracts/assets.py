@@ -11,6 +11,8 @@ class FamilyId(StrEnum):
     chibi_human_v1 = "chibi_human_v1"
     pet_dog_v1 = "pet_dog_v1"
     pet_cat_v1 = "pet_cat_v1"
+    pet_bunny_v1 = "pet_bunny_v1"
+    pet_bear_v1 = "pet_bear_v1"
 
 
 class Slot(StrEnum):

@@ -20,5 +20,16 @@
   "safety.aiLabel": "AIキャラクター",
   "safety.resources": "相談窓口",
   "error.generic": "エラーが発生しました。",
-  "credits.title": "3Dモデルのクレジット"
+  "credits.title": "3Dモデルのクレジット",
+  "onboarding.species": "どの動物にする？",
+  "species.cat": "ねこ",
+  "species.dog": "いぬ",
+  "species.bunny": "うさぎ",
+  "species.bear": "くま",
+  "onboarding.fur": "毛の色",
+  "onboarding.pattern": "もよう",
+  "pattern.solid": "むじ",
+  "pattern.stripes": "しましま",
+  "pattern.socks": "くつした",
+  "pattern.eye_patch": "アイパッチ"
 }

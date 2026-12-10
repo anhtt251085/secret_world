@@ -120,6 +120,7 @@ def _wire(c: Container) -> None:
     async def on_character_created(uow: UnitOfWork, ev: PublishedEvent) -> None:
         owner = ev.owner_id
         assert owner is not None
+        family = ev.payload.get("family_id")
         for item in c.service("catalog").starters():
             ent = await grant(
                 uow,
@@ -131,6 +132,7 @@ def _wire(c: Container) -> None:
             )
             if (
                 item.slot in WEARABLE_SLOTS
+                and family in {f.value for f in item.compatible_family_ids}  # a cat doesn't wear the tee
                 and await uow.session.get(Equipment, (ev.entity_id, item.slot.value)) is None
             ):
                 uow.session.add(

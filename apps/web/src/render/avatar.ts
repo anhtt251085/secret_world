@@ -22,7 +22,7 @@ import { fitObject } from "./models";
 export type GesturePlayback = "clip" | "procedural" | "none";
 
 export interface Avatar {
-  kind: "placeholder" | "vrm";
+  kind: "placeholder" | "vrm" | "animal";
   object: THREE.Object3D;
   update(dt: number): void;
   /** TLA semantic emotion (joy, sadness, …); unknown values fall back to neutral. */
@@ -170,7 +170,7 @@ export function hopCurve(k: number): [number, number] {
   return [0, 1 - 0.1 * Math.sin(b * Math.PI)];
 }
 
-/** Character styling applied on top of any VRM (proportions, idle liveliness). */
+/** Optional styling on top of a VRM (proportions, idle liveliness). Defaults keep the model as authored. */
 export interface AvatarStyle {
   /** Head (and hair) scale for chibi proportions; 1 = as authored. */
   headScale?: number;
@@ -183,11 +183,11 @@ export interface AvatarStyle {
   /** Idle liveliness multiplier (bob, sway, head tilts). */
   bounce?: number;
 }
-export const KAWAII_STYLE: Required<AvatarStyle> = {
-  headScale: 1.8,
-  legScale: 0.8,
-  armScale: 0.85,
-  smile: 0.3,
+export const DEFAULT_STYLE: Required<AvatarStyle> = {
+  headScale: 1,
+  legScale: 1,
+  armScale: 1,
+  smile: 0,
   bounce: 1,
 };
 
@@ -244,8 +244,8 @@ export function createVrmAvatar(
     vrm.scene.add(proxy);
   }
 
-  const style = { ...KAWAII_STYLE, ...opts.style };
-  // Chibi proportions: scale the raw head bone, so face, hair and their spring bones follow.
+  const style = { ...DEFAULT_STYLE, ...opts.style };
+  // Optional proportions: scale raw bones, so face, hair and their spring bones follow.
   // (Normalized bones only drive rotations, so this scale is never overwritten.)
   const proportions: [VRMHumanBoneName, number][] = [
     ["head", style.headScale],
