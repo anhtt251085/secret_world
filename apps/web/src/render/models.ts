@@ -13,6 +13,8 @@ export interface AvatarEntry {
   height?: number;
   /** gesture name (wave, nod, …) -> VRMA clip path */
   gestures?: Record<string, string>;
+  /** Styling on top of the model (chibi head scale, resting smile, idle bounce). */
+  style?: { headScale?: number; legScale?: number; armScale?: number; smile?: number; bounce?: number };
 }
 export interface ItemEntry {
   model: string;

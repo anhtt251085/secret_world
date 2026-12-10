@@ -77,3 +77,26 @@ describe("gesturePose", () => {
     expect(gesturePose("moonwalk", 0.5)).toEqual({});
   });
 });
+
+describe("hopCurve", () => {
+  it("squashes, jumps with a stretch, lands with a squash, ends at rest", async () => {
+    const { hopCurve, GESTURE_SECONDS: G } = await import("./avatar");
+    expect(hopCurve(0.06)[1]).toBeLessThan(1); // anticipation squash
+    const [lift, stretch] = hopCurve(0.32);
+    expect(lift).toBeGreaterThan(0.15);
+    expect(stretch).toBeGreaterThan(1);
+    expect(hopCurve(0.62)[1]).toBeLessThan(1); // landing squash
+    expect(hopCurve(G.hop + 0.01)).toEqual([0, 1]);
+  });
+});
+
+describe("burstFor", () => {
+  it("picks an effect for replies and actions", async () => {
+    const { burstFor } = await import("./effects");
+    expect(burstFor({ emotion: "joy" })).toBe("hearts");
+    expect(burstFor({ emotion: "curious" })).toBe("question");
+    expect(burstFor({ gesture: "wave" })).toBe("sparkles");
+    expect(burstFor({ action: "dance" })).toBe("notes");
+    expect(burstFor({ emotion: "neutral" })).toBeNull();
+  });
+});

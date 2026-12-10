@@ -14,6 +14,7 @@ export function RoomView({ api }: { api: ApiClient }) {
   const [resources, setResources] = useState<InteractionOut["safety"]>(null);
   const [emotion, setEmotion] = useState<{ value: string; at: number } | null>(null);
   const [gesture, setGesture] = useState<{ value: string; at: number } | null>(null);
+  const [speech, setSpeech] = useState<{ value: string; at: number } | null>(null);
   const id = character!.id;
 
   const refresh = useCallback(async () => {
@@ -35,6 +36,7 @@ export function RoomView({ api }: { api: ApiClient }) {
       addChat({ role: "character", text: res.reply.speech });
       setEmotion({ value: res.reply.emotion, at: Date.now() });
       setGesture({ value: res.reply.gesture, at: Date.now() });
+      setSpeech({ value: res.reply.speech, at: Date.now() });
     }
     setResources(res.safety);
     set({ snapshot: res.state });
@@ -66,6 +68,7 @@ export function RoomView({ api }: { api: ApiClient }) {
         familyId={character!.family_id}
         emotion={emotion}
         gesture={gesture}
+        speech={speech}
         onTap={onTap}
       />
       <p className="hint">{t("room.tap")}</p>

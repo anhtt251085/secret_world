@@ -57,7 +57,7 @@ describe.skipIf(!present)("real models (make models)", () => {
     const entry = manifest.avatars.chibi_human_v1;
     const vrm = (await parse(entry.model)).userData.vrm as VRM;
     expect(vrm).toBeTruthy();
-    const avatar = createVrmAvatar(vrm, { height: entry.height });
+    const avatar = createVrmAvatar(vrm, { height: entry.height, style: entry.style });
     const world = (b: VRMHumanBoneName) => {
       vrm.scene.updateMatrixWorld(true);
       return vrm.humanoid.getRawBoneNode(b)!.getWorldPosition(new THREE.Vector3());
@@ -65,7 +65,7 @@ describe.skipIf(!present)("real models (make models)", () => {
     return { vrm, avatar, world, entry };
   }
 
-  it("avatar VRM is a humanoid with the expressions we map to, scaled to the room", async () => {
+  it("avatar VRM is a humanoid with the expressions we map to, chibi-proportioned for the room", async () => {
     const { vrm, avatar, entry } = await freshAvatar();
     for (const bone of ["hips", "spine", "head", "leftUpperArm", "rightUpperLeg", "rightHand"] as const) {
       expect(vrm.humanoid.getNormalizedBoneNode(bone), bone).toBeTruthy();
@@ -78,8 +78,12 @@ describe.skipIf(!present)("real models (make models)", () => {
     avatar.setEmotion("joy");
     for (let i = 0; i < 30; i++) avatar.update(1 / 30); // spring bones, constraints, expression fade
     expect(vrm.expressionManager!.getValue("happy")).toBeCloseTo(1, 1);
-    const size = new THREE.Box3().setFromObject(avatar.object).getSize(new THREE.Vector3());
-    expect(size.y).toBeCloseTo(entry.height!, 1);
+    const box = new THREE.Box3().setFromObject(avatar.object);
+    expect(box.max.y - box.min.y).toBeCloseTo(entry.height!, 1);
+    // Chibi proportions: head + hair above the neck is a large share of the height
+    // (an adult-proportioned model is under 20%).
+    const neck = vrm.humanoid.getRawBoneNode("neck")!.getWorldPosition(new THREE.Vector3());
+    expect((box.max.y - neck.y) / box.max.y).toBeGreaterThan(0.27);
   }, 60_000);
 
   it("idle pose lowers the arms out of the authored T-pose", async () => {

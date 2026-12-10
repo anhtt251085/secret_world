@@ -89,8 +89,16 @@ EN/JA/VI are first-class:
     expressions mapped from the TLA emotions.
   - **Gestures:** VRMA clips when the manifest names one, otherwise procedural (wave, nod,
     shake_head, think, laugh).
+- **Kawaii style** (`AvatarStyle`, set per family in the manifest's `style`):
+  - Chibi proportions on any humanoid VRM: a bigger head plus shorter limbs, done by scaling
+    raw bones, which normalized-bone animation never overwrites.
+  - Bouncy idle with head tilts, a resting smile and lip flap while talking.
+  - A squash-and-stretch hop when tapped.
+- `render/effects.ts`: hearts, sparkles, notes and "?" drawn on canvas (no image assets). They
+  are chosen from a reply's emotion or gesture, or from the current action.
+- A speech bubble follows the head. The room is pastel, with rounded placeholder props.
 - Load state is exposed on the scene element as `data-avatar`, `data-items-models`,
-  `data-items-placeholders` and `data-gesture`, which the e2e test and debugging use.
+  `data-items-placeholders`, `data-gesture` and `data-effect`, which the e2e test and debugging use.
 - The licensing check is part of the data: every displayed model needs a credit, and the
   credits are shown in the UI (CC-BY requires this).
 

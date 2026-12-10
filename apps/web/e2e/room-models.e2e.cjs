@@ -6,7 +6,8 @@
  *   node apps/web/e2e/room-models.e2e.cjs            # WEB_URL / API_URL override the defaults
  *
  * Flow: onboard -> VRM avatar loads -> starter chair is a real model -> buy + place the sofa
- * (fake payments) -> greeting makes the character wave -> credits list -> no page errors.
+ * (fake payments) -> tap = hop + hearts -> greeting = wave + speech bubble -> credits ->
+ * no page errors.
  * Screenshots go to $OUT_DIR (default: the system temp dir).
  */
 const assert = require("node:assert/strict");
@@ -60,10 +61,20 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForSelector('.scene[data-items-models="2"]', { timeout: 30_000 });
   step("purchased sofa placed and rendered from its glTF model (live event)");
 
+  const box = await scene.boundingBox();
+  await page.waitForTimeout(800);
+  await page.locator(".scene canvas").click({ position: { x: box.width / 2, y: box.height * 0.5 } });
+  await page.waitForSelector('.scene[data-gesture="hop:procedural"][data-effect="hearts"]', { timeout: 5_000 });
+  step("tapping the character makes her hop with a burst of hearts");
+  await page.waitForTimeout(2_000);
+
   await page.locator("textarea").fill("こんにちは");
   await page.keyboard.press("Enter");
   await page.waitForSelector('.scene[data-gesture^="wave:"]', { timeout: 15_000 });
   step(`greeting reply played gesture ${await scene.getAttribute("data-gesture")}`);
+  await page.waitForSelector('.speech-bubble[data-visible="true"]', { timeout: 5_000 });
+  assert.match(await page.locator(".speech-bubble").innerText(), /こんにちは/);
+  step("reply shown in a speech bubble above her head");
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, "e2e_wave.png") });
 

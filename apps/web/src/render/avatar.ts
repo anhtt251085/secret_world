@@ -29,6 +29,10 @@ export interface Avatar {
   setEmotion(emotion: string): void;
   /** TLA gesture (wave, nod, …): a VRMA clip when the manifest has one, else procedural. */
   playGesture(gesture: string): GesturePlayback;
+  /** Mouth movement while a line of speech is on screen. */
+  speak(seconds: number): void;
+  /** World position just above the head (speech bubble / effects anchor). */
+  headTop(target: THREE.Vector3): THREE.Vector3;
   lookAt(target: THREE.Object3D | null): void;
   dispose(): void;
 }
@@ -73,6 +77,8 @@ export function placeholderAvatar(color = 0xffb7c5): Avatar {
     },
     setEmotion() {},
     playGesture: () => "none",
+    speak() {},
+    headTop: (v) => group.localToWorld(v.set(0, 1.4, 0)),
     lookAt() {},
     dispose() {
       body.geometry.dispose();
@@ -98,6 +104,7 @@ export const REST_POSE: Pose = {
 };
 
 export const GESTURE_SECONDS: Record<string, number> = {
+  hop: 0.75,
   wave: 1.8,
   nod: 0.8,
   laugh: 0.9,
@@ -128,6 +135,15 @@ export function gesturePose(name: string, k: number): Pose {
         head: [0, 0, 0.06 * w],
       };
     }
+    case "hop":
+      // "Yay!": both arms up for a little jump (the jump itself is applied to the body root).
+      return {
+        leftUpperArm: [0, 0, lerp(REST_POSE.leftUpperArm![2], 0.5, w)],
+        rightUpperArm: [0, 0, lerp(REST_POSE.rightUpperArm![2], -0.5, w)],
+        leftLowerArm: [0, -0.2, lerp(0, 0.6, w)],
+        rightLowerArm: [0, 0.2, lerp(0, -0.6, w)],
+        head: [-0.1 * w, 0, 0],
+      };
     case "nod":
     case "laugh":
       return { head: [Math.sin(k * Math.PI * 4) * 0.22 * w, 0, 0] };
@@ -139,7 +155,44 @@ export function gesturePose(name: string, k: number): Pose {
   return {};
 }
 
+/**
+ * Hop: anticipation squash, jump with stretch, landing squash. Returns [lift metres, scaleY];
+ * X/Z scale compensates to keep volume, which is what reads as "bouncy".
+ */
+export function hopCurve(k: number): [number, number] {
+  if (k < 0 || k > GESTURE_SECONDS.hop) return [0, 1];
+  if (k < 0.12) return [0, 1 - 0.12 * Math.sin((k / 0.12) * Math.PI)];
+  if (k < 0.52) {
+    const a = (k - 0.12) / 0.4;
+    return [0.22 * Math.sin(a * Math.PI), 1 + 0.07 * Math.sin(a * Math.PI)];
+  }
+  const b = (k - 0.52) / (GESTURE_SECONDS.hop - 0.52);
+  return [0, 1 - 0.1 * Math.sin(b * Math.PI)];
+}
+
+/** Character styling applied on top of any VRM (proportions, idle liveliness). */
+export interface AvatarStyle {
+  /** Head (and hair) scale for chibi proportions; 1 = as authored. */
+  headScale?: number;
+  /** Resting smile weight (0..1) when no other emotion is showing. */
+  smile?: number;
+  /** Uniform scale of each leg chain (shorter legs, smaller feet); 1 = as authored. */
+  legScale?: number;
+  /** Uniform scale of each arm chain (shorter arms, smaller hands); 1 = as authored. */
+  armScale?: number;
+  /** Idle liveliness multiplier (bob, sway, head tilts). */
+  bounce?: number;
+}
+export const KAWAII_STYLE: Required<AvatarStyle> = {
+  headScale: 1.8,
+  legScale: 0.8,
+  armScale: 0.85,
+  smile: 0.3,
+  bounce: 1,
+};
+
 export interface VrmAvatarOptions {
+  style?: AvatarStyle;
   height?: number;
   /** gesture name -> VRMA url (authored clips override the procedural gestures) */
   gestures?: Record<string, string>;
@@ -172,13 +225,13 @@ export async function loadVrmAvatar(url: string, opts: VrmAvatarOptions = {}): P
       }
     }),
   );
-  return createVrmAvatar(vrm, { height: opts.height, clips });
+  return createVrmAvatar(vrm, { height: opts.height, style: opts.style, clips });
 }
 
 /** Build the avatar behaviour around an already-parsed VRM (separate from loading for tests). */
 export function createVrmAvatar(
   vrm: VRM,
-  opts: { height?: number; clips?: Map<string, VRMAnimation> } = {},
+  opts: { height?: number; style?: AvatarStyle; clips?: Map<string, VRMAnimation> } = {},
 ): Avatar {
   VRMUtils.rotateVRM0(vrm); // VRM 0.x faces -Z; no-op for VRM 1.0
   vrm.scene.traverse((o) => {
@@ -191,11 +244,28 @@ export function createVrmAvatar(
     vrm.scene.add(proxy);
   }
 
-  // Normalise size so any model fits the room scale, then wrap so the room can move/rotate it.
+  const style = { ...KAWAII_STYLE, ...opts.style };
+  // Chibi proportions: scale the raw head bone, so face, hair and their spring bones follow.
+  // (Normalized bones only drive rotations, so this scale is never overwritten.)
+  const proportions: [VRMHumanBoneName, number][] = [
+    ["head", style.headScale],
+    ["leftUpperLeg", style.legScale],
+    ["rightUpperLeg", style.legScale],
+    ["leftUpperArm", style.armScale],
+    ["rightUpperArm", style.armScale],
+  ];
+  for (const [name, k] of proportions) {
+    if (k !== 1) vrm.humanoid?.getRawBoneNode(name)?.scale.multiplyScalar(k);
+  }
+
+  // Normalise size so any model fits the room scale (big head included).
   if (opts.height) fitObject(vrm.scene, { height: opts.height });
+  // root: placed/turned by the room. body: hop, squash & stretch, idle bob. vrm.scene: the model.
   const root = new THREE.Group();
   root.name = "avatar";
-  root.add(vrm.scene);
+  const body = new THREE.Group();
+  body.add(vrm.scene);
+  root.add(body);
 
   const mixer = new THREE.AnimationMixer(vrm.scene);
   const actions = new Map<string, THREE.AnimationAction>();
@@ -215,15 +285,26 @@ export function createVrmAvatar(
   let blinkT = -1;
   let t = 0;
   let procedural: { name: string; t: number } | null = null;
+  let speakLeft = 0;
+  const mouth = ["aa", "oh", "ih"].filter((m) => available.has(m));
+  const bounce = style.bounce;
 
   const applyPose = () => {
     const breath = Math.sin(t * 1.6);
+    // A cute head tilt for ~1.2 s every 6 s, alternating sides.
+    const cycle = t % 6;
+    const tilt = cycle < 1.2 ? Math.sin((cycle / 1.2) * Math.PI) * 0.14 * (Math.floor(t / 6) % 2 ? 1 : -1) : 0;
     const pose: Pose = {
       ...REST_POSE,
+      // Hands a little in front of the body, elbows bent: a shy, tucked-in stance.
+      leftUpperArm: [0.25, 0, REST_POSE.leftUpperArm![2]],
+      rightUpperArm: [0.25, 0, REST_POSE.rightUpperArm![2]],
+      leftLowerArm: [0, -0.55, 0],
+      rightLowerArm: [0, 0.55, 0],
       spine: [breath * 0.015, 0, 0],
-      chest: [breath * 0.02, 0, 0],
+      chest: [breath * 0.02, 0, Math.sin(t * 1.2) * 0.02 * bounce],
       hips: [0, Math.sin(t * 0.4) * 0.03, 0],
-      head: [0, 0, Math.sin(t * 0.5) * 0.02],
+      head: [0, 0, Math.sin(t * 0.5) * 0.02 + tilt * bounce],
     };
     if (procedural) {
       for (const [b, [x, y, z]] of Object.entries(gesturePose(procedural.name, procedural.t))) {
@@ -247,6 +328,11 @@ export function createVrmAvatar(
         if (procedural.t > (GESTURE_SECONDS[procedural.name] ?? 0)) procedural = null;
       }
       applyPose();
+      // Body root: idle bob plus the hop's lift and squash & stretch.
+      const [lift, sy] = procedural?.name === "hop" ? hopCurve(procedural.t) : [0, 1];
+      body.position.y = lift + Math.abs(Math.sin(t * 2.4)) * 0.012 * bounce;
+      body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
+      speakLeft = Math.max(0, speakLeft - dt);
       if (em) {
         // Cross-fade expressions instead of snapping.
         if (current !== target) {
@@ -257,6 +343,15 @@ export function createVrmAvatar(
           weight = Math.min(1, weight + dt * 4);
           em.setValue(current, weight);
         }
+        // Resting smile whenever no other emotion is showing.
+        if (available.has("happy") && current !== "happy") {
+          em.setValue("happy", current ? 0 : style.smile * (1 - weight));
+        }
+        // Simple lip flap while a line is on screen.
+        mouth.forEach((m, i) => {
+          const open = speakLeft > 0 ? Math.max(0, Math.sin(t * 13 + i * 2.1)) * 0.55 : 0;
+          em.setValue(m, i === Math.floor(t * 4) % mouth.length ? open : 0);
+        });
         // Blink, but softly while the face is in a strong expression.
         blinkIn -= dt;
         if (blinkIn <= 0 && blinkT < 0) blinkT = 0;
@@ -288,6 +383,16 @@ export function createVrmAvatar(
         return "procedural";
       }
       return "none";
+    },
+    speak(seconds) {
+      speakLeft = Math.min(6, seconds);
+    },
+    headTop(v) {
+      const head = vrm.humanoid?.getRawBoneNode("head");
+      if (!head) return root.localToWorld(v.set(0, opts.height ?? 1.4, 0));
+      head.getWorldPosition(v);
+      v.y += (0.19 * style.headScale * (opts.height ?? 1.25)) / 1.25; // head bone sits at the jaw line
+      return v;
     },
     lookAt(obj) {
       if (vrm.lookAt) vrm.lookAt.target = obj ?? undefined;
