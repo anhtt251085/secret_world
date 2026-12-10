@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import base64
 import colorsys
-import io
 import json
 import os
 import random
@@ -192,15 +191,15 @@ def hexc(rgb: tuple[float, float, float]) -> str:
 
 def bolder(hex_color: str, amount: float) -> str:
     r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
-    return hexc(colorsys.hls_to_rgb(h, l, min(1.0, s * amount)))
+    h, lum, s = colorsys.rgb_to_hls(r, g, b)
+    return hexc(colorsys.hls_to_rgb(h, lum, min(1.0, s * amount)))
 
 
 def shift_hue(hex_color: str, turns: float) -> str:
     r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    h, lum, s = colorsys.rgb_to_hls(r, g, b)
     # Bold and saturated even from black, white or grey fur (TLA look).
-    return hexc(colorsys.hls_to_rgb((h + turns) % 1, min(max(l, 0.5), 0.65), max(s, 0.7)))
+    return hexc(colorsys.hls_to_rgb((h + turns) % 1, min(max(lum, 0.5), 0.65), max(s, 0.7)))
 
 
 def extract_local(photo: Path) -> dict:
@@ -241,8 +240,8 @@ def extract_hosted(photo: Path, args) -> dict:
     prompt = (
         "Describe only the VISUAL features of the main subject as JSON with keys: "
         "species (one of cat, dog, bunny, bear, other), fur (hex), accent (hex, lighter secondary colour), "
-        'markings (subset of ["stripes","socks","eye_patch","spots","white_chest"]), notes (max 4 short visual '
-        "phrases). Do not guess personality, age, health or anything non-visual. JSON only."
+        'markings (subset of ["stripes","socks","eye_patch","spots","white_chest"]), '
+        "notes (max 4 short visual phrases). Do not guess personality, age, health or anything non-visual. JSON only."
     )
     out = (
         client.chat_completion(
@@ -305,7 +304,7 @@ def compose(features: dict, seed: int) -> list[dict]:
         ),
     ]
     concepts = []
-    for (variant, fur, accent, pattern), arch_id in zip(variants, picks):
+    for (variant, fur, accent, pattern), arch_id in zip(variants, picks, strict=True):
         a = ARCHETYPES[arch_id]
         name = rng.choice(a["names"])
         story = rng.choice(STORY).format(name=name, verb=VERBS[arch_id], thing=rng.choice(THINGS))
