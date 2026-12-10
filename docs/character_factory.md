@@ -240,6 +240,21 @@ This is the **Factory prototype** (a research track). It is larger than the v0.2
 - Dev gallery: `/gallery.html?mode=species|expressions|outfits`.
 - **Factory runner** `research/factory/try_factory.py`: input (photo or species plus colours) → features → three briefs → three Character DNA drafts (8 archetypes, names, signature moves, voice presets, stories) → 3D previews on the animal template (`/gallery.html?mode=concepts`). `--hosted` adds VLM extraction (Qwen3-VL-8B) and three Qwen-Image-Edit-2511 concept images through Hugging Face Inference Providers. That mode is untested so far: it needs an account with Inference credits.
 
+- **Parts-GLB avatars** (`apps/web/src/render/partsAvatar.ts`). They load generator output that is built from named primitives and has no skeleton (the Piko dragon and Mochi tabby prototypes, made with trimesh, vertex colours only). The parts are rigged from their names:
+  - `head`/`eyeN`/`glintN`/`smileN`/`cheekN`/`earN`/`hornN`/`snout`/`muzzleN` → head with a neck pivot;
+  - `armN`+`handN` → shoulder pivots;
+  - `legN`+`footN` → hip pivots;
+  - `wingN`+`wingmembraneN` → wing pivots;
+  - `tailN` → a nested tail chain.
+
+  Index 0/1 is resolved by side (+x/−x). The parts get toon shading and ink outlines, the mood faces, blink, walk, hop squash, wave/nod/think/laugh/shake and dizzy. Preview: `/gallery.html?mode=glb&src=/models/local/a.glb,...`; the GLBs stay local (not committed).
+
+  Generator asks:
+  - **Keep this naming.** It is the contract.
+  - Export Y-up, +Z front, metres (≈0.6–1.0 m tall).
+  - Optionally add an armature or empties at the shoulders, hips, neck and tail root, so the pivots don't have to be guessed.
+  - Make the mouth a separate `mouthN` part that can be swapped per expression; a flipped smile reads poorly as a frown.
+
 ### Not yet
 Photo upload in the app, the hosted concept images (blocked on credits), the DNA schema in contracts, the three-concept reveal, the onboarding picker, round-creature and object templates, signature-behaviour clips, behaviour items, and the LoRA.
 

@@ -5,14 +5,23 @@
  * (from research/factory/try_factory.py) ; &walk=1 to animate.
  */
 import * as THREE from "three";
-import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalAvatar, type AnimalLook } from "../render/animal";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalLook } from "../render/animal";
+import type { Avatar } from "../render/avatar";
+import { createPartsAvatar } from "../render/partsAvatar";
 
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") ?? "species";
 
-type Cell = { look: AnimalLook; emotion?: string; outfit?: string[]; label: string };
+type Cell = { look?: AnimalLook; src?: string; emotion?: string; gesture?: string; outfit?: string[]; label: string };
 const cells: Cell[] = [];
-if (mode === "concepts") {
+if (mode === "glb") {
+  // ?mode=glb&src=/models/local/a.glb,/models/local/b.glb : each model in several moods.
+  const moods: [string, string?][] = [["neutral"], ["joy", "laugh"], ["sadness"], ["surprise", "wave"], ["dizzy"]];
+  for (const src of (q.get("src") ?? "").split(",").filter(Boolean))
+    for (const [emotion, gesture] of moods)
+      cells.push({ src, emotion, gesture, label: `${src.split("/").pop()} · ${emotion}${gesture ? " + " + gesture : ""}` });
+} else if (mode === "concepts") {
   const raw = atob((q.get("c") ?? "").replace(/-/g, "+").replace(/_/g, "/"));
   for (const c of JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, (ch) => ch.charCodeAt(0)))) as Cell[])
     cells.push(c);
@@ -38,7 +47,12 @@ if (mode === "concepts") {
   cells.push({ look: { species: "bear", fur: "#3a3a48", pattern: "socks" }, label: "bear socks" });
 }
 
-const cols = Math.min(mode === "concepts" ? 3 : 4, cells.length);
+const cols = Math.min(mode === "concepts" ? 3 : mode === "glb" ? 5 : 4, cells.length);
+const glbScenes = new Map<string, Promise<THREE.Object3D>>();
+const loadScene = (src: string) => {
+  if (!glbScenes.has(src)) glbScenes.set(src, new GLTFLoader().loadAsync(src).then((g) => g.scene));
+  return glbScenes.get(src)!.then((s) => s.clone(true));
+};
 const rows = Math.ceil(cells.length / cols);
 const W = 300;
 const H = 360;
@@ -48,7 +62,7 @@ renderer.setSize(cols * W, rows * H);
 renderer.setScissorTest(true);
 document.body.appendChild(renderer.domElement);
 
-const avatars: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; a: AnimalAvatar }[] = [];
+const avatars: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; a: Avatar }[] = [];
 for (const c of cells) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#ffe9dc");
@@ -60,8 +74,14 @@ for (const c of cells) {
   camera.position.set(0, 0.7, 2.1);
   camera.lookAt(0, 0.55, 0);
   scene.add(camera);
-  const a = createAnimalAvatar(c.look, { height: 0.95 });
-  if (c.outfit) a.setOutfit(c.outfit);
+  let a: Avatar;
+  if (c.src) {
+    a = createPartsAvatar(await loadScene(c.src), { height: 1.05 });
+  } else {
+    const animal = createAnimalAvatar(c.look ?? { species: "cat" }, { height: 0.95 });
+    if (c.outfit) animal.setOutfit(c.outfit);
+    a = animal;
+  }
   if (c.emotion === "dizzy") a.playGesture("dizzy");
   else if (c.emotion) a.setEmotion(c.emotion);
   a.lookAt(camera);
@@ -76,11 +96,16 @@ for (const c of cells) {
 
 const timer = new THREE.Timer();
 let frames = 0;
+let lastBeat = 0;
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(0.1, timer.getDelta());
+  const beatNo = Math.floor(time / 2000);
+  const beat = beatNo !== lastBeat;
+  lastBeat = beatNo;
   avatars.forEach(({ scene, camera, a }, i) => {
-    if (cells[i].emotion === "dizzy" && !a.faceState.dizzy) a.playGesture("dizzy");
+    if (cells[i].emotion === "dizzy" && beat) a.playGesture("dizzy");
+    if (cells[i].gesture && (beat || frames === 1)) a.playGesture(cells[i].gesture!);
     if (q.get("walk")) a.object.position.x = Math.sin(time / 600) * 0.3;
     a.update(dt);
     const x = (i % cols) * W;
