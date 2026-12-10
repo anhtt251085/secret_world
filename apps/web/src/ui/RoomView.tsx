@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useState } from "react";
+import type { ApiClient, InteractionOut } from "../api/client";
+import { connectEvents } from "../api/events";
+import { translate } from "../i18n";
+import { RoomScene } from "../render/RoomScene";
+import { useApp } from "../state/store";
+import { ChatInput } from "./ChatInput";
+
+export function RoomView({ api }: { api: ApiClient }) {
+  const { character, snapshot, room, chat, locale, set, addChat } = useApp();
+  const t = (k: Parameters<typeof translate>[1]) => translate(locale, k);
+  const [journal, setJournal] = useState<string[]>([]);
+  const [resources, setResources] = useState<InteractionOut["safety"]>(null);
+  const id = character!.id;
+
+  const refresh = useCallback(async () => {
+    const [s, r] = await Promise.all([api.state(id), api.room(id)]);
+    set({ snapshot: s, room: r });
+  }, [api, id, set]);
+
+  useEffect(() => {
+    refresh();
+    api.recap(id).then((r) => setJournal(r.entries.slice(-5).map((e) => e.text)));
+    return connectEvents((after) => api.wsUrl(id, after), id, (ev) => {
+      if (ev.type.startsWith("action.") || ev.type === "room.layout_changed") refresh();
+    });
+  }, [api, id, refresh]);
+
+  const apply = (res: InteractionOut) => {
+    if (res.disclosure) addChat({ role: "system", text: res.disclosure });
+    if (res.reply) addChat({ role: "character", text: res.reply.speech });
+    setResources(res.safety);
+    set({ snapshot: res.state });
+  };
+
+  const onTap = useCallback(() => {
+    api.interact(id, { turn_id: crypto.randomUUID(), kind: "tap" }).then(apply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, id]);
+
+  const onSend = (text: string) => {
+    addChat({ role: "user", text });
+    api.interact(id, { turn_id: crypto.randomUUID(), kind: "chat", text }).then(apply);
+  };
+
+  return (
+    <div className="room">
+      <header>
+        <strong>{character!.name}</strong> <span className="badge">{t("safety.aiLabel")}</span>
+        {snapshot && (
+          <span className="status">
+            {t("room.mood")}: {snapshot.mood} · {t("room.doing")}: {snapshot.current_action?.action ?? "—"}
+          </span>
+        )}
+      </header>
+      <RoomScene room={room} snapshot={snapshot} onTap={onTap} />
+      <p className="hint">{t("room.tap")}</p>
+      {journal.length > 0 && (
+        <section className="card">
+          <h3>{t("journal.title")}</h3>
+          <ul>{journal.map((j, i) => <li key={i}>{j}</li>)}</ul>
+        </section>
+      )}
+      {resources && (
+        <section className="card safety">
+          <h3>{t("safety.resources")}</h3>
+          <ul>
+            {resources.resources.items.map((r) => (
+              <li key={r.url}>
+                <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a> {r.contact}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="chat">
+        {chat.map((c, i) => (
+          <div key={i} className={`line ${c.role}`}>{c.text}</div>
+        ))}
+      </div>
+      <ChatInput placeholder={t("chat.placeholder")} sendLabel={t("chat.send")} onSend={onSend} />
+    </div>
+  );
+}

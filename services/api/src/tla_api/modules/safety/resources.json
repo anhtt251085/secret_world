@@ -1,0 +1,14 @@
+{
+  "version": "2026-12-10-draft",
+  "review_status": "Entries marked verified=false MUST be reviewed by native-speaking safety reviewers before beta.",
+  "countries": {
+    "US": [
+      {"name": "988 Suicide & Crisis Lifeline", "contact": "Call or text 988", "url": "https://988lifeline.org", "verified": true}
+    ],
+    "JP": [],
+    "VN": []
+  },
+  "fallback": [
+    {"name": "Find A Helpline", "contact": null, "url": "https://findahelpline.com", "verified": true}
+  ]
+}

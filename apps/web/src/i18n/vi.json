@@ -1,0 +1,23 @@
+{
+  "app.title": "TLA Living World",
+  "onboarding.welcome": "Chào mừng bạn! Cùng tạo nhân vật nhé.",
+  "onboarding.user": "Tên của bạn (đăng nhập thử nghiệm)",
+  "onboarding.uiLanguage": "Ngôn ngữ ứng dụng",
+  "onboarding.country": "Quốc gia",
+  "onboarding.age": "Tôi xác nhận mình đủ 18 tuổi trở lên",
+  "onboarding.characterName": "Tên nhân vật",
+  "onboarding.dialogueLanguage": "Nhân vật nói",
+  "onboarding.personality": "Tính cách",
+  "onboarding.addressJa": "Cách nói (tiếng Nhật)",
+  "onboarding.addressVi": "Cách xưng hô (tiếng Việt)",
+  "onboarding.create": "Tạo nhân vật",
+  "chat.placeholder": "Nói gì đó…",
+  "chat.send": "Gửi",
+  "room.tap": "Chạm vào nhân vật để chào nhé",
+  "room.mood": "Tâm trạng",
+  "room.doing": "Đang làm",
+  "journal.title": "Trong lúc bạn vắng nhà",
+  "safety.aiLabel": "Nhân vật AI",
+  "safety.resources": "Nơi hỗ trợ",
+  "error.generic": "Đã xảy ra lỗi."
+}

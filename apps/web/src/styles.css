@@ -1,0 +1,24 @@
+:root {
+  font-family: "Noto Sans", "Noto Sans JP", system-ui, sans-serif;
+  color: #3a3028;
+  background: #fdf6ee;
+  line-break: strict; /* CJK line breaking */
+}
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+nav { display: flex; justify-content: space-between; align-items: center; }
+.card { background: #fff; border-radius: 12px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 4px #0001; }
+.card label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.card label.row { flex-direction: row; align-items: center; }
+.scene { width: 100%; height: 420px; border-radius: 12px; overflow: hidden; }
+.badge { font-size: 12px; background: #ffe3ec; border-radius: 8px; padding: 2px 8px; }
+.status { margin-left: 12px; font-size: 14px; opacity: 0.8; }
+.chat { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.line { padding: 8px 12px; border-radius: 12px; max-width: 75%; line-height: 1.6; }
+.line.user { align-self: flex-end; background: #dff0ff; }
+.line.character { align-self: flex-start; background: #fff; }
+.line.system { align-self: center; font-size: 13px; opacity: 0.75; }
+.chat-input { display: flex; gap: 8px; }
+.chat-input textarea { flex: 1; font: inherit; padding: 8px; border-radius: 8px; }
+.safety { border: 2px solid #f0a; }
+.error { color: #c0392b; }
+.hint { font-size: 13px; opacity: 0.7; }

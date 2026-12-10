@@ -1,0 +1,55 @@
+{
+  "errors": {
+    "not_found": "The requested {what} was not found.",
+    "conflict": "This request conflicts with the current state.",
+    "version_conflict": "This was changed elsewhere. Please reload and try again.",
+    "validation_error": "Some fields are invalid.",
+    "unauthenticated": "Please sign in.",
+    "account_inactive": "This account is not active.",
+    "age_confirmation_required": "Please confirm you are 18 or older to create a character.",
+    "character_limit": "You already have a character.",
+    "slot_not_wearable": "Items cannot be worn in the {slot} slot.",
+    "item_slot_mismatch": "This item does not fit the {slot} slot.",
+    "item_incompatible": "This item is not compatible with your character.",
+    "item_not_placeable": "{sku} cannot be placed in a room.",
+    "layout_out_of_bounds": "An item is outside the room.",
+    "layout_overlap": "Two items overlap.",
+    "layout_duplicate_item": "The same item is placed twice.",
+    "not_for_sale": "{sku} is not for sale.",
+    "already_owned": "You already own this item.",
+    "webhook_invalid": "Invalid webhook.",
+    "command_required": "A command is required.",
+    "text_required": "Please type a message."
+  },
+  "safety": {
+    "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",
+    "crisis_message": "I'm an AI character, and I can't help with this the way a person can. It sounds like you might be going through something really hard. You deserve support from a real person right now. Please consider reaching out to one of these services.",
+    "blocked_input": "I can't talk about that. Let's talk about something else."
+  },
+  "dialogue": {
+    "fallback": "Hmm, let me think about that for a moment.",
+    "resting": "{name} is resting for today. Come back tomorrow for more chats!"
+  },
+  "journal": {
+    "disclaimer": "A summary of {name}'s simulated day, not a live record.",
+    "action": {
+      "sleep": "{name} took a nap.",
+      "sit": "{name} sat down for a rest.",
+      "read": "{name} read a book.",
+      "play": "{name} played with a toy.",
+      "dance": "{name} danced around the room.",
+      "think": "{name} stopped to think.",
+      "wave": "{name} waved.",
+      "laugh": "{name} laughed.",
+      "surprise": "{name} was surprised."
+    },
+    "activity": {
+      "sit": "relaxing", "read": "reading", "play": "playing", "dance": "dancing",
+      "think": "daydreaming", "walk": "strolling around", "wave": "waving", "laugh": "laughing",
+      "surprise": "being surprised", "talk": "chatting", "sleep": "napping", "idle": "taking it easy"
+    },
+    "day": "That day, {name} spent time {activities}.",
+    "quiet_day": "{name} had a quiet day.",
+    "list_sep": ", "
+  }
+}

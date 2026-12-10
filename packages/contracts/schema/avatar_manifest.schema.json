@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "FamilyId": {
+      "enum": [
+        "chibi_human_v1",
+        "pet_dog_v1",
+        "pet_cat_v1"
+      ],
+      "title": "FamilyId",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "family_id": {
+      "$ref": "#/$defs/FamilyId"
+    },
+    "rig_version": {
+      "title": "Rig Version",
+      "type": "string"
+    },
+    "body_variant": {
+      "default": "base",
+      "title": "Body Variant",
+      "type": "string"
+    },
+    "mesh_topology_version": {
+      "title": "Mesh Topology Version",
+      "type": "string"
+    },
+    "uv_version": {
+      "title": "Uv Version",
+      "type": "string"
+    },
+    "morphs": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Morphs",
+      "type": "object"
+    },
+    "presets": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Presets",
+      "type": "object"
+    },
+    "colors": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Colors",
+      "type": "object"
+    },
+    "uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Uri"
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sha256"
+    }
+  },
+  "required": [
+    "asset_id",
+    "family_id",
+    "rig_version",
+    "mesh_topology_version",
+    "uv_version"
+  ],
+  "title": "AvatarManifest",
+  "type": "object"
+}

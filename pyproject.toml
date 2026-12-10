@@ -1,0 +1,48 @@
+[project]
+name = "tla-living-world"
+version = "0.1.0"
+description = "TLA Living World monorepo (workspace root)"
+requires-python = ">=3.12"
+dependencies = ["tla-behavior", "tla-contracts", "tla-api"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "hypothesis>=6.112",
+  "ruff>=0.7",
+  "mypy>=1.13",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/behavior", "packages/contracts", "services/api"]
+
+[tool.uv.sources]
+tla-behavior = { workspace = true }
+tla-contracts = { workspace = true }
+tla-api = { workspace = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["packages/behavior/tests", "packages/contracts/tests", "services/api/tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"services/api/src/tla_api/modules/dialogue/prompting.py" = ["E501"]  # natural-language prompt text
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true

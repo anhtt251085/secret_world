@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.db
+*.db-journal
+var/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

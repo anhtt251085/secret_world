@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "ActionType": {
+      "description": "Must stay in sync with tla_behavior.DEFAULT_CATALOG (enforced by a test).",
+      "enum": [
+        "idle",
+        "walk",
+        "think",
+        "sit",
+        "sleep",
+        "read",
+        "play",
+        "dance",
+        "wave",
+        "laugh",
+        "surprise",
+        "talk"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "Emotion": {
+      "enum": [
+        "neutral",
+        "joy",
+        "sadness",
+        "surprise",
+        "curious",
+        "calm"
+      ],
+      "title": "Emotion",
+      "type": "string"
+    },
+    "Gesture": {
+      "enum": [
+        "none",
+        "wave",
+        "nod",
+        "shake_head",
+        "laugh",
+        "think"
+      ],
+      "title": "Gesture",
+      "type": "string"
+    },
+    "Locale": {
+      "enum": [
+        "en",
+        "ja",
+        "vi"
+      ],
+      "title": "Locale",
+      "type": "string"
+    },
+    "ProposedAction": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ProposedAction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The structured output requested from the dialogue LLM.",
+  "properties": {
+    "speech": {
+      "maxLength": 600,
+      "title": "Speech",
+      "type": "string"
+    },
+    "lang": {
+      "$ref": "#/$defs/Locale"
+    },
+    "emotion": {
+      "$ref": "#/$defs/Emotion",
+      "default": "neutral"
+    },
+    "gesture": {
+      "$ref": "#/$defs/Gesture",
+      "default": "none"
+    },
+    "action": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedAction"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "memory_candidates": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Memory Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "speech",
+    "lang"
+  ],
+  "title": "ActionProposal",
+  "type": "object"
+}

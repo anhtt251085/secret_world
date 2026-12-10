@@ -1,0 +1,55 @@
+{
+  "errors": {
+    "not_found": "{what}が見つかりません。",
+    "conflict": "現在の状態と競合しています。",
+    "version_conflict": "他の場所で変更されました。再読み込みしてもう一度お試しください。",
+    "validation_error": "入力内容に誤りがあります。",
+    "unauthenticated": "ログインしてください。",
+    "account_inactive": "このアカウントは利用できません。",
+    "age_confirmation_required": "キャラクターを作成するには18歳以上であることを確認してください。",
+    "character_limit": "すでにキャラクターがいます。",
+    "slot_not_wearable": "{slot}には着用できません。",
+    "item_slot_mismatch": "このアイテムは{slot}に合いません。",
+    "item_incompatible": "このアイテムはキャラクターに対応していません。",
+    "item_not_placeable": "{sku}は部屋に置けません。",
+    "layout_out_of_bounds": "部屋の外にアイテムがあります。",
+    "layout_overlap": "アイテムが重なっています。",
+    "layout_duplicate_item": "同じアイテムが二重に置かれています。",
+    "not_for_sale": "{sku}は販売していません。",
+    "already_owned": "このアイテムはすでに持っています。",
+    "webhook_invalid": "無効なWebhookです。",
+    "command_required": "コマンドが必要です。",
+    "text_required": "メッセージを入力してください。"
+  },
+  "safety": {
+    "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",
+    "crisis_message": "わたしはAIキャラクターなので、人のようにはお手伝いできません。とてもつらい状況にいるのかもしれませんね。いま、実在の人からのサポートを受けてほしいです。下の相談窓口への連絡を考えてみてください。",
+    "blocked_input": "その話題にはお答えできません。ほかのお話をしましょう。"
+  },
+  "dialogue": {
+    "fallback": "うーん、ちょっと考えさせてね。",
+    "resting": "{name}は今日はもう休んでいます。また明日お話ししましょう！"
+  },
+  "journal": {
+    "disclaimer": "{name}のシミュレーションされた一日のまとめです(リアルタイムの記録ではありません)。",
+    "action": {
+      "sleep": "{name}はお昼寝をしました。",
+      "sit": "{name}は座ってひと休みしました。",
+      "read": "{name}は本を読みました。",
+      "play": "{name}はおもちゃで遊びました。",
+      "dance": "{name}は部屋で踊りました。",
+      "think": "{name}は考えごとをしました。",
+      "wave": "{name}は手を振りました。",
+      "laugh": "{name}は笑いました。",
+      "surprise": "{name}はびっくりしました。"
+    },
+    "activity": {
+      "sit": "ひと休み", "read": "読書", "play": "遊び", "dance": "ダンス", "think": "考えごと",
+      "walk": "おさんぽ", "wave": "手を振ること", "laugh": "笑うこと", "surprise": "びっくりすること",
+      "talk": "おしゃべり", "sleep": "お昼寝", "idle": "のんびり"
+    },
+    "day": "その日、{name}は{activities}をして過ごしました。",
+    "quiet_day": "{name}は静かな一日を過ごしました。",
+    "list_sep": "、"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "app.title": "TLA リビングワールド",
+  "onboarding.welcome": "ようこそ！キャラクターを作りましょう。",
+  "onboarding.user": "あなたの名前(開発用ログイン)",
+  "onboarding.uiLanguage": "アプリの言語",
+  "onboarding.country": "国",
+  "onboarding.age": "18歳以上であることを確認します",
+  "onboarding.characterName": "キャラクターの名前",
+  "onboarding.dialogueLanguage": "キャラクターの話す言語",
+  "onboarding.personality": "性格",
+  "onboarding.addressJa": "話し方(日本語)",
+  "onboarding.addressVi": "人称(ベトナム語)",
+  "onboarding.create": "キャラクターを作成",
+  "chat.placeholder": "話しかけてみよう…",
+  "chat.send": "送信",
+  "room.tap": "キャラクターをタップしてあいさつしよう",
+  "room.mood": "気分",
+  "room.doing": "していること",
+  "journal.title": "あなたがいない間に",
+  "safety.aiLabel": "AIキャラクター",
+  "safety.resources": "相談窓口",
+  "error.generic": "エラーが発生しました。"
+}

@@ -1,0 +1,23 @@
+{
+  "app.title": "TLA Living World",
+  "onboarding.welcome": "Welcome! Let's create your character.",
+  "onboarding.user": "Your name (dev sign-in)",
+  "onboarding.uiLanguage": "App language",
+  "onboarding.country": "Country",
+  "onboarding.age": "I confirm I am 18 or older",
+  "onboarding.characterName": "Character name",
+  "onboarding.dialogueLanguage": "Character speaks",
+  "onboarding.personality": "Personality",
+  "onboarding.addressJa": "How the character speaks (Japanese)",
+  "onboarding.addressVi": "Pronouns (Vietnamese)",
+  "onboarding.create": "Create character",
+  "chat.placeholder": "Say something…",
+  "chat.send": "Send",
+  "room.tap": "Tap your character to say hi",
+  "room.mood": "Mood",
+  "room.doing": "Doing",
+  "journal.title": "While you were away",
+  "safety.aiLabel": "AI character",
+  "safety.resources": "Support resources",
+  "error.generic": "Something went wrong."
+}

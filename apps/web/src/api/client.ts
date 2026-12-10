@@ -1,0 +1,129 @@
+/**
+ * Thin typed REST client. Request/response types come from `schema.d.ts`, which is generated
+ * from the API's OpenAPI document (`npm run gen:api`). Auth is pluggable: the dev header now,
+ * OIDC bearer tokens later (swap `AuthProvider`).
+ */
+import type { paths } from "./schema";
+
+export type Locale = "en" | "ja" | "vi";
+
+export interface AuthProvider {
+  headers(): Record<string, string>;
+  wsQuery(): Record<string, string>;
+}
+
+export const devAuth = (user: string): AuthProvider => ({
+  headers: () => ({ "x-dev-user": user }),
+  wsQuery: () => ({ dev_user: user }),
+});
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const newKey = (): string => crypto.randomUUID().replace(/-/g, "");
+
+type Json = Record<string, unknown>;
+
+export class ApiClient {
+  constructor(
+    private auth: AuthProvider,
+    private locale: Locale = "en",
+    private base = "",
+  ) {}
+
+  setLocale(locale: Locale): void {
+    this.locale = locale;
+  }
+
+  async request<T = Json>(method: string, path: string, body?: unknown): Promise<T> {
+    const res = await fetch(this.base + path, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "accept-language": this.locale,
+        ...this.auth.headers(),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 204) return undefined as T;
+    const data = await res.json();
+    if (!res.ok) {
+      const err = data?.error ?? {};
+      throw new ApiError(res.status, err.code ?? "unknown", err.message ?? res.statusText);
+    }
+    return data as T;
+  }
+
+  // --- typed helpers for the most used endpoints -----------------------------------------
+  account = () => this.request<Json>("GET", "/v1/account");
+  putSettings = (body: Json) => this.request<Json>("PUT", "/v1/account/settings", body);
+  listCharacters = () =>
+    this.request<paths["/v1/characters"]["get"]["responses"]["200"]["content"]["application/json"]>(
+      "GET",
+      "/v1/characters",
+    );
+  createCharacter = (
+    body: paths["/v1/characters"]["post"]["requestBody"]["content"]["application/json"],
+  ) => this.request<CharacterOut>("POST", "/v1/characters", body);
+  state = (id: string) => this.request<StateSnapshot>("GET", `/v1/characters/${id}/state`);
+  room = (id: string) => this.request<RoomOut>("GET", `/v1/characters/${id}/room`);
+  recap = (id: string) => this.request<{ entries: { at: string; text: string }[]; disclaimer: string }>(
+    "GET",
+    `/v1/characters/${id}/recap`,
+  );
+  catalog = () => this.request<Json>("GET", "/v1/catalog");
+  interact = (id: string, body: Omit<InteractionIn, "idempotency_key">) =>
+    this.request<InteractionOut>("POST", `/v1/characters/${id}/interactions`, {
+      ...body,
+      idempotency_key: newKey(),
+    });
+
+  wsUrl(characterId: string, after: number): string {
+    const q = new URLSearchParams({ character_id: characterId, after: String(after), ...this.auth.wsQuery() });
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    return `${proto}://${location.host}${this.base}/v1/events/ws?${q}`;
+  }
+}
+
+export type CharacterOut =
+  paths["/v1/characters/{character_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export interface StateSnapshot {
+  character_id: string;
+  version: number;
+  mood: string;
+  needs: Record<string, number>;
+  current_action: { action: string; target_id: string | null; started_at: string; ends_at: string } | null;
+}
+
+export interface RoomOut {
+  id: string;
+  layout_version: number;
+  size_m: [number, number];
+  items: { id: string; entitlement_id: string; sku: string; x: number; z: number; rotation_deg: number }[];
+}
+
+export interface InteractionIn {
+  turn_id: string;
+  idempotency_key: string;
+  kind: "chat" | "tap" | "command";
+  text?: string;
+  command?: { type: string; target_id?: string | null };
+}
+
+export interface InteractionOut {
+  turn_id: string;
+  reply: { type: string; speech: string; lang: string; emotion: string; gesture: string } | null;
+  action: { action: string; target_id: string | null } | null;
+  rejected: string | null;
+  safety: { message: string; resources: { items: { name: string; url: string; contact?: string | null }[] } } | null;
+  disclosure: string | null;
+  state: StateSnapshot;
+}

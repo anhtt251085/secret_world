@@ -1,0 +1,218 @@
+{
+  "$defs": {
+    "FamilyId": {
+      "enum": [
+        "chibi_human_v1",
+        "pet_dog_v1",
+        "pet_cat_v1"
+      ],
+      "title": "FamilyId",
+      "type": "string"
+    },
+    "Layer": {
+      "enum": [
+        "underwear",
+        "base",
+        "outer",
+        "accessory",
+        "room"
+      ],
+      "title": "Layer",
+      "type": "string"
+    },
+    "LocalizedText": {
+      "properties": {
+        "en": {
+          "title": "En",
+          "type": "string"
+        },
+        "ja": {
+          "title": "Ja",
+          "type": "string"
+        },
+        "vi": {
+          "title": "Vi",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "ja",
+        "vi"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    },
+    "Slot": {
+      "enum": [
+        "head",
+        "face",
+        "top",
+        "bottom",
+        "shoes",
+        "accessory",
+        "furniture",
+        "activity"
+      ],
+      "title": "Slot",
+      "type": "string"
+    },
+    "Socket": {
+      "enum": [
+        "head",
+        "neck",
+        "hand_l",
+        "hand_r",
+        "back",
+        "collar"
+      ],
+      "title": "Socket",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Authoring-time description of an item (assets/catalog/*.json).",
+  "properties": {
+    "sku": {
+      "pattern": "^[a-z0-9_]{3,48}$",
+      "title": "Sku",
+      "type": "string"
+    },
+    "slot": {
+      "$ref": "#/$defs/Slot"
+    },
+    "layer": {
+      "$ref": "#/$defs/Layer"
+    },
+    "compatible_family_ids": {
+      "items": {
+        "$ref": "#/$defs/FamilyId"
+      },
+      "title": "Compatible Family Ids",
+      "type": "array"
+    },
+    "rig_version_range": {
+      "default": ">=1,<2",
+      "title": "Rig Version Range",
+      "type": "string"
+    },
+    "asset_version": {
+      "default": "1",
+      "title": "Asset Version",
+      "type": "string"
+    },
+    "socket_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Socket"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "skinned_mesh_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Skinned Mesh Id"
+    },
+    "body_morph_shapekeys": {
+      "default": false,
+      "title": "Body Morph Shapekeys",
+      "type": "boolean"
+    },
+    "affordances": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Affordances",
+      "type": "array"
+    },
+    "footprint_radius_m": {
+      "default": 0.4,
+      "maximum": 3,
+      "minimum": 0,
+      "title": "Footprint Radius M",
+      "type": "number"
+    },
+    "default_position": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "[x, z] metres from room centre, for starter auto-placement",
+      "title": "Default Position"
+    },
+    "starter": {
+      "default": false,
+      "title": "Starter",
+      "type": "boolean"
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedText"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "prices": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "currency -> amount in minor units",
+      "title": "Prices",
+      "type": "object"
+    },
+    "license_provenance": {
+      "title": "License Provenance",
+      "type": "string"
+    },
+    "collection": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Collection"
+    }
+  },
+  "required": [
+    "sku",
+    "slot",
+    "layer",
+    "compatible_family_ids",
+    "name",
+    "license_provenance"
+  ],
+  "title": "ItemManifest",
+  "type": "object"
+}
