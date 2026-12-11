@@ -48,15 +48,15 @@
      "affordances": ["read"], "footprint_radius_m": 0.2,
      "name": {"en": "Starry Novel", "ja": "星の小説", "vi": "Tiểu thuyết sao trời"},
      "prices": {"USD": 199, "JPY": 300, "VND": 49000}, "license_provenance": "tla-owned:placeholder"},
-    {"sku": "env_cozy_room", "slot": "environment", "layer": "room", "compatible_family_ids": ["chibi_human_v1", "pet_cat_v1", "pet_dog_v1", "pet_bunny_v1", "pet_bear_v1"],
+    {"sku": "env_neon_city", "slot": "environment", "layer": "room", "compatible_family_ids": ["chibi_human_v1", "pet_cat_v1", "pet_dog_v1", "pet_bunny_v1", "pet_bear_v1"],
      "starter": true, "collection": "environments",
-     "name": {"en": "Cozy Room", "ja": "ほっこりルーム", "vi": "Căn phòng ấm áp"},
-     "description": {"en": "A sunny little room with a bed, sofa and plants.", "ja": "ベッドとソファと植物のある、日当たりのいい小さな部屋。", "vi": "Căn phòng nhỏ đầy nắng với giường, sofa và cây xanh."},
-     "license_provenance": "kenney-furniture-kit:CC0-1.0"},
-    {"sku": "env_starry_night", "slot": "environment", "layer": "room", "compatible_family_ids": ["chibi_human_v1", "pet_cat_v1", "pet_dog_v1", "pet_bunny_v1", "pet_bear_v1"],
+     "name": {"en": "Neon District", "ja": "ネオン街", "vi": "Phố Neon"},
+     "description": {"en": "An open neon city at night: towers, holograms and flying traffic around your plaza.", "ja": "夜のネオンシティ。高層ビル、ホログラム、空飛ぶ車に囲まれた広場。", "vi": "Thành phố neon về đêm: tòa tháp, hologram và xe bay quanh quảng trường của bạn."},
+     "license_provenance": "tla-owned:procedural"},
+    {"sku": "env_neon_rain", "slot": "environment", "layer": "room", "compatible_family_ids": ["chibi_human_v1", "pet_cat_v1", "pet_dog_v1", "pet_bunny_v1", "pet_bear_v1"],
      "collection": "environments", "prices": {"USD": 499, "JPY": 780, "VND": 119000},
-     "name": {"en": "Starry Night Room", "ja": "星空の夜ルーム", "vi": "Phòng đêm đầy sao"},
-     "description": {"en": "The same cosy room after dark: fairy lights, glowing lamps and a starry sky.", "ja": "夜のほっこりルーム。ガーランドライトと灯るランプ、窓の外は星空。", "vi": "Căn phòng ấm áp lúc đêm: đèn dây lấp lánh, đèn ngủ ấm và bầu trời sao."},
-     "license_provenance": "kenney-furniture-kit:CC0-1.0"}
+     "name": {"en": "Neon Rain", "ja": "ネオン・レイン", "vi": "Mưa Neon"},
+     "description": {"en": "The district in the rain: mirror-wet streets, deep haze and cool blue neon.", "ja": "雨のネオン街。鏡のように濡れた路面、深い霧、青いネオン。", "vi": "Phố neon trong mưa: mặt đường loáng nước như gương, sương dày và ánh neon xanh."},
+     "license_provenance": "tla-owned:procedural"}
   ]
 }

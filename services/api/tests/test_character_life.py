@@ -15,7 +15,7 @@ async def test_onboarding_grants_starters_places_furniture_and_equips(client):
         "bed_basic",
         "book_picture",
         "chair_wood",
-        "env_cozy_room",
+        "env_neon_city",
         "tee_white",
     ]
     room = (await client.get(f"/v1/characters/{ch['id']}/room", headers=H("alice"))).json()

@@ -14,7 +14,9 @@ The user's references show:
   character from the background;
 - contact shadows and ambient occlusion, plus a little glow on light sources.
 
-Environments can start simple. More environments are sold later as catalog items.
+Environments are open worlds, not rooms: a futuristic neon city at night, in the cyberpunk
+genre. The district is an original design, with our own architecture, signs and names, built
+procedurally. More districts and moods are sold later as catalog items.
 
 ## What the app does now
 
@@ -23,9 +25,9 @@ Environments can start simple. More environments are sold later as catalog items
 | Lighting rig | `RoomScene`: hemisphere fill, a shadow-casting key light, and a rim light from behind | Colours and intensities come from the environment's mood. |
 | Ambient light | `RoomEnvironment` PMREM, at low intensity | Gives PBR materials soft reflections. |
 | Post | `render/postfx.ts`: MSAA → GTAO (ambient occlusion) → bloom on HDR highlights only → output (neutral tone mapping, sRGB) | `?fx=low` or a weak device skips it; `data-fx` shows which path is used. |
-| Environments | `render/environment.ts`: `ENVIRONMENTS[sku] = { layout, mood }` | Catalog slot `environment`; switched with `PUT /v1/rooms/{id}/environment`. |
-| Starter room | `env_cozy_room`: the day mood | Granted to everyone. |
-| First paid room | `env_starry_night`: the same layout at night | Fairy lights, glowing lamps and stars, at USD 4.99 / JPY 780 / VND 119,000. Shows that one room can be sold again as a mood. |
+| Environments | `render/city.ts`: `ENVIRONMENTS[sku] = { kind: "city", city, mood }` | An open-world neon district with a camera that follows the character and tap-to-walk. Catalog slot `environment`; switched with `PUT /v1/rooms/{id}/environment`. |
+| Starter district | `env_neon_city`: a clear neon night | Granted to everyone. |
+| First paid district | `env_neon_rain`: rain, mirror-wet streets and denser haze | USD 4.99 / JPY 780 / VND 119,000. Shows that one district can be sold again as a mood. |
 | Characters | Procedural animals (placeholder); Factory GLBs from photos (`generatedAvatar`) | The procedural animals cannot reach the target look. Production characters must be textured meshes (see below). |
 
 Real-time limits: a phone browser cannot match an offline film render (hair cards, cloth
@@ -52,19 +54,24 @@ These apply to Factory output, artist templates or bought assets alike.
   asks for a high-end 3D cartoon render with appealing proportions, catchlight eyes and soft
   subsurface shading, in place of the earlier clay look.
 
-## Environment product spec (for selling more rooms)
+## Environment product spec (for selling more districts)
 
-- **Catalog item:** slot `environment`, layer `room`, prices per market and a localized name
-  and description. Starter environments carry `"starter": true`.
-- **Client entry:** `ENVIRONMENTS[sku]` holds a `layout` and a `mood`.
-  - A layout is wall tiles per side plus decor placements, in metres, from the room kit.
-  - A mood sets the window sky, the backdrop, the hemisphere, key and rim lights, lamp glow,
-    bloom and exposure, and optional extras (stars, fairy lights).
+- **Catalog item:** slot `environment`, layer `room`, prices per market and a localized name and
+  description. Starter environments carry `"starter": true`.
+- **Client entry:** `ENVIRONMENTS[sku]` holds:
+  - a city preset: seed (layout), rain, fog colour and density, street wetness;
+  - a mood: hemisphere, key and rim lights, ambient reflections, bloom, exposure and backdrop.
 - **Cheapest new products:**
-  - Re-use a layout with a new mood: sunset, rainy day, sakura, Tết, Christmas.
-  - Swap a few decor pieces.
-- **Later: a whole-scene GLB per environment** (from an artist or AI), with named empties for the
-  spawn point and walk bounds. `buildEnvironment` will place it instead of kit pieces, and the
-  character code stays the same.
-- **Ownership:** the server checks the entitlement before switching. A purchased environment
-  is an ordinary entitlement, so refunds revoke it like any other item.
+  - A new mood or weather over the same district: dawn haze, snow, a festival with lanterns,
+    sakura, Tết.
+  - A new seed for a different block layout.
+- **Next steps up:**
+  - new districts with their own landmark (a harbour with flying ferries, a rooftop garden,
+    a market street);
+  - a whole-scene GLB per district (from an artist or AI), with named empties for the spawn
+    point and walk bounds. `buildWorld` picks the builder by `kind`, and the character code stays
+    the same.
+- **Ownership:** the server checks the entitlement before switching. A purchased environment is
+  an ordinary entitlement, so refunds revoke it.
+- **Originality:** genre conventions are fine (neon, rain, holograms, flying cars). Copying a
+  specific game's city, logos, sign text, vehicles or characters is not.

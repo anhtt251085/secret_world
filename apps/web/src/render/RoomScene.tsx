@@ -9,7 +9,7 @@ import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
 import {
-  buildEnvironment,
+  buildWorld,
   environmentFor,
   gradientTexture,
   loadKit,
@@ -121,6 +121,12 @@ export function RoomScene({
     renderer: THREE.WebGLRenderer;
     hemi: THREE.HemisphereLight;
     key: THREE.DirectionalLight;
+    camera: THREE.PerspectiveCamera;
+    controls: OrbitControls;
+    pmrem: THREE.PMREMGenerator;
+    studio: THREE.Texture;
+    reflections: THREE.Texture | null;
+    frame: () => void;
     rim: THREE.DirectionalLight;
     fx: PostFx;
   } | null>(null);
@@ -185,7 +191,7 @@ export function RoomScene({
     const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envMap;
     scene.environmentIntensity = 0.25;
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 900);
     camera.position.set(0, 3.5, 6.3);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.55, -0.3);
@@ -217,9 +223,32 @@ export function RoomScene({
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 4;
     scene.add(sun);
+    scene.add(sun.target);
     const fx = createPostFx(renderer, scene, camera, pickQuality());
     setFxQuality(fx.quality);
-    rigRef.current = { scene, renderer, hemi, key: sun, rim, fx };
+    // Distance at which the current environment frames well; narrow screens step back from it.
+    let baseDistance = 7.2;
+    const frame = () => {
+      const spec = envRef.current?.camera;
+      if (spec) baseDistance = Math.hypot(...spec.start.map((v, i) => v - spec.target[i]));
+      const offset = camera.position.clone().sub(controls.target);
+      offset.setLength(
+        THREE.MathUtils.clamp(baseDistance * Math.max(1, 1.25 / camera.aspect), controls.minDistance, controls.maxDistance),
+      );
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    };
+    rigRef.current = { scene, renderer, hemi, key: sun, rim, fx, camera, controls, pmrem, studio: envMap, reflections: null, frame };
+
+    // Where a tap on the ground sends the character (open worlds): a fading ring marks it.
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.3, 32),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x29e6ff).multiplyScalar(2.5), transparent: true, opacity: 0 }),
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.04;
+    scene.add(marker);
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
     const envGroup = new THREE.Group();
     envGroupRef.current = envGroup;
@@ -297,7 +326,19 @@ export function RoomScene({
         camera,
       );
       if (moved > 6) return; // that was a drag to look around
-      if (raycaster.intersectObject(a.object, true).length) {
+      if (!raycaster.intersectObject(a.object, true).length) {
+        const e = envRef.current;
+        const hit = new THREE.Vector3();
+        if (e?.camera.follow && raycaster.ray.intersectPlane(ground, hit)) {
+          e.clamp(hit);
+          targetRef.current.copy(hit);
+          marker.position.set(hit.x, 0.04, hit.z);
+          (marker.material as THREE.MeshBasicMaterial).opacity = 1;
+          setLastGesture("walk:tap");
+        }
+        return;
+      }
+      {
         // Instant, local feedback; the server's reply follows.
         a.playGesture("hop");
         effects.burst("hearts", a.headTop(new THREE.Vector3()), 5);
@@ -328,11 +369,7 @@ export function RoomScene({
       fx.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      // Frame the whole room: narrow (phone) views step the camera back.
-      const offset = camera.position.clone().sub(controls.target);
-      offset.setLength(THREE.MathUtils.clamp(7.2 * Math.max(1, 1.25 / camera.aspect), 4, 13));
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
+      frame(); // narrow (phone) views step the camera back
     };
     resize();
     window.addEventListener("resize", resize);
@@ -340,22 +377,31 @@ export function RoomScene({
     const timer = new THREE.Timer();
     const step = new THREE.Vector3();
     const anchor = new THREE.Vector3();
+    const focus = new THREE.Vector3();
+    const follow = new THREE.Vector3();
+    const turn = (a: Avatar, want: number, rate: number) => {
+      let d = want - a.object.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      a.object.rotation.y += d * Math.min(1, rate);
+    };
     renderer.setAnimationLoop((time) => {
       timer.update(time);
       const dt = Math.min(0.1, timer.getDelta());
+      const elapsed = timer.getElapsed();
       const a = avatarRef.current;
+      const e = envRef.current;
       if (a) {
         const pos = a.object.position;
         step.subVectors(targetRef.current, pos);
-        if (step.lengthSq() > 0.0004) {
-          // Walk toward the target and face the direction of travel.
-          pos.addScaledVector(step, Math.min(1, dt * 1.5));
-          const want = Math.atan2(step.x, step.z);
-          let d = want - a.object.rotation.y;
-          d = Math.atan2(Math.sin(d), Math.cos(d));
-          a.object.rotation.y += d * Math.min(1, dt * 6);
+        step.y = 0;
+        const dist = step.length();
+        if (dist > 0.02) {
+          // Walk at a steady pace toward the target, easing in over the last half metre.
+          pos.addScaledVector(step, Math.min(dist, dt * 1.7 * Math.min(1, 0.35 + dist)) / dist);
+          turn(a, Math.atan2(step.x, step.z), dt * 7);
         } else {
-          a.object.rotation.y *= 1 - Math.min(1, dt * 2); // settle facing the camera
+          // Settle facing the camera.
+          turn(a, Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z), dt * 2.5);
         }
         a.update(dt);
         shadow.position.x = pos.x;
@@ -369,6 +415,20 @@ export function RoomScene({
           b.dataset.visible = String(performance.now() < bubbleUntil.current);
         }
       }
+      if (a && e) {
+        focus.copy(a.object.position);
+        if (e.camera.follow) {
+          // Open worlds: the camera glides after the character; the key light's shadows follow.
+          follow.set(focus.x, e.camera.target[1], focus.z).sub(controls.target).multiplyScalar(Math.min(1, dt * 3));
+          controls.target.add(follow);
+          camera.position.add(follow);
+          sun.position.set(focus.x + 6, 14, focus.z + 8);
+          sun.target.position.copy(focus);
+        }
+      }
+      e?.update?.(dt, elapsed, focus);
+      const ring = marker.material as THREE.MeshBasicMaterial;
+      if (ring.opacity > 0) ring.opacity = Math.max(0, ring.opacity - dt * 0.9);
       effects.update(dt);
       controls.update();
       fx.render();
@@ -381,6 +441,9 @@ export function RoomScene({
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointermove", onMove);
       controls.dispose();
+      marker.geometry.dispose();
+      (marker.material as THREE.Material).dispose();
+      rigRef.current?.reflections?.dispose();
       envMap.dispose();
       pmrem.dispose();
       envGroupRef.current = null;
@@ -402,8 +465,9 @@ export function RoomScene({
   useEffect(() => {
     const group = envGroupRef.current;
     if (!group || kit === undefined) return;
-    const e = buildEnvironment(roomW, roomD, kit, environmentFor(envSku));
+    const e = buildWorld(environmentFor(envSku), roomW, roomD, kit);
     group.add(e.object);
+    envRef.current = e;
     // The environment's mood sets the lights, the backdrop and how much things glow.
     const rig = rigRef.current;
     if (rig) {
@@ -420,11 +484,47 @@ export function RoomScene({
       (rig.scene.background as THREE.Texture | null)?.dispose?.();
       rig.scene.background = gradientTexture(m.backdrop);
       rig.fx.setBloom(m.bloom);
+      rig.scene.fog = e.fog ?? null;
+      // Camera framing for this environment.
+      const cam = e.camera;
+      rig.camera.fov = cam.fov;
+      rig.camera.updateProjectionMatrix();
+      rig.controls.minDistance = cam.minDistance;
+      rig.controls.maxDistance = cam.maxDistance;
+      rig.controls.minPolarAngle = cam.minPolar;
+      rig.controls.maxPolarAngle = cam.maxPolar;
+      rig.controls.minAzimuthAngle = cam.azimuth ? cam.azimuth[0] : -Infinity;
+      rig.controls.maxAzimuthAngle = cam.azimuth ? cam.azimuth[1] : Infinity;
+      rig.controls.target.set(...cam.target);
+      rig.camera.position.set(...cam.start);
+      rig.frame();
+      const shadowSpan = cam.follow ? 9 : 5;
+      Object.assign(rig.key.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan, far: 40 });
+      rig.key.shadow.camera.updateProjectionMatrix();
+      if (!cam.follow) {
+        rig.key.position.set(3, 7, 5);
+        rig.key.target.position.set(0, 0, 0);
+      }
+      // Glossy streets reflect the neon: capture the surroundings into the environment map.
+      rig.reflections?.dispose();
+      rig.reflections = null;
+      rig.scene.environment = rig.studio;
+      if (e.reflections) {
+        const cubeTarget = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+        const cubeCam = new THREE.CubeCamera(0.5, 600, cubeTarget);
+        cubeCam.position.set(0, 2.5, 0);
+        rig.scene.environment = null;
+        cubeCam.update(rig.renderer, rig.scene);
+        rig.reflections = rig.pmrem.fromCubemap(cubeTarget.texture).texture;
+        cubeTarget.dispose();
+        rig.scene.environment = rig.reflections;
+      }
     }
     setEnv(e);
     return () => {
       group.remove(e.object);
       e.dispose();
+      if (envRef.current === e) envRef.current = null;
       setEnv(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -440,7 +540,8 @@ export function RoomScene({
       room.items.map(async (it) => {
         const entry = manifest.items[it.sku];
         let obj: THREE.Object3D;
-        const kitPiece = entry?.model.startsWith("kit:") ? env.piece(entry.model.slice(4)) : undefined;
+        const own = env.itemProp?.(it.sku);
+        const kitPiece = own ?? (entry?.model.startsWith("kit:") ? env.piece(entry.model.slice(4)) : undefined);
         if (kitPiece) {
           obj = kitPiece;
           stats.models++;
@@ -459,7 +560,8 @@ export function RoomScene({
         }
         const holder = new THREE.Group();
         holder.add(obj);
-        holder.position.set(it.x, 0, it.z);
+        const spread = env.itemSpread ?? 1;
+        holder.position.set(it.x * spread, 0, it.z * spread);
         holder.rotation.y = THREE.MathUtils.degToRad(it.rotation_deg);
         holder.userData = { id: it.id, sku: it.sku };
         return holder;
@@ -478,7 +580,9 @@ export function RoomScene({
   useEffect(() => {
     const action = snapshot?.current_action;
     const item = room?.items.find((i) => i.id === action?.target_id);
-    targetRef.current.set(item ? item.x * 0.8 : 0, 0, item ? item.z * 0.8 + 0.4 : 0.6);
+    const spread = envRef.current?.itemSpread ?? 1;
+    // Stand just in front of the item the character is using.
+    targetRef.current.set(item ? item.x * spread * 0.85 : 0, 0, item ? item.z * spread * 0.85 + 0.6 : 0.6);
     envRef.current?.clamp(targetRef.current);
     if (action) burst(burstFor({ action: action.action }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -517,7 +621,7 @@ export function RoomScene({
       ref={mount}
       className="scene"
       data-avatar={avatarKind}
-      data-environment={env ? (room?.environment ?? "env_cozy_room") : ""}
+      data-environment={env ? (room?.environment ?? "env_neon_city") : ""}
       data-fx={fxQuality}
       data-outfit={wearing}
       data-gesture={lastGesture}

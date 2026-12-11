@@ -86,11 +86,11 @@ async def test_cannot_place_wearables_or_foreign_items(client):
 
 async def test_environment_starter_purchase_and_switch(client):
     _, room = await _room(client)
-    assert room["environment"] == "env_cozy_room"
+    assert room["environment"] == "env_neon_city"
     url = f"/v1/rooms/{room['id']}/environment"
 
     # Not owned yet: refused, localized.
-    r = await client.put(url, headers=H("alice"), json={"sku": "env_starry_night"})
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_neon_rain"})
     assert r.status_code == 403 and r.json()["error"]["code"] == "environment_not_owned"
     # Furniture is not an environment.
     r = await client.put(url, headers=H("alice"), json={"sku": "sofa_cloud"})
@@ -99,21 +99,21 @@ async def test_environment_starter_purchase_and_switch(client):
     # Buy it with fake payments, then switch to it and back to the starter room.
     co = (
         await client.post(
-            "/v1/checkout", headers=H("alice"), json={"sku": "env_starry_night", "idempotency_key": key()}
+            "/v1/checkout", headers=H("alice"), json={"sku": "env_neon_rain", "idempotency_key": key()}
         )
     ).json()
     order_id = co["order"]["id"]
     assert (await client.post(f"/v1/dev/payments/fake/{order_id}/pay", headers=H("alice"))).status_code == 200
-    r = await client.put(url, headers=H("alice"), json={"sku": "env_starry_night"})
-    assert r.status_code == 200 and r.json()["environment"] == "env_starry_night"
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_neon_rain"})
+    assert r.status_code == 200 and r.json()["environment"] == "env_neon_rain"
     again = (await client.get(f"/v1/rooms/{room['id']}", headers=H("alice"))).json()
-    assert again["environment"] == "env_starry_night"
-    r = await client.put(url, headers=H("alice"), json={"sku": "env_cozy_room"})
-    assert r.json()["environment"] == "env_cozy_room"
+    assert again["environment"] == "env_neon_rain"
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_neon_city"})
+    assert r.json()["environment"] == "env_neon_city"
 
     # Someone else's room is not found.
     await onboard(client, "bob")
-    r = await client.put(url, headers=H("bob"), json={"sku": "env_cozy_room"})
+    r = await client.put(url, headers=H("bob"), json={"sku": "env_neon_city"})
     assert r.status_code == 404
 
 

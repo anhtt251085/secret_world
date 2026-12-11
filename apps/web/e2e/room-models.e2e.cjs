@@ -39,10 +39,10 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
 
   const t0 = Date.now();
   await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 60_000 });
-  step(`character placed in the room (${Date.now() - t0} ms)`);
-  await page.waitForSelector('.scene[data-items-models="3"]', { timeout: 30_000 });
-  assert.equal(await scene.getAttribute("data-items-placeholders"), "1");
-  step("starter bed, chair and book rendered from the room kit, the ball as a placeholder");
+  step(`character loaded (${Date.now() - t0} ms)`);
+  await page.waitForSelector('.scene[data-environment="env_neon_city"][data-items-models="4"]', { timeout: 30_000 });
+  assert.equal(await scene.getAttribute("data-items-placeholders"), "0");
+  step("character placed in the neon district; starter items drawn as city props");
   await page.screenshot({ path: path.join(OUT, "e2e_room.png") });
 
   const req = page.request;
@@ -58,14 +58,18 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   items.push({ entitlement_id: sofa.id, x: -1.7, z: 1.5, rotation_deg: 30 });
   const put = await req.put(`${API}/v1/rooms/${room.id}/layout`, { headers: H, data: { layout_version: room.layout_version, items } });
   assert.equal(put.status(), 200, await put.text());
-  await page.waitForSelector('.scene[data-items-models="4"]', { timeout: 30_000 });
-  step("purchased sofa placed and rendered from the room kit (live event)");
+  await page.waitForSelector('.scene[data-items-models="5"]', { timeout: 30_000 });
+  step("purchased sofa placed as a hover bench (live event)");
 
-  await page.waitForSelector('.scene[data-environment="env_cozy_room"]');
-  await page.locator('.env[data-sku="env_starry_night"]').click();
-  await page.waitForSelector('.scene[data-environment="env_starry_night"]', { timeout: 30_000 });
+  // Open world: tapping the ground walks the character there.
+  const sbox = await scene.boundingBox();
+  await page.locator(".scene canvas").click({ position: { x: sbox.width * 0.3, y: sbox.height * 0.85 } });
+  await page.waitForSelector('.scene[data-gesture="walk:tap"]', { timeout: 5_000 });
+  step("tapping the street walks the character there");
+  await page.locator('.env[data-sku="env_neon_rain"]').click();
+  await page.waitForSelector('.scene[data-environment="env_neon_rain"]', { timeout: 30_000 });
   await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });
-  step("bought the Starry Night room in the picker (fake store) and switched to it");
+  step("bought the Neon Rain district in the picker (fake store) and switched to it");
 
   const box = await scene.boundingBox();
   await page.waitForTimeout(800);

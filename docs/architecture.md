@@ -107,25 +107,27 @@ EN/JA/VI are first-class:
 - `render/effects.ts`: hearts, sparkles, notes and "?" drawn on canvas (no image assets). They
   are chosen from a reply's emotion or gesture, or from the current action.
 - A speech bubble follows the head.
-- `render/environment.ts`: the room is a furnished 3D diorama and the character is placed in it.
-  - Built from Kenney's CC0 Furniture Kit, which `make models` downloads (pinned by SHA-256) and
-    packs into one GLB, `env/kenney_furniture.glb`, with `scripts/obj_kit.py`.
-  - The layout is data (`ROOM_LAYOUT`): wall tiles per side, plus decor pieces placed in metres.
-    The kit's shared materials are recoloured pastel by name.
-  - Catalog items can name kit pieces in the manifest (`"model": "kit:bedSingle"`). Items
-    without a model still get rounded placeholders.
-  - Rendering: soft shadows, an environment map for ambient light, lamps that glow, and an
-    outdoor scene seen only through the windows. The camera orbits within limits (drag to look
-    around) and steps back on narrow screens.
-  - The character's walk targets are clamped to the floor and kept out of furniture.
-  - Without the kit (models not fetched, or offline), plain walls and a floor are drawn instead.
-  - Environments are catalog items (slot `environment`). `ENVIRONMENTS[sku]` pairs a layout with a
-    mood (lights, sky, glow): `env_cozy_room` is the starter and `env_starry_night` is the first
-    paid room. The room picker (`ui/EnvironmentPicker.tsx`) buys and switches them, and
+- Environments (`render/environment.ts`, `render/city.ts`): the character is placed in an open-world
+  neon city district at night. It is original and procedural, so it needs no third-party assets.
+  - The district: a plaza (the walkable area) with a hologram, benches, lamps and glowing trees.
+    Around it are about 1,000 towers out to roughly ±290 m with lit windows, neon edges and beacons,
+    plus Japanese, Vietnamese and English neon signs, an animated billboard, instanced flying
+    traffic, drones, haze, and wet streets that reflect the city (an environment map captured
+    when the district is built).
+  - The camera follows the character and orbits freely. Tapping the street walks the character
+    there.
+  - The character's items get city-style props (`itemProp`): nap pod, hover bench, moon lamp,
+    holo-reader, glowing ball. Server item positions are spread to fit the plaza.
+  - Environments are catalog items (slot `environment`). `ENVIRONMENTS[sku]` describes each one:
+    `env_neon_city` is the starter, and `env_neon_rain` (rain, mirror-wet streets, denser haze)
+    is the first paid one.
+  - The room picker (`ui/EnvironmentPicker.tsx`) buys and switches environments, and
     `PUT /v1/rooms/{id}/environment` checks ownership.
-  - Post effects (`render/postfx.ts`): ambient occlusion, bloom and tone mapping, plus a rim light
-    for the 3D-cartoon look. `?fx=low|high` overrides; weak devices render without them.
-    See `docs/art_direction.md`.
+  - The indoor diorama builder (Kenney CC0 kit, `scripts/obj_kit.py`) stays for future interiors.
+    It is not in the catalog.
+  - Post effects (`render/postfx.ts`): ambient occlusion, bloom on neon and tone mapping, plus a
+    rim light. `?fx=low|high` overrides; weak devices render without them. See
+    `docs/art_direction.md`.
 - Load state is exposed on the scene element as `data-avatar`, `data-outfit`, `data-items-models`,
   `data-items-placeholders`, `data-gesture` and `data-effect`, which the e2e test and debugging use.
 - The licensing check is part of the data: every displayed model needs a credit, and the

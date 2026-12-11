@@ -60,7 +60,7 @@ export function EnvironmentPicker({
   };
 
   if (items.length < 2) return null;
-  const current = room.environment ?? "env_cozy_room";
+  const current = room.environment ?? "env_neon_city";
   return (
     <section className="card environments">
       <h3>{t("room.environments")}</h3>

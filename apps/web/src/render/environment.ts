@@ -1,5 +1,9 @@
 /**
- * The room the character lives in: a furnished 3D diorama built from a modular kit
+ * Environments the character is placed in. The product's environments are open-world neon
+ * city districts (render/city.ts); this module holds the shared types, the catalog mapping
+ * and an indoor room builder (a furnished diorama) kept for interiors.
+ *
+ * The indoor room: a furnished 3D diorama built from a modular kit
  * (Kenney's CC0 furniture kit, packed into one GLB by scripts/obj_kit.py).
  *
  * The layout is data (ROOM_LAYOUT): which kit piece goes where, in metres, around the room's
@@ -9,6 +13,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { buildCity, type CityPreset } from "./city";
 
 /** Kit pieces are authored on a 1 m grid; the world uses this many metres per kit metre. */
 export const KIT_SCALE = 1.5;
@@ -88,7 +93,7 @@ export interface Mood {
   /** Window sky gradient, top to bottom. */
   sky: [string, string, string];
   /** Scene background gradient behind the diorama, top to bottom. */
-  backdrop: [string, string];
+  backdrop: string[];
   hemi: { sky: number; ground: number; intensity: number };
   /** Key light (sun or moon) that casts the shadows. */
   key: { color: number; intensity: number };
@@ -133,19 +138,57 @@ export const MOODS = {
     stars: true,
     fairyLights: true,
   },
+  neon: {
+    sky: ["#05040f", "#1a0d33", "#6b2a6e"],
+    backdrop: ["#04030c", "#160b2e", "#5a2266"],
+    hemi: { sky: 0x5a5cff, ground: 0x1a0c2a, intensity: 0.7 },
+    key: { color: 0x9fb4ff, intensity: 0.9 },
+    rim: { color: 0xff3fb4, intensity: 1.5 },
+    ambient: 0.9,
+    lamp: 1,
+    hills: 0,
+    leaves: 0,
+    bloom: 0.6,
+    exposure: 1.1,
+  },
+  neonRain: {
+    sky: ["#03040c", "#0f1530", "#3a2a6a"],
+    backdrop: ["#02030a", "#0c1230", "#33286a"],
+    hemi: { sky: 0x4a6aff, ground: 0x0c1020, intensity: 0.6 },
+    key: { color: 0x8fb0ff, intensity: 0.7 },
+    rim: { color: 0x29e6ff, intensity: 1.6 },
+    ambient: 1.1,
+    lamp: 1,
+    hills: 0,
+    leaves: 0,
+    bloom: 0.7,
+    exposure: 1.1,
+  },
 } satisfies Record<string, Mood>;
 
-export interface EnvironmentDef {
-  layout: RoomLayout;
-  mood: Mood;
-}
+export type EnvironmentDef =
+  | { kind: "room"; layout: RoomLayout; mood: Mood }
+  | { kind: "city"; city: CityPreset; mood: Mood };
 
 /** Catalog environment SKUs (slot "environment") and what they look like. */
 export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
-  env_cozy_room: { layout: ROOM_LAYOUT, mood: MOODS.day },
-  env_starry_night: { layout: ROOM_LAYOUT, mood: MOODS.night },
+  env_neon_city: {
+    kind: "city",
+    city: { rain: false, fog: { color: 0x2a1240, density: 0.011 }, wetness: 0.35, seed: 20261211 },
+    mood: MOODS.neon,
+  },
+  env_neon_rain: {
+    kind: "city",
+    city: { rain: true, fog: { color: 0x141a3a, density: 0.016 }, wetness: 0.12, seed: 777 },
+    mood: MOODS.neonRain,
+  },
 };
-export const DEFAULT_ENVIRONMENT = "env_cozy_room";
+export const DEFAULT_ENVIRONMENT = "env_neon_city";
+
+/** Builds whichever kind of environment a catalog entry describes. */
+export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null): Environment {
+  return def.kind === "city" ? buildCity(def.city, def.mood) : buildEnvironment(width, depth, kit, def);
+}
 
 export function environmentFor(sku: string | null | undefined): EnvironmentDef {
   return ENVIRONMENTS[sku ?? DEFAULT_ENVIRONMENT] ?? ENVIRONMENTS[DEFAULT_ENVIRONMENT];
@@ -181,7 +224,35 @@ export function gradientTexture(stops: string[], stars = false): THREE.CanvasTex
   return tex;
 }
 
+/** How the camera frames an environment. */
+export interface CameraSpec {
+  /** Keep the character in frame as it walks (open worlds). */
+  follow: boolean;
+  fov: number;
+  start: [number, number, number];
+  target: [number, number, number];
+  minDistance: number;
+  maxDistance: number;
+  minPolar: number;
+  maxPolar: number;
+  /** Allowed orbit around the vertical axis, or null for all the way round. */
+  azimuth: [number, number] | null;
+}
+
+export const ROOM_CAMERA: CameraSpec = {
+  follow: false,
+  fov: 34,
+  start: [0, 3.5, 6.3],
+  target: [0, 0.55, -0.3],
+  minDistance: 4,
+  maxDistance: 13,
+  minPolar: 0.55,
+  maxPolar: 1.32,
+  azimuth: [-0.75, 0.75],
+};
+
 export interface Environment {
+  kind: "room" | "city";
   object: THREE.Group;
   /** Floor rectangle the character may walk on (x/z, metres). */
   walk: THREE.Box2;
@@ -195,6 +266,17 @@ export interface Environment {
   lights: THREE.Light[];
   kit: boolean;
   mood: Mood;
+  camera: CameraSpec;
+  /** Item positions from the server (a 6 m room) are spread by this factor to fit the space. */
+  itemSpread?: number;
+  /** Distance haze (open worlds). */
+  fog?: THREE.FogExp2;
+  /** Capture the surroundings into the environment map so glossy surfaces reflect them. */
+  reflections?: boolean;
+  /** The environment's own look for a catalog item (furniture, toys), if it has one. */
+  itemProp?(sku: string): THREE.Object3D | null;
+  /** Animation: traffic, signs, rain. `focus` is where the camera looks (the character). */
+  update?(dt: number, elapsed: number, focus: THREE.Vector3): void;
   dispose(): void;
 }
 
@@ -332,7 +414,7 @@ export function buildEnvironment(
   width: number,
   depth: number,
   kit: Kit | null,
-  def: EnvironmentDef = ENVIRONMENTS[DEFAULT_ENVIRONMENT],
+  def: { layout: RoomLayout; mood: Mood } = { layout: ROOM_LAYOUT, mood: MOODS.day },
 ): Environment {
   const { layout, mood } = def;
   const object = new THREE.Group();
@@ -482,6 +564,8 @@ export function buildEnvironment(
     walk,
     obstacles,
     lights,
+    kind: "room",
+    camera: ROOM_CAMERA,
     kit: !!kit,
     mood,
     piece: (name) => piece(name),

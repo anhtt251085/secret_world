@@ -33,7 +33,7 @@ class Placement(BaseModel):
     rotation_deg: float = Field(default=0.0, ge=-360, le=360)
 
 
-DEFAULT_ENVIRONMENT = "env_cozy_room"
+DEFAULT_ENVIRONMENT = "env_neon_city"
 
 
 class EnvironmentIn(BaseModel):

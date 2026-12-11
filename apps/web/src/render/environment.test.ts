@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildEnvironment, environmentFor, KIT_SCALE, MOODS, ROOM_LAYOUT, type Kit } from "./environment";
+import { buildEnvironment, buildWorld, environmentFor, ENVIRONMENTS, KIT_SCALE, ROOM_LAYOUT, type Kit } from "./environment";
 import { pickQuality } from "./postfx";
 
 function box(name: string, w: number, h: number, d: number, material = "wood"): THREE.Object3D {
@@ -66,21 +66,55 @@ describe("environment", () => {
 });
 
 describe("environments as products", () => {
-  it("maps catalog SKUs to looks, defaulting to the starter room", () => {
-    expect(environmentFor("env_starry_night").mood).toBe(MOODS.night);
-    expect(environmentFor(undefined).mood).toBe(MOODS.day);
-    expect(environmentFor("env_unknown").mood).toBe(MOODS.day);
+  it("maps catalog SKUs to open-world districts, defaulting to the starter", () => {
+    expect(environmentFor("env_neon_rain").kind).toBe("city");
+    expect(environmentFor(undefined)).toBe(ENVIRONMENTS.env_neon_city);
+    expect(environmentFor("env_cozy_room")).toBe(ENVIRONMENTS.env_neon_city); // retired SKUs fall back
   });
 
-  it("the night room adds fairy lights and stars, the day room does not", () => {
-    const night = buildEnvironment(6, 6, fakeKit(), environmentFor("env_starry_night"));
-    const day = buildEnvironment(6, 6, fakeKit(), environmentFor("env_cozy_room"));
-    expect(night.object.getObjectByName("fairy_lights")).toBeTruthy();
-    expect(day.object.getObjectByName("fairy_lights")).toBeUndefined();
-    expect(night.lights.length).toBeGreaterThan(day.lights.length);
-    expect(night.mood.bloom).toBeGreaterThan(day.mood.bloom);
-    night.dispose();
-    day.dispose();
+  it("builds the neon district: towers, neon, hologram, traffic, a follow camera and haze", () => {
+    const city = buildWorld(environmentFor("env_neon_city"), 6, 6, null);
+    expect(city.kind).toBe("city");
+    for (const name of ["towers", "neon", "hologram", "ground", "billboard"]) {
+      expect(city.object.getObjectByName(name), name).toBeTruthy();
+    }
+    expect(city.object.getObjectByName("rain")).toBeUndefined();
+    expect(city.camera.follow).toBe(true);
+    expect(city.fog).toBeTruthy();
+    expect(city.reflections).toBe(true);
+    // Far bigger than a room: the skyline reaches hundreds of metres.
+    const bounds = new THREE.Box3().setFromObject(city.object.getObjectByName("towers")!);
+    expect(bounds.max.x - bounds.min.x).toBeGreaterThan(300);
+    // Traffic and signs animate without errors.
+    city.update?.(0.016, 1, new THREE.Vector3());
+    city.dispose();
+  });
+
+  it("the rain district adds rain that follows the character", () => {
+    const city = buildWorld(environmentFor("env_neon_rain"), 6, 6, null);
+    const rain = city.object.getObjectByName("rain") as THREE.LineSegments;
+    expect(rain).toBeTruthy();
+    city.update?.(0.016, 1, new THREE.Vector3(5, 0, 5));
+    const pos = rain.geometry.attributes.position;
+    let sx = 0;
+    for (let i = 0; i < pos.count; i++) sx += pos.getX(i);
+    expect(sx / pos.count).toBeGreaterThan(3); // centred near the focus at x = 5
+    city.dispose();
+  });
+
+  it("keeps the character on the plaza, out of props, and gives items a city look", () => {
+    const city = buildWorld(environmentFor("env_neon_city"), 6, 6, null);
+    const far = city.clamp(new THREE.Vector3(100, 0, 0));
+    expect(Math.hypot(far.x, far.z)).toBeLessThanOrEqual(10.01);
+    for (const o of city.obstacles) {
+      const p = city.clamp(new THREE.Vector3(o.x, 0, o.z));
+      expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeGreaterThanOrEqual(o.r + 0.29);
+    }
+    for (const sku of ["bed_basic", "chair_wood", "sofa_cloud", "lamp_moon", "book_picture", "ball_red"]) {
+      expect(city.itemProp?.(sku), sku).toBeTruthy();
+    }
+    expect(city.itemProp?.("unknown")).toBeNull();
+    city.dispose();
   });
 });
 

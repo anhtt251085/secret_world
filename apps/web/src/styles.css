@@ -88,6 +88,6 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .environments .env-list { display: flex; gap: 8px; flex-wrap: wrap; }
 .environments .env { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; color: inherit; box-shadow: 0 3px 0 #f3b6cc; min-width: 120px; }
 .environments .env.active { outline: 3px solid #ff8fb8; }
-.environments .swatch { width: 64px; height: 40px; border-radius: 10px; background: linear-gradient(#9fd8ff, #fff4e8); }
-.environments .swatch.env_starry_night { background: radial-gradient(circle at 30% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 70% 45%, #fff 0 1px, transparent 2px), linear-gradient(#141a4a, #6a4f9e); }
+.environments .swatch { width: 64px; height: 40px; border-radius: 10px; background: linear-gradient(90deg, transparent 20%, #ff3fb4 20% 24%, transparent 24% 60%, #29e6ff 60% 63%, transparent 63%), linear-gradient(#05040f, #1a0d33 60%, #6b2a6e); }
+.environments .swatch.env_neon_rain { background: repeating-linear-gradient(100deg, transparent 0 6px, rgba(169,200,255,0.45) 6px 7px), linear-gradient(90deg, transparent 30%, #29e6ff 30% 34%, transparent 34%), linear-gradient(#02030a, #0c1230 60%, #33286a); }
 .environments small { opacity: 0.75; }
