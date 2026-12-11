@@ -106,7 +106,19 @@ EN/JA/VI are first-class:
   (`src/dev/gallery.ts`, not part of the app build).
 - `render/effects.ts`: hearts, sparkles, notes and "?" drawn on canvas (no image assets). They
   are chosen from a reply's emotion or gesture, or from the current action.
-- A speech bubble follows the head. The room is pastel, with rounded placeholder props.
+- A speech bubble follows the head.
+- `render/environment.ts`: the room is a furnished 3D diorama and the character is placed in it.
+  - Built from Kenney's CC0 Furniture Kit, which `make models` downloads (pinned by SHA-256) and
+    packs into one GLB, `env/kenney_furniture.glb`, with `scripts/obj_kit.py`.
+  - The layout is data (`ROOM_LAYOUT`): wall tiles per side, plus decor pieces placed in metres.
+    The kit's shared materials are recoloured pastel by name.
+  - Catalog items can name kit pieces in the manifest (`"model": "kit:bedSingle"`). Items
+    without a model still get rounded placeholders.
+  - Rendering: soft shadows, an environment map for ambient light, lamps that glow, and an
+    outdoor scene seen only through the windows. The camera orbits within limits (drag to look
+    around) and steps back on narrow screens.
+  - The character's walk targets are clamped to the floor and kept out of furniture.
+  - Without the kit (models not fetched, or offline), plain walls and a floor are drawn instead.
 - Load state is exposed on the scene element as `data-avatar`, `data-outfit`, `data-items-models`,
   `data-items-placeholders`, `data-gesture` and `data-effect`, which the e2e test and debugging use.
 - The licensing check is part of the data: every displayed model needs a credit, and the

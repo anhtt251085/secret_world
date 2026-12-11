@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FactoryJob, RoomOut, StateSnapshot } from "../api/client";
 import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
+import { buildEnvironment, loadKit, type Environment, type Kit } from "./environment";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
 
 /** Pastel palette for placeholder props. */
@@ -104,7 +107,11 @@ export function RoomScene({
   const bubbleRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef(new THREE.Vector3());
   const itemsRef = useRef<THREE.Group | null>(null);
-  const floorRef = useRef<THREE.Mesh | null>(null);
+  const envGroupRef = useRef<THREE.Group | null>(null);
+  const [env, setEnv] = useState<Environment | null>(null);
+  const envRef = useRef<Environment | null>(null);
+  envRef.current = env;
+  const [kit, setKit] = useState<Kit | null | undefined>(undefined);
   const avatarRef = useRef<Avatar | null>(null);
   const effectsRef = useRef<Effects | null>(null);
   const bubbleUntil = useRef(0);
@@ -129,7 +136,17 @@ export function RoomScene({
 
   useEffect(() => {
     let live = true;
-    loadManifest().then((m) => live && setManifest(m));
+    loadManifest().then((m) => {
+      if (!live) return;
+      setManifest(m);
+      if (!m.environment) return setKit(null);
+      loadKit(resolveModelUrl(m, m.environment.kit))
+        .then((k) => live && setKit(k))
+        .catch((e) => {
+          console.warn("room kit failed to load; using the plain room", e);
+          if (live) setKit(null);
+        });
+    });
     return () => {
       live = false;
     };
@@ -137,33 +154,52 @@ export function RoomScene({
 
   // Scene, camera, lights and the avatar.
   useEffect(() => {
-    if (!manifest) return;
+    if (!manifest || kit === undefined) return;
     const el = mount.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.setClearColor(0x000000, 0); // the CSS gradient behind the canvas is the sky
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-    camera.position.set(0, 2.1, 4.1);
-    camera.lookAt(0, 0.55, -0.35);
-    scene.add(new THREE.HemisphereLight(0xfff6fb, 0xf3d6e4, 1.9));
-    const sun = new THREE.DirectionalLight(0xfff1e0, 1.3);
-    sun.position.set(2, 5, 4);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envMap;
+    scene.environmentIntensity = 0.25;
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.set(0, 3.5, 6.3);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.55, -0.3);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.minDistance = 4;
+    controls.maxDistance = 13;
+    controls.minPolarAngle = 0.55;
+    controls.maxPolarAngle = 1.32;
+    controls.minAzimuthAngle = -0.75;
+    controls.maxAzimuthAngle = 0.75;
+    controls.update();
+    scene.add(new THREE.HemisphereLight(0xfff6fb, 0xf3d6e4, 1.2));
+    const sun = new THREE.DirectionalLight(0xfff1e0, 1.6);
+    sun.position.set(3, 7, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -5;
+    sun.shadow.camera.right = 5;
+    sun.shadow.camera.top = 5;
+    sun.shadow.camera.bottom = -5;
+    sun.shadow.camera.far = 20;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 4;
     scene.add(sun);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), toon(0xffe9ef));
-    floor.rotation.x = -Math.PI / 2;
-    floor.scale.set(6, 6, 1);
-    floorRef.current = floor;
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.25, 48), toon(0xffc8dc));
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.y = 0.003;
-    const rugRing = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.36, 48), toon(0xffffff));
-    rugRing.rotation.x = -Math.PI / 2;
-    rugRing.position.y = 0.004;
-    scene.add(floor, rug, rugRing);
+    const envGroup = new THREE.Group();
+    envGroupRef.current = envGroup;
+    scene.add(envGroup);
 
     const items = new THREE.Group();
     itemsRef.current = items;
@@ -184,6 +220,9 @@ export function RoomScene({
         old.dispose();
       }
       avatarRef.current = a;
+      a.object.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+      });
       a.lookAt(camera);
       scene.add(a.object);
       setAvatarKind(a.kind);
@@ -233,6 +272,7 @@ export function RoomScene({
         new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1),
         camera,
       );
+      if (moved > 6) return; // that was a drag to look around
       if (raycaster.intersectObject(a.object, true).length) {
         // Instant, local feedback; the server's reply follows.
         a.playGesture("hop");
@@ -244,6 +284,17 @@ export function RoomScene({
         onTapRef.current();
       }
     };
+    let moved = 0;
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = { x: e.clientX, y: e.clientY };
+      moved = 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (down) moved = Math.max(moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+    };
+    renderer.domElement.addEventListener("pointerdown", onDown);
+    renderer.domElement.addEventListener("pointermove", onMove);
     renderer.domElement.addEventListener("click", onClick);
 
     const resize = () => {
@@ -252,6 +303,11 @@ export function RoomScene({
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      // Frame the whole room: narrow (phone) views step the camera back.
+      const offset = camera.position.clone().sub(controls.target);
+      offset.setLength(THREE.MathUtils.clamp(7.2 * Math.max(1, 1.25 / camera.aspect), 4, 13));
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
     };
     resize();
     window.addEventListener("resize", resize);
@@ -289,6 +345,7 @@ export function RoomScene({
         }
       }
       effects.update(dt);
+      controls.update();
       renderer.render(scene, camera);
     });
     return () => {
@@ -296,6 +353,12 @@ export function RoomScene({
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("click", onClick);
+      renderer.domElement.removeEventListener("pointerdown", onDown);
+      renderer.domElement.removeEventListener("pointermove", onMove);
+      controls.dispose();
+      envMap.dispose();
+      pmrem.dispose();
+      envGroupRef.current = null;
       avatarRef.current?.dispose();
       avatarRef.current = null;
       effectsRef.current = null;
@@ -303,21 +366,39 @@ export function RoomScene({
       el.removeChild(renderer.domElement);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+  }, [manifest, kit === undefined, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+
+  // The 3D room: rebuilt when its size or the kit changes; the character is put inside it.
+  const [roomW, roomD] = room?.size_m ?? [6, 6];
+  useEffect(() => {
+    const group = envGroupRef.current;
+    if (!group || kit === undefined) return;
+    const e = buildEnvironment(roomW, roomD, kit);
+    group.add(e.object);
+    setEnv(e);
+    return () => {
+      group.remove(e.object);
+      e.dispose();
+      setEnv(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kit, roomW, roomD, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
 
   // Room items: real models where the manifest has one, placeholders otherwise.
   useEffect(() => {
     const group = itemsRef.current;
-    if (!group || !room || !manifest) return;
+    if (!group || !room || !manifest || !env) return;
     let live = true;
-    const [w, d] = room.size_m;
-    floorRef.current?.scale.set(w, d, 1);
     const stats = { models: 0, placeholders: 0 };
     Promise.all(
       room.items.map(async (it) => {
         const entry = manifest.items[it.sku];
         let obj: THREE.Object3D;
-        if (entry) {
+        const kitPiece = entry?.model.startsWith("kit:") ? env.piece(entry.model.slice(4)) : undefined;
+        if (kitPiece) {
+          obj = kitPiece;
+          stats.models++;
+        } else if (entry && !entry.model.startsWith("kit:")) {
           try {
             obj = await loadItemModel(resolveModelUrl(manifest, entry.model), entry);
             stats.models++;
@@ -346,15 +427,16 @@ export function RoomScene({
     return () => {
       live = false;
     };
-  }, [room, manifest]);
+  }, [room, manifest, env]);
 
   useEffect(() => {
     const action = snapshot?.current_action;
     const item = room?.items.find((i) => i.id === action?.target_id);
-    targetRef.current.set(item ? item.x * 0.8 : 0, 0, item ? item.z * 0.8 + 0.4 : 0);
+    targetRef.current.set(item ? item.x * 0.8 : 0, 0, item ? item.z * 0.8 + 0.4 : 0.6);
+    envRef.current?.clamp(targetRef.current);
     if (action) burst(burstFor({ action: action.action }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot, room]);
+  }, [snapshot, room, env]);
 
   useEffect(() => {
     const a = avatarRef.current;

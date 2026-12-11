@@ -16,6 +16,7 @@ import {
 } from "@pixiv/three-vrm-animation";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EMOTION_TO_VRM, createVrmAvatar, expressionFor } from "./avatar";
+import { ROOM_LAYOUT } from "./environment";
 import { fitObject, type ModelManifest } from "./models";
 
 const DIR = resolve(import.meta.dirname, "../../public/models");
@@ -44,7 +45,10 @@ describe.skipIf(!present)("real models (make models)", () => {
   it("every manifest entry points at a fetched file, and every displayed model has a credit", () => {
     const paths = [
       ...Object.values(manifest.avatars).flatMap((a) => [a.model, ...Object.values(a.gestures ?? {})]),
-      ...Object.values(manifest.items).map((i) => i.model),
+      ...Object.values(manifest.items)
+        .map((i) => i.model)
+        .filter((m) => !m.startsWith("kit:")),
+      ...(manifest.environment ? [manifest.environment.kit] : []),
     ];
     for (const p of paths) {
       expect(existsSync(resolve(DIR, p)), p).toBe(true);
@@ -120,7 +124,30 @@ describe.skipIf(!present)("real models (make models)", () => {
     expect(e.z).toBeCloseTo(Math.PI / 2, 1);
   }, 60_000);
 
-  it.each(Object.entries(present ? JSON.parse(readFileSync(manifestPath, "utf8")).items : {}))(
+  it("room kit has every piece the room layout and the item mapping use", async () => {
+    const kit = await parse(manifest.environment!.kit);
+    const names = new Set(kit.scene.children.map((c) => c.name));
+    const wanted = [
+      ...ROOM_LAYOUT.back,
+      ...ROOM_LAYOUT.left,
+      ...ROOM_LAYOUT.right,
+      ...ROOM_LAYOUT.decor.map((p) => p.piece),
+      ...Object.values(manifest.items)
+        .map((i) => i.model)
+        .filter((m) => m.startsWith("kit:"))
+        .map((m) => m.slice(4)),
+    ];
+    for (const n of wanted) expect(names.has(n), n).toBe(true);
+    for (const c of kit.scene.children) {
+      const b = new THREE.Box3().setFromObject(c);
+      expect(b.min.y, `${c.name} stands on the floor`).toBeCloseTo(0, 3);
+    }
+  }, 30_000);
+
+  const fileItems = Object.entries(
+    (present ? JSON.parse(readFileSync(manifestPath, "utf8")).items : {}) as Record<string, { model: string }>,
+  ).filter(([, e]) => !e.model.startsWith("kit:"));
+  it.skipIf(!fileItems.length).each(fileItems.length ? fileItems : [["none", { model: "" }]])(
     "item %s loads and fits its footprint",
     async (_sku, raw) => {
       const entry = raw as { model: string; footprint?: number };

@@ -33,6 +33,8 @@ export interface ModelManifest {
   avatars: Record<string, AvatarEntry>;
   items: Record<string, ItemEntry>;
   credits: Credit[];
+  /** The room's modular kit (walls, floor, furniture); item models may name its pieces as "kit:<name>". */
+  environment?: { kit: string };
   /** Files used only by tests (e.g. a VRMA clip to check retargeting). */
   fixtures?: Record<string, string>;
 }
@@ -64,13 +66,15 @@ export async function loadManifest(
   if (!base && !local) return EMPTY_MANIFEST;
   const avatars = { ...base?.avatars, ...local?.avatars };
   const items = { ...base?.items, ...local?.items };
+  const environment = local?.environment ?? base?.environment;
   // Credit exactly the models that are still displayed after the overlay.
   const shown = new Set([
     ...Object.values(avatars).flatMap((a) => [a.model, ...Object.values(a.gestures ?? {})]),
     ...Object.values(items).map((i) => i.model),
+    ...(environment ? [environment.kit] : []),
   ]);
   const credits = [...(local?.credits ?? []), ...(base?.credits ?? [])].filter((c) => shown.has(c.path));
-  return { base: base?.base ?? local?.base ?? EMPTY_MANIFEST.base, avatars, items, credits, fixtures: base?.fixtures };
+  return { base: base?.base ?? local?.base ?? EMPTY_MANIFEST.base, avatars, items, credits, environment, fixtures: base?.fixtures };
 }
 
 export function resolveModelUrl(manifest: ModelManifest, path: string): string {

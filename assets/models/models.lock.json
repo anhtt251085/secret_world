@@ -18,24 +18,6 @@
       "author": "pixiv Inc.",
       "license": "MIT",
       "license_url": "https://github.com/pixiv/three-vrm/blob/dev/LICENSE"
-    },
-    {
-      "path": "items/sheen_chair.glb",
-      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb",
-      "sha256": "f0af2a2b102d28d540236306ae19f8fb36842df76bd38cf76f063f9bd2853399",
-      "title": "SheenChair",
-      "author": "Eric Chadwick",
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    {
-      "path": "items/glam_velvet_sofa.glb",
-      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb",
-      "sha256": "67202c74a1a33377771f162dc7fad612a6c9bd51ee15124c488e9851d9ac5266",
-      "title": "GlamVelvetSofa",
-      "author": "Eric Chadwick",
-      "license": "CC-BY-4.0 (attribution required)",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/"
     }
   ],
   "manifest": {
@@ -47,17 +29,43 @@
       }
     },
     "items": {
+      "bed_basic": {
+        "model": "kit:bedSingle"
+      },
       "chair_wood": {
-        "model": "items/sheen_chair.glb",
-        "footprint": 0.7
+        "model": "kit:chairCushion"
       },
       "sofa_cloud": {
-        "model": "items/glam_velvet_sofa.glb",
-        "footprint": 1.6
+        "model": "kit:loungeSofa"
+      },
+      "lamp_moon": {
+        "model": "kit:lampRoundFloor"
+      },
+      "book_picture": {
+        "model": "kit:books"
+      },
+      "novel_stars": {
+        "model": "kit:books"
       }
     },
     "fixtures": {
       "vrma": "anim/vrma_fixture.vrma"
+    },
+    "environment": {
+      "kit": "env/kenney_furniture.glb"
     }
-  }
+  },
+  "kits": [
+    {
+      "path": "env/kenney_furniture.glb",
+      "url": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
+      "sha256": "68afa4e6dc8a53942379fb47f1e84ec735d46b77bb1c1ceb968e245693dde067",
+      "folder": "Models",
+      "scale": 0.1,
+      "title": "Furniture Kit (room, walls and furniture)",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
 }

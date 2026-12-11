@@ -38,11 +38,11 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".card button").click();
 
   const t0 = Date.now();
-  await page.waitForSelector('.scene[data-avatar="vrm"]', { timeout: 60_000 });
-  step(`VRM avatar loaded (${Date.now() - t0} ms)`);
-  await page.waitForSelector('.scene[data-items-models="1"]', { timeout: 30_000 });
-  assert.equal(await scene.getAttribute("data-items-placeholders"), "3");
-  step("starter chair rendered from its glTF model, other starters as placeholders");
+  await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 60_000 });
+  step(`character placed in the room (${Date.now() - t0} ms)`);
+  await page.waitForSelector('.scene[data-items-models="3"]', { timeout: 30_000 });
+  assert.equal(await scene.getAttribute("data-items-placeholders"), "1");
+  step("starter bed, chair and book rendered from the room kit, the ball as a placeholder");
   await page.screenshot({ path: path.join(OUT, "e2e_room.png") });
 
   const req = page.request;
@@ -58,12 +58,14 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   items.push({ entitlement_id: sofa.id, x: -1.7, z: 1.5, rotation_deg: 30 });
   const put = await req.put(`${API}/v1/rooms/${room.id}/layout`, { headers: H, data: { layout_version: room.layout_version, items } });
   assert.equal(put.status(), 200, await put.text());
-  await page.waitForSelector('.scene[data-items-models="2"]', { timeout: 30_000 });
-  step("purchased sofa placed and rendered from its glTF model (live event)");
+  await page.waitForSelector('.scene[data-items-models="4"]', { timeout: 30_000 });
+  step("purchased sofa placed and rendered from the room kit (live event)");
 
   const box = await scene.boundingBox();
   await page.waitForTimeout(800);
-  await page.locator(".scene canvas").click({ position: { x: box.width / 2, y: box.height * 0.5 } });
+  // The speech bubble is pinned above the character's head: tap just below it.
+  const head = await page.locator(".speech-bubble").evaluate((b) => ({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) }));
+  await page.locator(".scene canvas").click({ position: { x: head.x, y: Math.min(box.height - 2, head.y + box.height * 0.06) } });
   await page.waitForSelector('.scene[data-gesture="hop:procedural"][data-effect="hearts"]', { timeout: 5_000 });
   step("tapping the character makes her hop with a burst of hearts");
   await page.waitForTimeout(2_000);
@@ -80,7 +82,7 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
 
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
-  assert.ok(credits.some((c) => c.includes("CC-BY-4.0")), "CC-BY attribution is shown");
+  assert.ok(credits.some((c) => c.includes("Kenney")), "the room kit is credited");
   assert.ok(!credits.some((c) => c.includes("fixture")), "test fixtures are not credited in the app");
   step(`${credits.length} model credits shown`);
 
