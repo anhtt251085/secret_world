@@ -2,20 +2,41 @@
  * Dev-only character gallery (open /gallery.html on the dev server). Not part of the app build.
  *
  * Query: ?mode=species (default) | expressions | outfits | concepts&c=<base64url JSON cells>
- * (from research/factory/try_factory.py) ; &walk=1 to animate.
+ * (from research/factory/try_factory.py) | glb&src=a.glb,b.glb (named-parts models)
+ * | gen&src=x.glb&concept=c.png&faces=joy:j.png,blink:b.png,… (Factory output with face sprites;
+ * add &shot=1 for a plain front render of the raw model) ; &walk=1 to animate.
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalLook } from "../render/animal";
 import type { Avatar } from "../render/avatar";
+import { cutSprite, faceLayout, sideMeans, type FaceLayout, type Pixels, type Sides } from "../render/faceSprites";
+import { createGeneratedAvatar } from "../render/generatedAvatar";
 import { createPartsAvatar } from "../render/partsAvatar";
 
 const q = new URLSearchParams(location.search);
 const mode = q.get("mode") ?? "species";
 
-type Cell = { look?: AnimalLook; src?: string; emotion?: string; gesture?: string; outfit?: string[]; label: string };
+type Cell = {
+  look?: AnimalLook;
+  src?: string;
+  gen?: boolean;
+  speak?: boolean;
+  emotion?: string;
+  gesture?: string;
+  outfit?: string[];
+  label: string;
+};
 const cells: Cell[] = [];
-if (mode === "glb") {
+const shot = mode === "gen" && q.get("shot") === "1";
+if (mode === "gen") {
+  const src = q.get("src") ?? "";
+  const moods: [string, string?, boolean?][] = shot
+    ? [["raw"]]
+    : [["neutral"], ["joy", "laugh"], ["sadness", "nod"], ["surprise", "hop"], ["neutral", undefined, true]];
+  for (const [emotion, gesture, speak] of moods)
+    cells.push({ src, gen: true, emotion, gesture, speak, label: speak ? "talking" : `${emotion}${gesture ? " + " + gesture : ""}` });
+} else if (mode === "glb") {
   // ?mode=glb&src=/models/local/a.glb,/models/local/b.glb : each model in several moods.
   const moods: [string, string?][] = [["neutral"], ["joy", "laugh"], ["sadness"], ["surprise", "wave"], ["dizzy"]];
   for (const src of (q.get("src") ?? "").split(",").filter(Boolean))
@@ -47,25 +68,57 @@ if (mode === "glb") {
   cells.push({ look: { species: "bear", fur: "#3a3a48", pattern: "socks" }, label: "bear socks" });
 }
 
-const cols = Math.min(mode === "concepts" ? 3 : mode === "glb" ? 5 : 4, cells.length);
+async function pixels(url: string): Promise<Pixels> {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const cv = document.createElement("canvas");
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  const ctx = cv.getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height);
+  return { width: d.width, height: d.height, data: d.data };
+}
+
+let faces: { layout: FaceLayout; sprites: Record<string, Pixels>; sides: Sides } | null = null;
+if (mode === "gen" && !shot && q.get("concept")) {
+  const neutral = await pixels(q.get("concept")!);
+  const named = await Promise.all(
+    (q.get("faces") ?? "").split(",").filter(Boolean).map(async (pair) => {
+      const [name, url] = pair.split(/:(.*)/s);
+      return [name, await pixels(url)] as const;
+    }),
+  );
+  const layout = faceLayout(neutral, named.map(([, p]) => p));
+  if (layout) {
+    const sprites: Record<string, Pixels> = { neutral: cutSprite(neutral, layout.face) };
+    for (const [name, p] of named) sprites[name] = cutSprite(p, layout.face);
+    faces = { layout, sprites, sides: sideMeans(neutral, layout.face) };
+    document.body.dataset.faceSource = layout.source;
+    document.body.dataset.faceBox = JSON.stringify(layout.face);
+  }
+}
+
+const cols = shot ? 1 : Math.min(mode === "concepts" ? 3 : mode === "glb" || mode === "gen" ? 5 : 4, cells.length);
 const glbScenes = new Map<string, Promise<THREE.Object3D>>();
 const loadScene = (src: string) => {
   if (!glbScenes.has(src)) glbScenes.set(src, new GLTFLoader().loadAsync(src).then((g) => g.scene));
   return glbScenes.get(src)!.then((s) => s.clone(true));
 };
 const rows = Math.ceil(cells.length / cols);
-const W = 300;
-const H = 360;
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
+const W = shot ? 1024 : 300;
+const H = shot ? 1024 : 360;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: shot });
+renderer.setPixelRatio(shot ? 1 : window.devicePixelRatio);
 renderer.setSize(cols * W, rows * H);
 renderer.setScissorTest(true);
 document.body.appendChild(renderer.domElement);
 
-const avatars: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; a: Avatar }[] = [];
+const avatars: { scene: THREE.Scene; camera: THREE.Camera; a: Avatar }[] = [];
 for (const c of cells) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#ffe9dc");
+  scene.background = new THREE.Color(shot ? "#dcdcde" : "#ffe9dc");
   scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9c9, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(1.5, 3, 2.5);
@@ -75,7 +128,30 @@ for (const c of cells) {
   camera.lookAt(0, 0.55, 0);
   scene.add(camera);
   let a: Avatar;
-  if (c.src) {
+  if (shot && c.src) {
+    // The stand-in "concept image": the raw model, front view, orthographic, plain background.
+    const raw = await loadScene(c.src);
+    const box = new THREE.Box3().setFromObject(raw);
+    const ctr = box.getCenter(new THREE.Vector3());
+    const half = (box.max.y - box.min.y) * 0.62;
+    const ortho = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 100);
+    ortho.position.set(ctr.x, ctr.y, box.max.z + 10);
+    ortho.lookAt(ctr.x, ctr.y, ctr.z);
+    scene.add(raw);
+    avatars.push({ scene, camera: ortho, a: { update() {} } as unknown as Avatar });
+    continue;
+  } else if (c.gen && c.src) {
+    const model = await loadScene(c.src);
+    const hide = q.get("hide"); // e.g. ^(eye|glint|smile|nose|muzzle) to stand in for a painted face
+    if (hide) {
+      const drop: THREE.Object3D[] = [];
+      model.traverse((o) => new RegExp(hide).test(o.name) && drop.push(o));
+      drop.forEach((o) => o.removeFromParent());
+    }
+    const gen = createGeneratedAvatar(model, { height: 1.05 });
+    if (faces) gen.setFaces(faces.layout, { ...faces.sprites }, q.get("nomatch") ? undefined : faces.sides);
+    a = gen;
+  } else if (c.src) {
     a = createPartsAvatar(await loadScene(c.src), { height: 1.05 });
   } else {
     const animal = createAnimalAvatar(c.look ?? { species: "cat" }, { height: 0.95 });
@@ -94,6 +170,7 @@ for (const c of cells) {
   document.body.appendChild(label);
 }
 
+(window as unknown as { __avatars: unknown }).__avatars = avatars; // dev inspection
 const timer = new THREE.Timer();
 let frames = 0;
 let lastBeat = 0;
@@ -106,6 +183,7 @@ renderer.setAnimationLoop((time) => {
   avatars.forEach(({ scene, camera, a }, i) => {
     if (cells[i].emotion === "dizzy" && beat) a.playGesture("dizzy");
     if (cells[i].gesture && (beat || frames === 1)) a.playGesture(cells[i].gesture!);
+    if (cells[i].speak && (beat || frames === 1)) a.speak(1.6);
     if (q.get("walk")) a.object.position.x = Math.sin(time / 600) * 0.3;
     a.update(dt);
     const x = (i % cols) * W;

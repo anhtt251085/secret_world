@@ -71,6 +71,8 @@ EXPRESSIONS = {
     "angry": "grumpy pouting face, furrowed brows, puffed cheeks",
     "sleepy": "sleepy face, eyes closed as gentle arcs, small yawn",
     "wink": "playful wink, one eye closed, tongue slightly out",
+    "blink": "both eyes gently closed as soft curved lines, mouth exactly as before",
+    "talk": "mouth open mid-word in a small rounded shape, eyes exactly as before",
 }
 
 PROVIDERS = {

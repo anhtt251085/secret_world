@@ -6,7 +6,8 @@ from typing import Any, Literal, Protocol, runtime_checkable
 Subject = Literal["pet", "self"]
 
 # Expression sprites the client swaps on a generated head (docs/character_visual_research.md section 7).
-EXPRESSIONS: tuple[str, ...] = ("joy", "sad", "surprise", "angry", "sleepy", "wink")
+# "blink" and "talk" drive idle blinking and lip flaps; the rest map to TLA emotions and gestures.
+EXPRESSIONS: tuple[str, ...] = ("joy", "sad", "surprise", "angry", "sleepy", "wink", "blink", "talk")
 BRIEFS: tuple[str, ...] = ("faithful", "bolder", "wild")
 
 
