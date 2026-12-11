@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "Anchor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{2,48}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/AnchorKind"
+        },
+        "position": {
+          "items": {
+            "maximum": 100,
+            "minimum": -100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Position",
+          "type": "array"
+        },
+        "yaw_deg": {
+          "default": 0,
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ],
+          "title": "Yaw Deg",
+          "type": "integer"
+        },
+        "accepts": {
+          "description": "item affordances or slots allowed here",
+          "items": {
+            "type": "string"
+          },
+          "title": "Accepts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "position"
+      ],
+      "title": "Anchor",
+      "type": "object"
+    },
+    "AnchorKind": {
+      "enum": [
+        "sit",
+        "sleep",
+        "read",
+        "play",
+        "item_slot"
+      ],
+      "title": "AnchorKind",
+      "type": "string"
+    },
+    "Box": {
+      "additionalProperties": false,
+      "description": "Axis-aligned box on the floor plane: centre [x, z] and size [w, d].",
+      "properties": {
+        "center": {
+          "items": {
+            "maximum": 100,
+            "minimum": -100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Center",
+          "type": "array"
+        },
+        "size": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Size",
+          "type": "array"
+        }
+      },
+      "required": [
+        "center",
+        "size"
+      ],
+      "title": "Box",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An authored room shell (L2 room, spec §20.1). Furniture is placed separately.",
+  "properties": {
+    "schema": {
+      "const": "tla.room_template.v1",
+      "default": "tla.room_template.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^room\\.[a-z0-9_.]+$",
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    },
+    "size_m": {
+      "items": {
+        "exclusiveMinimum": 1,
+        "maximum": 40,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Size M",
+      "type": "array"
+    },
+    "grid_m": {
+      "default": 0.25,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Grid M",
+      "type": "number"
+    },
+    "spawn": {
+      "items": {
+        "maximum": 100,
+        "minimum": -100,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Spawn",
+      "type": "array"
+    },
+    "door": {
+      "items": {
+        "maximum": 100,
+        "minimum": -100,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Door",
+      "type": "array"
+    },
+    "clearance_m": {
+      "default": 0.25,
+      "description": "free border kept around every placed item",
+      "maximum": 2,
+      "minimum": 0,
+      "title": "Clearance M",
+      "type": "number"
+    },
+    "agent_radius_m": {
+      "default": 0.2,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Agent Radius M",
+      "type": "number"
+    },
+    "colliders": {
+      "description": "fixed shell geometry (pillars, counters)",
+      "items": {
+        "$ref": "#/$defs/Box"
+      },
+      "title": "Colliders",
+      "type": "array"
+    },
+    "anchors": {
+      "items": {
+        "$ref": "#/$defs/Anchor"
+      },
+      "title": "Anchors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "size_m",
+    "spawn",
+    "door"
+  ],
+  "title": "RoomTemplate",
+  "type": "object"
+}

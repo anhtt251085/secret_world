@@ -1,0 +1,246 @@
+{
+  "$defs": {
+    "AssetKind": {
+      "enum": [
+        "body",
+        "part",
+        "garment",
+        "rigid_prop",
+        "furniture",
+        "background_layer",
+        "texture",
+        "animation",
+        "audio",
+        "room_template",
+        "theme"
+      ],
+      "title": "AssetKind",
+      "type": "string"
+    },
+    "AssetQA": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "passed",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "suite": {
+          "default": "fit-v1",
+          "title": "Suite",
+          "type": "string"
+        }
+      },
+      "title": "AssetQA",
+      "type": "object"
+    },
+    "Attachment": {
+      "additionalProperties": false,
+      "properties": {
+        "socket": {
+          "$ref": "#/$defs/Socket"
+        },
+        "offset_m": {
+          "items": {
+            "maximum": 100,
+            "minimum": -100,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Offset M",
+          "type": "array"
+        }
+      },
+      "required": [
+        "socket"
+      ],
+      "title": "Attachment",
+      "type": "object"
+    },
+    "FamilyId": {
+      "enum": [
+        "chibi_biped_v1",
+        "chibi_human_v1",
+        "pet_dog_v1",
+        "pet_cat_v1",
+        "pet_bunny_v1",
+        "pet_bear_v1"
+      ],
+      "title": "FamilyId",
+      "type": "string"
+    },
+    "Slot": {
+      "enum": [
+        "head",
+        "face",
+        "top",
+        "bottom",
+        "shoes",
+        "accessory",
+        "furniture",
+        "activity",
+        "environment"
+      ],
+      "title": "Slot",
+      "type": "string"
+    },
+    "Socket": {
+      "enum": [
+        "head",
+        "neck",
+        "hand_l",
+        "hand_r",
+        "back",
+        "collar"
+      ],
+      "title": "Socket",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`tla.asset.v1`: one immutable asset version as imported into the registry.",
+  "properties": {
+    "schema": {
+      "const": "tla.asset.v1",
+      "default": "tla.asset.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9_.\\-]{2,80}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Version",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/AssetKind"
+    },
+    "blob_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Blob Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "maximum": 67108864,
+      "minimum": 1,
+      "title": "Size Bytes",
+      "type": "integer"
+    },
+    "content_type": {
+      "default": "model/gltf-binary",
+      "maxLength": 64,
+      "title": "Content Type",
+      "type": "string"
+    },
+    "family_ids": {
+      "items": {
+        "$ref": "#/$defs/FamilyId"
+      },
+      "title": "Family Ids",
+      "type": "array"
+    },
+    "rig_version": {
+      "anyOf": [
+        {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rig Version"
+    },
+    "slot": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Slot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "attachment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Attachment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "allowed_body_variants": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed Body Variants",
+      "type": "array"
+    },
+    "triangles": {
+      "anyOf": [
+        {
+          "maximum": 2000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Triangles"
+    },
+    "license_id": {
+      "title": "License Id",
+      "type": "string"
+    },
+    "dependencies": {
+      "items": {
+        "pattern": "^[a-z0-9_.\\-]{2,96}@\\d+\\.\\d+\\.\\d+$",
+        "type": "string"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "qa": {
+      "$ref": "#/$defs/AssetQA"
+    },
+    "provenance": {
+      "default": "authored",
+      "enum": [
+        "authored",
+        "commissioned",
+        "cc0_pack",
+        "purchased_pack",
+        "ai_generated"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "kind",
+    "blob_sha256",
+    "size_bytes",
+    "license_id"
+  ],
+  "title": "AssetManifest",
+  "type": "object"
+}

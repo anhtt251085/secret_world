@@ -120,3 +120,31 @@ async def test_environment_starter_purchase_and_switch(client):
 async def test_environments_are_not_placed_as_furniture(client):
     _, room = await _room(client)
     assert all(not i["sku"].startswith("env_") for i in room["items"])
+
+
+async def test_scene_is_environment_dna_and_layout_rules_keep_room_walkable(client):
+    from tla_contracts import EnvironmentDNA
+
+    _, room = await _room(client)
+    r = await client.get(f"/v1/rooms/{room['id']}/scene", headers=H("alice"))
+    assert r.status_code == 200
+    dna = EnvironmentDNA.model_validate(r.json())
+    assert dna.template == "room.cozy.v1@1.0.0" and dna.revision == room["layout_version"]
+    assert {p.sku for p in dna.placements} == {i["sku"] for i in room["items"]}
+    assert any(a.kind == "sleep" for a in dna.anchors)
+    assert room["template"] == "room.cozy.v1"
+
+    # Putting the toy on the spawn point is refused with a localized reason.
+    items = [
+        {"entitlement_id": i["entitlement_id"], "x": i["x"], "z": i["z"], "rotation_deg": i["rotation_deg"]}
+        for i in room["items"]
+    ]
+    toy = next(n for n, i in enumerate(room["items"]) if i["sku"] == "ball_red")
+    items[toy] = {**items[toy], "x": 0.0, "z": 2.0}
+    r = await client.put(
+        f"/v1/rooms/{room['id']}/layout",
+        headers=H("alice", "ja"),
+        json={"layout_version": room["layout_version"], "items": items},
+    )
+    assert r.status_code == 422 and r.json()["error"]["code"] == "layout_blocks_spawn"
+    assert "キャラクター" in r.json()["error"]["message"]

@@ -29,7 +29,19 @@
     "forbidden": "アクセス権がありません。",
     "factory_look_unavailable": "その生成された見た目はまだ準備できていないか、あなたのものではありません。",
     "not_an_environment": "{sku} はルームの背景ではありません。",
-    "environment_not_owned": "{sku} の背景はまだ持っていません。"
+    "environment_not_owned": "{sku} の背景はまだ持っていません。",
+    "layout_blocks_spawn": "キャラクターが部屋に入る場所にアイテムがあります。",
+    "layout_blocks_door": "この配置ではドアまで行けません。",
+    "layout_unreachable": "この配置では{sku}まで行けません。",
+    "forbidden_role": "{role}の権限がありません。",
+    "license_exists": "ライセンス{license}は登録済みです。",
+    "license_missing": "ライセンス{license}が登録されていません。",
+    "asset_kind_mismatch": "このアセットIDは{kind}として使用済みです。",
+    "asset_version_exists": "{ref}は既に存在します。アセットのバージョンは変更できないため、新しいバージョンをインポートしてください。",
+    "asset_bad_state": "アセットが{state}の状態では、この操作はできません。",
+    "reviewer_is_importer": "アセットをインポートした人は承認できません。",
+    "dependency_not_published": "先に{ref}を公開してください。",
+    "asset_rights_changed": "このアセットのライセンスでは公開できなくなりました。"
   },
   "safety": {
     "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",

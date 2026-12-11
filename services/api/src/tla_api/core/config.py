@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     auto_create_schema: bool = True  # dev/test convenience; production runs Alembic migrations
     auto_seed_catalog: bool = True
     catalog_path: Path = REPO_ROOT / "assets" / "catalog" / "catalog_v1.json"
+    scenes_path: Path = REPO_ROOT / "assets" / "scenes"
+    # Back-office roles per identity subject, e.g. {"artlead": ["asset_reviewer"]}. Empty = no admins.
+    admin_roles: dict[str, list[str]] = Field(default_factory=dict)
     cors_origins: list[str] = ["http://localhost:5173"]
 
     adapters: AdapterSelection = Field(default_factory=AdapterSelection)

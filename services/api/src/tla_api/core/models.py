@@ -1,4 +1,4 @@
-"""Tables owned by the core: the durable event log, idempotency records and usage meters."""
+"""Tables owned by the core: the durable event log, idempotency records, usage meters, model runs."""
 
 from __future__ import annotations
 
@@ -54,3 +54,27 @@ class UsageMeter(Base):
     day: Mapped[date] = mapped_column(primary_key=True)
     metric: Mapped[str] = mapped_column(String(64), primary_key=True)
     amount: Mapped[int] = mapped_column(default=0)
+
+
+class ModelRun(Base):
+    """One call to a generative model (spec §21): what ran, on what, at what cost, and was it kept.
+
+    No raw prompts, photos or outputs: only hashes and storage keys.
+    """
+
+    __tablename__ = "model_runs"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    job_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    task: Mapped[str] = mapped_column(String(48), index=True)
+    adapter: Mapped[str] = mapped_column(String(48))
+    model: Mapped[str | None] = mapped_column(String(120))
+    prompt_version: Mapped[str | None] = mapped_column(String(48))
+    input_sha256: Mapped[str | None] = mapped_column(String(64))
+    output_sha256: Mapped[str | None] = mapped_column(String(64))
+    latency_ms: Mapped[int] = mapped_column(default=0)
+    cost_usd_micros: Mapped[int] = mapped_column(default=0)
+    ok: Mapped[bool] = mapped_column(default=True)
+    error_code: Mapped[str | None] = mapped_column(String(48))
+    accepted: Mapped[bool | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]

@@ -8,13 +8,24 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from . import ActionProposal, AvatarManifest, ItemManifest, ServerEvent
+from . import (
+    ActionProposal,
+    AssetManifest,
+    AvatarManifest,
+    EnvironmentDNA,
+    ItemManifest,
+    RoomTemplate,
+    ServerEvent,
+)
 
 MODELS: dict[str, type[BaseModel]] = {
     "action_proposal": ActionProposal,
     "server_event": ServerEvent,
     "avatar_manifest": AvatarManifest,
     "item_manifest": ItemManifest,
+    "asset_manifest": AssetManifest,
+    "environment_dna": EnvironmentDNA,
+    "room_template": RoomTemplate,
 }
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 

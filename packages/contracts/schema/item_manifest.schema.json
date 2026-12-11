@@ -2,6 +2,7 @@
   "$defs": {
     "FamilyId": {
       "enum": [
+        "chibi_biped_v1",
         "chibi_human_v1",
         "pet_dog_v1",
         "pet_cat_v1",
@@ -145,6 +146,24 @@
       "minimum": 0,
       "title": "Footprint Radius M",
       "type": "number"
+    },
+    "footprint_m": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "[w, d] metres of the occupancy box before rotation; default is a square of 2 x radius",
+      "title": "Footprint M"
     },
     "default_position": {
       "anyOf": [

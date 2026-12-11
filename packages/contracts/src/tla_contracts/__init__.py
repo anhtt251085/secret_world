@@ -14,8 +14,34 @@ from .assets import (
 )
 from .common import CONTRACT_VERSION, SUPPORTED_LOCALES, Locale
 from .events import EventType, ServerEvent
+from .scene import (
+    Anchor,
+    AnchorKind,
+    AssetKind,
+    AssetLicense,
+    AssetManifest,
+    AssetState,
+    Box,
+    EnvironmentDNA,
+    EnvironmentMode,
+    Rights,
+    RoomTemplate,
+    ScenePlacement,
+)
 
 __all__ = [
+    "ScenePlacement",
+    "RoomTemplate",
+    "Rights",
+    "EnvironmentMode",
+    "EnvironmentDNA",
+    "Box",
+    "AssetState",
+    "AssetManifest",
+    "AssetLicense",
+    "AssetKind",
+    "AnchorKind",
+    "Anchor",
     "CONTRACT_VERSION",
     "PLACEABLE_SLOTS",
     "SUPPORTED_LOCALES",

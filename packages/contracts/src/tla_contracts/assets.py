@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class FamilyId(StrEnum):
+    chibi_biped_v1 = "chibi_biped_v1"  # spec v0.4 P0 family: beautiful chibi mascot
     chibi_human_v1 = "chibi_human_v1"
     pet_dog_v1 = "pet_dog_v1"
     pet_cat_v1 = "pet_cat_v1"
@@ -84,6 +85,12 @@ class ItemManifest(BaseModel):
     body_morph_shapekeys: bool = False
     affordances: list[str] = Field(default_factory=list)
     footprint_radius_m: float = Field(default=0.4, ge=0, le=3)
+    footprint_m: list[float] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=2,
+        description="[w, d] metres of the occupancy box before rotation; default is a square of 2 x radius",
+    )
     default_position: list[float] | None = Field(
         default=None,
         min_length=2,

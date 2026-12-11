@@ -29,7 +29,19 @@
     "forbidden": "You don't have access to this.",
     "factory_look_unavailable": "That generated look isn't ready or isn't yours.",
     "not_an_environment": "{sku} is not a room environment.",
-    "environment_not_owned": "You don't own the {sku} environment yet."
+    "environment_not_owned": "You don't own the {sku} environment yet.",
+    "layout_blocks_spawn": "An item is standing where your character enters the room.",
+    "layout_blocks_door": "The door can't be reached with this layout.",
+    "layout_unreachable": "Your character can't reach {sku} with this layout.",
+    "forbidden_role": "You don't have the {role} role.",
+    "license_exists": "Licence {license} is already registered.",
+    "license_missing": "Licence {license} is not registered.",
+    "asset_kind_mismatch": "This asset id is already used for a {kind}.",
+    "asset_version_exists": "{ref} already exists. Asset versions can't be changed; import a new version.",
+    "asset_bad_state": "This step isn't allowed while the asset is {state}.",
+    "reviewer_is_importer": "The person who imported an asset can't approve it.",
+    "dependency_not_published": "Publish {ref} first.",
+    "asset_rights_changed": "The asset's licence no longer allows publishing."
   },
   "safety": {
     "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",

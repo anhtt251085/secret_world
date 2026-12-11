@@ -14,6 +14,7 @@ from typing import Any
 
 from ...core.container import Container
 from ...core.events import DomainEvent
+from ...core.model_runs import record_model_run, sha256, timed
 from ...ports.character_gen import EXPRESSIONS
 from .assets import glb_stats
 from .models import FactoryJob
@@ -81,6 +82,30 @@ class FactoryRunner:
             uow.session.expunge(job)
             return job
 
+    async def _call(self, job: FactoryJob, task: str, data: bytes, call: Any) -> Any:
+        """Make one generator call and log it as a model run (hashes only, no images)."""
+        asset, latency, err = await timed(call)
+        meta = getattr(asset, "meta", {}) or {}
+        async with self.c.uow() as uow:
+            await record_model_run(
+                uow,
+                owner_id=job.owner_id,
+                job_id=str(job.id),
+                task=f"factory.{task}",
+                adapter=self.c.settings.adapters.character_gen,
+                model=meta.get("model") or meta.get("endpoint"),
+                prompt_version=meta.get("prompt_version"),
+                input_sha256=sha256(data),
+                output_sha256=sha256(asset.data) if asset is not None else None,
+                latency_ms=latency,
+                cost_usd_micros=asset.cost_usd_micros if asset is not None else 0,
+                ok=err is None,
+                error_code=None if err is None else type(err).__name__[:48],
+            )
+        if err is not None:
+            raise err
+        return asset
+
     def _afford(self, job: FactoryJob, spent: int, kind: str) -> None:
         if spent + self.gen.estimate_usd_micros[kind] > self.c.settings.factory_max_cost_usd_micros:
             raise StageError("budget_exceeded")
@@ -106,7 +131,14 @@ class FactoryRunner:
         try:
             for i, brief in enumerate(job.briefs):
                 self._afford(job, spent, "concept")
-                asset = await self.gen.concept(photo, brief=brief, subject=job.subject, seed=job.seed + i)
+                asset = await self._call(
+                    job,
+                    "concept",
+                    photo,
+                    lambda b=brief, n=i: self.gen.concept(
+                        photo, brief=b, subject=job.subject, seed=job.seed + n
+                    ),
+                )
                 spent += asset.cost_usd_micros
                 key = f"factory/{job.id}/concept_{i}.png"
                 await storage.put(key, asset.data, asset.content_type)
@@ -126,7 +158,9 @@ class FactoryRunner:
         mesh_key = None
         for n in range(s.factory_mesh_attempts):
             self._afford(job, spent, "mesh")
-            asset = await self.gen.mesh(concept, seed=job.seed + 100 + n)
+            asset = await self._call(
+                job, "mesh", concept, lambda n=n: self.gen.mesh(concept, seed=job.seed + 100 + n)
+            )
             spent += asset.cost_usd_micros
             stats = glb_stats(asset.data)
             reason = gate(stats, s.factory_max_triangles)
@@ -163,7 +197,12 @@ class FactoryRunner:
                 self._afford(job, spent, "expression")
             except StageError:
                 break  # faces are optional: the client falls back to procedural expressions
-            asset = await self.gen.expression(concept, expression=name, seed=job.seed)
+            asset = await self._call(
+                job,
+                "expression",
+                concept,
+                lambda name=name: self.gen.expression(concept, expression=name, seed=job.seed),
+            )
             spent += asset.cost_usd_micros
             key = f"factory/{job.id}/face_{name}.png"
             await storage.put(key, asset.data, asset.content_type)

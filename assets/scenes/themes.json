@@ -1,0 +1,9 @@
+{
+  "_comment": "Environment SKU -> how to compile its EnvironmentDNA (spec v0.4 §20.2 step 4). The room template is the layout space for placed items in every mode.",
+  "default_template": "room.cozy.v1",
+  "themes": {
+    "env_neon_city": {"mode": "district", "camera": "city.follow.v1", "lighting": "neon.night", "weather": null},
+    "env_neon_rain": {"mode": "district", "camera": "city.follow.v1", "lighting": "neon.rain", "weather": "rain"}
+  },
+  "fallback": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "cozy.day", "weather": null}
+}

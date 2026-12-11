@@ -20,6 +20,8 @@ class Room(Base):
     depth_m: Mapped[float] = mapped_column(default=6.0)
     # The room's look (an owned catalog item in the "environment" slot); None = the starter room.
     environment_sku: Mapped[str | None] = mapped_column(String(48), default=None)
+    # Authored room shell (assets/scenes/room.*.json); None = the library default.
+    template_id: Mapped[str | None] = mapped_column(String(64), default=None)
 
 
 class PlacedItem(Base):

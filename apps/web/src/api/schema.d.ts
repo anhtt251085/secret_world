@@ -271,6 +271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/rooms/{room_id}/scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Room Scene
+         * @description The room as `tla.environment.v1` EnvironmentDNA: template, theme, anchors and placements.
+         */
+        get: operations["get_room_scene_v1_rooms__room_id__scene_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rooms/{room_id}/layout": {
         parameters: {
             query?: never;
@@ -590,6 +610,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/assets/licenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register License */
+        post: operations["register_license_v1_admin_assets_licenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/licenses/{license_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review License */
+        post: operations["review_license_v1_admin_assets_licenses__license_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Asset
+         * @description Register an asset version in quarantine. Versions are immutable: re-importing is a conflict.
+         */
+        post: operations["import_asset_v1_admin_assets_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{asset_id}/{version}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Asset
+         * @description Automated rights + manifest checks. Pass -> `validated`; fail -> stays, with the reasons in `qa`.
+         */
+        post: operations["validate_asset_v1_admin_assets__asset_id___version__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{asset_id}/{version}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Asset
+         * @description Art review sign-off. Separation of duties: the importer cannot approve their own import.
+         */
+        post: operations["approve_asset_v1_admin_assets__asset_id___version__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{asset_id}/{version}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Asset
+         * @description Publish an approved version. Every dependency must already be published (closure rule).
+         */
+        post: operations["publish_asset_v1_admin_assets__asset_id___version__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{asset_id}/{version}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Asset
+         * @description `retire` hides it from new use; `revoke` withdraws it (rights problem). History is kept.
+         */
+        post: operations["withdraw_asset_v1_admin_assets__asset_id___version___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{asset_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Asset Admin */
+        get: operations["get_asset_admin_v1_admin_assets__asset_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Assets
+         * @description Published, compatible assets only (spec §22). Unapproved and withdrawn versions never appear.
+         */
+        get: operations["search_assets_v1_assets_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -637,6 +828,97 @@ export interface components {
             };
             /** Factory Job Id */
             factory_job_id?: string | null;
+        };
+        /**
+         * AssetKind
+         * @enum {string}
+         */
+        AssetKind: "body" | "part" | "garment" | "rigid_prop" | "furniture" | "background_layer" | "texture" | "animation" | "audio" | "room_template" | "theme";
+        /** AssetLicense */
+        AssetLicense: {
+            /** Id */
+            id: string;
+            /** Supplier */
+            supplier: string;
+            /** Source Url */
+            source_url?: string | null;
+            /**
+             * Spdx Or Custom
+             * @description e.g. CC0-1.0, CC-BY-4.0, owned-contract
+             */
+            spdx_or_custom: string;
+            /** Terms Url */
+            terms_url?: string | null;
+            /** Attribution */
+            attribution?: string | null;
+            rights?: components["schemas"]["Rights"];
+        };
+        /**
+         * AssetManifest
+         * @description `tla.asset.v1`: one immutable asset version as imported into the registry.
+         */
+        AssetManifest: {
+            /**
+             * Schema
+             * @default tla.asset.v1
+             * @constant
+             */
+            schema: "tla.asset.v1";
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
+            kind: components["schemas"]["AssetKind"];
+            /** Blob Sha256 */
+            blob_sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Content Type
+             * @default model/gltf-binary
+             */
+            content_type: string;
+            /** Family Ids */
+            family_ids?: components["schemas"]["FamilyId"][];
+            /** Rig Version */
+            rig_version?: string | null;
+            slot?: components["schemas"]["Slot"] | null;
+            attachment?: components["schemas"]["Attachment"] | null;
+            /** Allowed Body Variants */
+            allowed_body_variants?: string[];
+            /** Triangles */
+            triangles?: number | null;
+            /** License Id */
+            license_id: string;
+            /** Dependencies */
+            dependencies?: string[];
+            qa?: components["schemas"]["AssetQA"];
+            /**
+             * Provenance
+             * @default authored
+             * @enum {string}
+             */
+            provenance: "authored" | "commissioned" | "cc0_pack" | "purchased_pack" | "ai_generated";
+        };
+        /** AssetQA */
+        AssetQA: {
+            /**
+             * Status
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "passed" | "failed";
+            /**
+             * Suite
+             * @default fit-v1
+             */
+            suite: string;
+        };
+        /** Attachment */
+        Attachment: {
+            socket: components["schemas"]["Socket"];
+            /** Offset M */
+            offset_m?: number[];
         };
         /** CharacterCreate */
         CharacterCreate: {
@@ -806,7 +1088,7 @@ export interface components {
          * FamilyId
          * @enum {string}
          */
-        FamilyId: "chibi_human_v1" | "pet_dog_v1" | "pet_cat_v1" | "pet_bunny_v1" | "pet_bear_v1";
+        FamilyId: "chibi_biped_v1" | "chibi_human_v1" | "pet_dog_v1" | "pet_cat_v1" | "pet_bunny_v1" | "pet_bear_v1";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -856,6 +1138,11 @@ export interface components {
             layout_version: number;
             /** Items */
             items: components["schemas"]["Placement"][];
+        };
+        /** LicenseReviewIn */
+        LicenseReviewIn: {
+            /** Status */
+            status: string;
         };
         /**
          * Locale
@@ -909,6 +1196,57 @@ export interface components {
             /** Target Id */
             target_id?: string | null;
         };
+        /** ReviewIn */
+        ReviewIn: {
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * Rights
+         * @description What a licence permits. Unknown means *not* permitted for publishing (spec §18.3).
+         */
+        Rights: {
+            /**
+             * Commercial Game
+             * @default false
+             */
+            commercial_game: boolean;
+            /**
+             * Client Delivery
+             * @default false
+             */
+            client_delivery: boolean;
+            /**
+             * In Game Sale
+             * @default false
+             */
+            in_game_sale: boolean;
+            /**
+             * Modification
+             * @default false
+             */
+            modification: boolean;
+            /**
+             * Standalone Redistribution
+             * @default false
+             */
+            standalone_redistribution: boolean;
+            /**
+             * Model Training
+             * @default false
+             */
+            model_training: boolean;
+            /**
+             * Attribution Required
+             * @default false
+             */
+            attribution_required: boolean;
+            /**
+             * Noncommercial Only
+             * @default false
+             */
+            noncommercial_only: boolean;
+        };
         /** SettingsIn */
         SettingsIn: {
             /** Country */
@@ -928,6 +1266,11 @@ export interface components {
          * @enum {string}
          */
         Slot: "head" | "face" | "top" | "bottom" | "shoes" | "accessory" | "furniture" | "activity" | "environment";
+        /**
+         * Socket
+         * @enum {string}
+         */
+        Socket: "head" | "neck" | "hand_l" | "hand_r" | "back" | "collar";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1424,6 +1767,37 @@ export interface operations {
         };
     };
     get_room_v1_rooms__room_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_room_scene_v1_rooms__room_id__scene_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2055,6 +2429,306 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactoryJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_license_v1_admin_assets_licenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetLicense"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_license_v1_admin_assets_licenses__license_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_asset_v1_admin_assets_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetManifest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_asset_v1_admin_assets__asset_id___version__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_asset_v1_admin_assets__asset_id___version__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_asset_v1_admin_assets__asset_id___version__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_asset_v1_admin_assets__asset_id___version___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                version: string;
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_admin_v1_admin_assets__asset_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_assets_v1_assets_search_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["AssetKind"] | null;
+                family?: string | null;
+                slot?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

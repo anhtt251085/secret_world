@@ -1,0 +1,20 @@
+{
+  "schema": "tla.room_template.v1",
+  "id": "room.cozy.v1",
+  "version": "1.0.0",
+  "size_m": [6.0, 6.0],
+  "grid_m": 0.25,
+  "spawn": [0.0, 2.0],
+  "door": [2.6, 0.5],
+  "clearance_m": 0.25,
+  "agent_radius_m": 0.2,
+  "colliders": [],
+  "anchors": [
+    {"id": "anchor_sleep_01", "kind": "sleep", "position": [-1.8, -1.8], "yaw_deg": 0, "accepts": ["sleep"]},
+    {"id": "anchor_sit_01", "kind": "sit", "position": [1.5, -1.5], "yaw_deg": 0, "accepts": ["sit"]},
+    {"id": "anchor_read_01", "kind": "read", "position": [1.5, -0.75], "yaw_deg": 0, "accepts": ["read"]},
+    {"id": "anchor_play_01", "kind": "play", "position": [0.0, 1.0], "yaw_deg": 0, "accepts": ["play"]},
+    {"id": "item_slot_01", "kind": "item_slot", "position": [-1.75, 0.5], "yaw_deg": 90, "accepts": ["furniture", "activity"]},
+    {"id": "item_slot_02", "kind": "item_slot", "position": [0.0, -2.5], "yaw_deg": 0, "accepts": ["furniture", "activity"]}
+  ]
+}

@@ -133,6 +133,38 @@ EN/JA/VI are first-class:
 - The licensing check is part of the data: every displayed model needs a credit, and the
   credits are shown in the UI (CC-BY requires this).
 
+## Rooms, layout rules and EnvironmentDNA (spec v0.4 §20)
+
+- **Room templates** live in `assets/scenes/room.*.json` (`tla.room_template.v1`): size, 0.25 m grid,
+  spawn, door, fixed colliders and named anchors (`anchor_sit_01`, `item_slot_01`…, the same names the
+  artist brief uses). `room.cozy.v1` is the default; `assets/scenes/themes.json` maps each environment SKU
+  to its mode, camera, lighting and weather.
+- **Layout rules** are pure Python in `tla_behavior.scene` (no I/O, deterministic): items are boxes
+  (`footprint_m`, or a square of 2 × `footprint_radius_m`) rotated in 90° steps. A layout must stay in
+  bounds, avoid overlaps, keep the spawn walkable, keep the door reachable, and leave every interactive
+  item reachable via 8-connected grid A* without corner cutting. `PUT /v1/rooms/{id}/layout` enforces this
+  with localized errors (`layout_blocks_spawn`, `layout_blocks_door`, `layout_unreachable`). Starter
+  furniture is placed by `scene.solve`, which tries the default spot, then matching anchors, then the
+  nearest free grid cell. Gate A4 runs as property tests in `packages/behavior/tests/test_scene.py`.
+- **`GET /v1/rooms/{id}/scene`** returns the room as `tla.environment.v1` EnvironmentDNA (template@version,
+  theme, mode, camera, lighting, anchors, placements, revision). The schema is in
+  `packages/contracts/schema/environment_dna.schema.json`.
+
+## Asset registry and model-run log (spec v0.4 §18.3, §21)
+
+- Module `assets`: licences (`asset_licenses`, rights default to *not permitted*), immutable versions
+  (`asset_versions`; re-importing the same `id@version` is a 409), dependencies and family compatibility.
+  Lifecycle: `quarantine → rights_review → normalized → validated → art_review → approved → published`,
+  plus `retired` / `revoked`; every move is recorded in `history`.
+- Back-office roles come from `settings.admin_roles` (identity subject → roles): `asset_importer` imports
+  and runs `/validate` (rights, manifest and budget checks), `asset_reviewer` reviews licences and runs
+  `/approve` (never their own import), `asset_publisher` runs `/publish` (only when every dependency is
+  already published), `/retire` and `/revoke`. Players see only published versions via
+  `GET /v1/assets/search`.
+- `model_runs` (core) logs every generative call: task, adapter, model, prompt version, input/output
+  SHA-256, latency, cost, outcome. It never stores prompts, photos or outputs. The Character Factory
+  writes one row per concept, mesh and expression call.
+
 ## Known gaps (next steps)
 
 - The keyword moderation adapter is a placeholder. A real classifier adapter is needed before

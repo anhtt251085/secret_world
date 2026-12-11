@@ -20,6 +20,7 @@ BUILTIN_PACKAGES = [
     "commerce",
     "realtime",
     "factory",
+    "assets",
 ]
 
 

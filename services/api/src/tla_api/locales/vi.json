@@ -29,7 +29,19 @@
     "forbidden": "Bạn không có quyền truy cập.",
     "factory_look_unavailable": "Ngoại hình được tạo đó chưa sẵn sàng hoặc không thuộc về bạn.",
     "not_an_environment": "{sku} không phải là bối cảnh phòng.",
-    "environment_not_owned": "Bạn chưa sở hữu bối cảnh {sku}."
+    "environment_not_owned": "Bạn chưa sở hữu bối cảnh {sku}.",
+    "layout_blocks_spawn": "Có món đồ chắn chỗ nhân vật bước vào phòng.",
+    "layout_blocks_door": "Với cách xếp này, nhân vật không đi tới cửa được.",
+    "layout_unreachable": "Với cách xếp này, nhân vật không với tới {sku}.",
+    "forbidden_role": "Bạn không có quyền {role}.",
+    "license_exists": "Giấy phép {license} đã được đăng ký.",
+    "license_missing": "Giấy phép {license} chưa được đăng ký.",
+    "asset_kind_mismatch": "Mã tài nguyên này đã dùng cho loại {kind}.",
+    "asset_version_exists": "{ref} đã tồn tại. Không thể sửa phiên bản tài nguyên; hãy nhập phiên bản mới.",
+    "asset_bad_state": "Không thể làm bước này khi tài nguyên đang ở trạng thái {state}.",
+    "reviewer_is_importer": "Người nhập tài nguyên không được tự duyệt.",
+    "dependency_not_published": "Hãy công bố {ref} trước.",
+    "asset_rights_changed": "Giấy phép của tài nguyên này không còn cho phép công bố."
   },
   "safety": {
     "disclosure": "Bạn đang trò chuyện với một nhân vật AI. Đây không phải là người thật và không có cảm xúc thật.",

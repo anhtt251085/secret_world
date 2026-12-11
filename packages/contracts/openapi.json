@@ -621,6 +621,48 @@
         }
       }
     },
+    "/v1/rooms/{room_id}/scene": {
+      "get": {
+        "tags": [
+          "rooms"
+        ],
+        "summary": "Get Room Scene",
+        "description": "The room as `tla.environment.v1` EnvironmentDNA: template, theme, anchors and placements.",
+        "operationId": "get_room_scene_v1_rooms__room_id__scene_get",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/rooms/{room_id}/layout": {
       "put": {
         "tags": [
@@ -1518,6 +1560,495 @@
           }
         }
       }
+    },
+    "/v1/admin/assets/licenses": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Register License",
+        "operationId": "register_license_v1_admin_assets_licenses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetLicense"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/licenses/{license_id}/review": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Review License",
+        "operationId": "review_license_v1_admin_assets_licenses__license_id__review_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/import": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Import Asset",
+        "description": "Register an asset version in quarantine. Versions are immutable: re-importing is a conflict.",
+        "operationId": "import_asset_v1_admin_assets_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetManifest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/{asset_id}/{version}/validate": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Validate Asset",
+        "description": "Automated rights + manifest checks. Pass -> `validated`; fail -> stays, with the reasons in `qa`.",
+        "operationId": "validate_asset_v1_admin_assets__asset_id___version__validate_post",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/{asset_id}/{version}/approve": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Approve Asset",
+        "description": "Art review sign-off. Separation of duties: the importer cannot approve their own import.",
+        "operationId": "approve_asset_v1_admin_assets__asset_id___version__approve_post",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/{asset_id}/{version}/publish": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Publish Asset",
+        "description": "Publish an approved version. Every dependency must already be published (closure rule).",
+        "operationId": "publish_asset_v1_admin_assets__asset_id___version__publish_post",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/{asset_id}/{version}/{action}": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Withdraw Asset",
+        "description": "`retire` hides it from new use; `revoke` withdraws it (rights problem). History is kept.",
+        "operationId": "withdraw_asset_v1_admin_assets__asset_id___version___action__post",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/assets/{asset_id}/{version}": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Get Asset Admin",
+        "operationId": "get_asset_admin_v1_admin_assets__asset_id___version__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assets/search": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Search Assets",
+        "description": "Published, compatible assets only (spec §22). Unapproved and withdrawn versions never appear.",
+        "operationId": "search_assets_v1_assets_search_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssetKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "name": "slot",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Slot"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1639,6 +2170,276 @@
         },
         "type": "object",
         "title": "Appearance"
+      },
+      "AssetKind": {
+        "type": "string",
+        "enum": [
+          "body",
+          "part",
+          "garment",
+          "rigid_prop",
+          "furniture",
+          "background_layer",
+          "texture",
+          "animation",
+          "audio",
+          "room_template",
+          "theme"
+        ],
+        "title": "AssetKind"
+      },
+      "AssetLicense": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.\\-]{3,64}$",
+            "title": "Id"
+          },
+          "supplier": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Supplier"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "spdx_or_custom": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Spdx Or Custom",
+            "description": "e.g. CC0-1.0, CC-BY-4.0, owned-contract"
+          },
+          "terms_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Url"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/Rights"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "supplier",
+          "spdx_or_custom"
+        ],
+        "title": "AssetLicense"
+      },
+      "AssetManifest": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "tla.asset.v1",
+            "title": "Schema",
+            "default": "tla.asset.v1"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.\\-]{2,80}$",
+            "title": "Id"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Version"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssetKind"
+          },
+          "blob_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Blob Sha256"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "maximum": 67108864.0,
+            "minimum": 1.0,
+            "title": "Size Bytes"
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Content Type",
+            "default": "model/gltf-binary"
+          },
+          "family_ids": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyId"
+            },
+            "type": "array",
+            "title": "Family Ids"
+          },
+          "rig_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rig Version"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Slot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_body_variants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Body Variants"
+          },
+          "triangles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triangles"
+          },
+          "license_id": {
+            "type": "string",
+            "title": "License Id"
+          },
+          "dependencies": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.\\-]{2,96}@\\d+\\.\\d+\\.\\d+$"
+            },
+            "type": "array",
+            "title": "Dependencies"
+          },
+          "qa": {
+            "$ref": "#/components/schemas/AssetQA"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "authored",
+              "commissioned",
+              "cc0_pack",
+              "purchased_pack",
+              "ai_generated"
+            ],
+            "title": "Provenance",
+            "default": "authored"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "blob_sha256",
+          "size_bytes",
+          "license_id"
+        ],
+        "title": "AssetManifest",
+        "description": "`tla.asset.v1`: one immutable asset version as imported into the registry."
+      },
+      "AssetQA": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "passed",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "suite": {
+            "type": "string",
+            "title": "Suite",
+            "default": "fit-v1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssetQA"
+      },
+      "Attachment": {
+        "properties": {
+          "socket": {
+            "$ref": "#/components/schemas/Socket"
+          },
+          "offset_m": {
+            "items": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": -100.0
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Offset M"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "socket"
+        ],
+        "title": "Attachment"
       },
       "CharacterCreate": {
         "properties": {
@@ -2110,6 +2911,7 @@
       "FamilyId": {
         "type": "string",
         "enum": [
+          "chibi_biped_v1",
           "chibi_human_v1",
           "pet_dog_v1",
           "pet_cat_v1",
@@ -2259,6 +3061,20 @@
         ],
         "title": "LayoutIn"
       },
+      "LicenseReviewIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "pattern": "^(approved|rejected)$",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "LicenseReviewIn"
+      },
       "Locale": {
         "type": "string",
         "enum": [
@@ -2376,6 +3192,72 @@
         ],
         "title": "ProposedAction"
       },
+      "ReviewIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "ReviewIn"
+      },
+      "Rights": {
+        "properties": {
+          "commercial_game": {
+            "type": "boolean",
+            "title": "Commercial Game",
+            "default": false
+          },
+          "client_delivery": {
+            "type": "boolean",
+            "title": "Client Delivery",
+            "default": false
+          },
+          "in_game_sale": {
+            "type": "boolean",
+            "title": "In Game Sale",
+            "default": false
+          },
+          "modification": {
+            "type": "boolean",
+            "title": "Modification",
+            "default": false
+          },
+          "standalone_redistribution": {
+            "type": "boolean",
+            "title": "Standalone Redistribution",
+            "default": false
+          },
+          "model_training": {
+            "type": "boolean",
+            "title": "Model Training",
+            "default": false
+          },
+          "attribution_required": {
+            "type": "boolean",
+            "title": "Attribution Required",
+            "default": false
+          },
+          "noncommercial_only": {
+            "type": "boolean",
+            "title": "Noncommercial Only",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Rights",
+        "description": "What a licence permits. Unknown means *not* permitted for publishing (spec §18.3)."
+      },
       "SettingsIn": {
         "properties": {
           "country": {
@@ -2447,6 +3329,18 @@
           "environment"
         ],
         "title": "Slot"
+      },
+      "Socket": {
+        "type": "string",
+        "enum": [
+          "head",
+          "neck",
+          "hand_l",
+          "hand_r",
+          "back",
+          "collar"
+        ],
+        "title": "Socket"
       },
       "ValidationError": {
         "properties": {
