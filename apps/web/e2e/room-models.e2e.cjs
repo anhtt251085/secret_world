@@ -61,6 +61,12 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForSelector('.scene[data-items-models="4"]', { timeout: 30_000 });
   step("purchased sofa placed and rendered from the room kit (live event)");
 
+  await page.waitForSelector('.scene[data-environment="env_cozy_room"]');
+  await page.locator('.env[data-sku="env_starry_night"]').click();
+  await page.waitForSelector('.scene[data-environment="env_starry_night"]', { timeout: 30_000 });
+  await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });
+  step("bought the Starry Night room in the picker (fake store) and switched to it");
+
   const box = await scene.boundingBox();
   await page.waitForTimeout(800);
   // The speech bubble is pinned above the character's head: tap just below it.

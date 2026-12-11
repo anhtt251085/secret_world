@@ -27,7 +27,9 @@
     "factory_wrong_state": "This step isn't available right now (status: {state}).",
     "factory_bad_choice": "Please pick one of the shown characters.",
     "forbidden": "You don't have access to this.",
-    "factory_look_unavailable": "That generated look isn't ready or isn't yours."
+    "factory_look_unavailable": "That generated look isn't ready or isn't yours.",
+    "not_an_environment": "{sku} is not a room environment.",
+    "environment_not_owned": "You don't own the {sku} environment yet."
   },
   "safety": {
     "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",

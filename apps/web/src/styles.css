@@ -83,3 +83,11 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .factory img.chosen { width: 60%; }
 .factory .busy { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
+
+/* Room environments */
+.environments .env-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.environments .env { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; color: inherit; box-shadow: 0 3px 0 #f3b6cc; min-width: 120px; }
+.environments .env.active { outline: 3px solid #ff8fb8; }
+.environments .swatch { width: 64px; height: 40px; border-radius: 10px; background: linear-gradient(#9fd8ff, #fff4e8); }
+.environments .swatch.env_starry_night { background: radial-gradient(circle at 30% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 70% 45%, #fff 0 1px, transparent 2px), linear-gradient(#141a4a, #6a4f9e); }
+.environments small { opacity: 0.75; }

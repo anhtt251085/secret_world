@@ -54,7 +54,8 @@
         "shoes",
         "accessory",
         "furniture",
-        "activity"
+        "activity",
+        "environment"
       ],
       "title": "Slot",
       "type": "string"

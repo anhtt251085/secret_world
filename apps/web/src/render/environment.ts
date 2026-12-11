@@ -83,6 +83,104 @@ export const ROOM_LAYOUT: RoomLayout = {
   ],
 };
 
+/** Lighting and sky of an environment: the same room sells again as a different mood. */
+export interface Mood {
+  /** Window sky gradient, top to bottom. */
+  sky: [string, string, string];
+  /** Scene background gradient behind the diorama, top to bottom. */
+  backdrop: [string, string];
+  hemi: { sky: number; ground: number; intensity: number };
+  /** Key light (sun or moon) that casts the shadows. */
+  key: { color: number; intensity: number };
+  /** Back light that outlines the character, the classic animated-film rim. */
+  rim: { color: number; intensity: number };
+  ambient: number;
+  lamp: number;
+  hills: number;
+  leaves: number;
+  bloom: number;
+  exposure: number;
+  stars?: boolean;
+  fairyLights?: boolean;
+}
+
+export const MOODS = {
+  day: {
+    sky: ["#9fd8ff", "#dff3ff", "#fff4e8"],
+    backdrop: ["#ffeef6", "#fde2ec"],
+    hemi: { sky: 0xfff6fb, ground: 0xf3d6e4, intensity: 1.2 },
+    key: { color: 0xfff1e0, intensity: 1.7 },
+    rim: { color: 0xd8ecff, intensity: 1.4 },
+    ambient: 0.25,
+    lamp: 1.0,
+    hills: 0xa9e3a0,
+    leaves: 0x6fcf7f,
+    bloom: 0.15,
+    exposure: 1.0,
+  },
+  night: {
+    sky: ["#141a4a", "#2b2f7a", "#6a4f9e"],
+    backdrop: ["#2a2350", "#493a78"],
+    hemi: { sky: 0x8a8fe0, ground: 0x3a2f5c, intensity: 0.75 },
+    key: { color: 0xa8b8ff, intensity: 0.75 },
+    rim: { color: 0xb38cff, intensity: 1.8 },
+    ambient: 0.12,
+    lamp: 1.8,
+    hills: 0x3d5a7a,
+    leaves: 0x2f4f6a,
+    bloom: 0.45,
+    exposure: 1.05,
+    stars: true,
+    fairyLights: true,
+  },
+} satisfies Record<string, Mood>;
+
+export interface EnvironmentDef {
+  layout: RoomLayout;
+  mood: Mood;
+}
+
+/** Catalog environment SKUs (slot "environment") and what they look like. */
+export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
+  env_cozy_room: { layout: ROOM_LAYOUT, mood: MOODS.day },
+  env_starry_night: { layout: ROOM_LAYOUT, mood: MOODS.night },
+};
+export const DEFAULT_ENVIRONMENT = "env_cozy_room";
+
+export function environmentFor(sku: string | null | undefined): EnvironmentDef {
+  return ENVIRONMENTS[sku ?? DEFAULT_ENVIRONMENT] ?? ENVIRONMENTS[DEFAULT_ENVIRONMENT];
+}
+
+/** A vertical gradient as a texture (sky in the windows, backdrop behind the room). */
+export function gradientTexture(stops: string[], stars = false): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = stars ? 256 : 4;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    stops.forEach((s, i) => grad.addColorStop(i / Math.max(1, stops.length - 1), s));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, c.width, 128);
+    if (stars) {
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < 90; i++) {
+        const r = rnd() < 0.15 ? 1.2 : 0.6;
+        ctx.globalAlpha = 0.5 + rnd() * 0.5;
+        ctx.beginPath();
+        ctx.arc(rnd() * c.width, rnd() * 90, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export interface Environment {
   object: THREE.Group;
   /** Floor rectangle the character may walk on (x/z, metres). */
@@ -96,6 +194,7 @@ export interface Environment {
   /** Lamps and window light, for the renderer's light setup. */
   lights: THREE.Light[];
   kit: boolean;
+  mood: Mood;
   dispose(): void;
 }
 
@@ -108,7 +207,7 @@ export async function loadKit(url: string): Promise<Kit> {
   return kit;
 }
 
-function recolour(root: THREE.Object3D, materials: Map<string, THREE.Material>, wall: boolean) {
+function recolour(root: THREE.Object3D, materials: Map<string, THREE.Material>, wall: boolean, glow = 1) {
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
@@ -137,7 +236,7 @@ function recolour(root: THREE.Object3D, materials: Map<string, THREE.Material>, 
       }
       if (name === "lamp") {
         std.emissive.setHex(0xffe8a8);
-        std.emissiveIntensity = 0.9;
+        std.emissiveIntensity = 0.9 * glow;
       }
       mat = std;
       materials.set(key, mat);
@@ -147,23 +246,10 @@ function recolour(root: THREE.Object3D, materials: Map<string, THREE.Material>, 
 }
 
 /** A gradient sky with soft hills and round trees, seen only through the windows. */
-function outdoors(width: number, depth: number): THREE.Group {
+function outdoors(width: number, depth: number, mood: Mood): THREE.Group {
   const g = new THREE.Group();
   g.name = "outdoors";
-  const c = document.createElement("canvas");
-  c.width = 4;
-  c.height = 128;
-  const ctx = c.getContext("2d");
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, "#9fd8ff");
-    grad.addColorStop(0.7, "#dff3ff");
-    grad.addColorStop(1, "#fff4e8");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 4, 128);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = gradientTexture(mood.sky, mood.stars);
   const back = -depth / 2 - 1.0; // close behind the wall: hidden from above, seen through windows
   const skyMat = new THREE.MeshBasicMaterial({ map: tex, fog: false });
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(width + 2, 1.9), skyMat);
@@ -172,14 +258,14 @@ function outdoors(width: number, depth: number): THREE.Group {
   skyLeft.position.set(-width / 2 - 1.0, 0.4, 1);
   skyLeft.rotation.y = Math.PI / 2;
   g.add(sky, skyLeft);
-  const hillMat = new THREE.MeshLambertMaterial({ color: 0xa9e3a0 });
+  const hillMat = new THREE.MeshLambertMaterial({ color: mood.hills });
   for (const [x, s] of [[-3, 2.2], [0.8, 2.8], [4, 2]] as const) {
     const hill = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), hillMat);
     hill.scale.set(1, 0.3, 0.15);
     hill.position.set(x, -0.3, back + 0.35);
     g.add(hill);
   }
-  const leaf = new THREE.MeshLambertMaterial({ color: 0x6fcf7f });
+  const leaf = new THREE.MeshLambertMaterial({ color: mood.leaves });
   const trunk = new THREE.MeshLambertMaterial({ color: 0xb98a66 });
   for (const [x, dz, s] of [[-1.9, 0.55, 0.6], [-0.4, 0.4, 0.75], [1.1, 0.6, 0.55], [2.6, 0.35, 0.7]] as const) {
     const z = back + dz;
@@ -192,6 +278,52 @@ function outdoors(width: number, depth: number): THREE.Group {
   return g;
 }
 
+/** A drooping string of glowing bulbs along the back wall, with a few real lights for colour. */
+function fairyLights(
+  width: number,
+  depth: number,
+  wallH: number,
+  lights: THREE.Light[],
+  owned: { dispose(): void }[],
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "fairy_lights";
+  const colors = [0xffd27a, 0xff9ec7, 0x9ee7ff, 0xc8a8ff];
+  const bulb = new THREE.SphereGeometry(0.035, 10, 8);
+  owned.push(bulb);
+  const mats = colors.map((c) => {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3) });
+    owned.push(m);
+    return m;
+  });
+  const wire: THREE.Vector3[] = [];
+  const z = -depth / 2 + 0.04;
+  const top = wallH - 0.12;
+  const n = 40;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const x = -width / 2 + 0.2 + u * (width - 0.4);
+    const y = top - 0.22 * Math.sin(((u * 3) % 1) * Math.PI); // three swags
+    wire.push(new THREE.Vector3(x, y, z));
+    if (i % 2 === 0) {
+      const b = new THREE.Mesh(bulb, mats[(i / 2) % mats.length]);
+      b.position.set(x, y - 0.04, z + 0.01);
+      g.add(b);
+    }
+  }
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(wire);
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x3b2f4f });
+  owned.push(lineGeo, lineMat);
+  g.add(new THREE.Line(lineGeo, lineMat));
+  for (const [x, c] of [[-width / 4, 0xffc27a], [width / 4, 0xff9ec7]] as const) {
+    const l = new THREE.PointLight(c, 1.0, 3.0, 1.8);
+    l.position.set(x, top - 0.25, z + 0.3);
+    lights.push(l);
+    g.add(l);
+  }
+  return g;
+}
+
 /**
  * Builds the room for a floor of width x depth metres. With a kit the walls, floor and decor
  * are kit pieces; without one, plain soft walls and a floor stand in.
@@ -200,8 +332,9 @@ export function buildEnvironment(
   width: number,
   depth: number,
   kit: Kit | null,
-  layout: RoomLayout = ROOM_LAYOUT,
+  def: EnvironmentDef = ENVIRONMENTS[DEFAULT_ENVIRONMENT],
 ): Environment {
+  const { layout, mood } = def;
   const object = new THREE.Group();
   object.name = "environment";
   const materials = new Map<string, THREE.Material>();
@@ -214,7 +347,7 @@ export function buildEnvironment(
     if (!src) return null;
     const o = src.clone(true);
     o.scale.setScalar(KIT_SCALE);
-    recolour(o, materials, wall);
+    recolour(o, materials, wall, Math.min(2.5, mood.lamp));
     return o;
   };
 
@@ -304,7 +437,7 @@ export function buildEnvironment(
       obstacles.push({ x: p.x, z: p.z, r: Math.max(size.x, size.z) / 2 });
     }
     if (p.piece.startsWith("lamp")) {
-      const light = new THREE.PointLight(0xffd9a0, 1.2, 3.5, 1.6);
+      const light = new THREE.PointLight(0xffd9a0, 1.2 * mood.lamp, 3.5, 1.6);
       const top = new THREE.Box3().setFromObject(o).max.y;
       light.position.set(p.x, top - 0.12, p.z);
       lights.push(light);
@@ -312,7 +445,8 @@ export function buildEnvironment(
     }
   }
 
-  if (kit) object.add(outdoors(width, depth));
+  if (kit) object.add(outdoors(width, depth, mood));
+  if (mood.fairyLights) object.add(fairyLights(width, depth, wallH, lights, owned));
 
   const walk = new THREE.Box2(new THREE.Vector2(-hw + 0.35, -hd + 0.35), new THREE.Vector2(hw - 0.35, hd - 0.2));
   const inWalk = (x: number, z: number) =>
@@ -349,6 +483,7 @@ export function buildEnvironment(
     obstacles,
     lights,
     kit: !!kit,
+    mood,
     piece: (name) => piece(name),
     clamp,
     dispose() {
@@ -358,7 +493,9 @@ export function buildEnvironment(
         const m = o as THREE.Mesh;
         if (m.isMesh && o.parent?.name === "outdoors") {
           m.geometry.dispose();
-          (m.material as THREE.Material).dispose();
+          const mat = m.material as THREE.MeshBasicMaterial;
+          mat.map?.dispose();
+          mat.dispose();
         }
       });
     },

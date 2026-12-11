@@ -15,6 +15,7 @@ async def test_onboarding_grants_starters_places_furniture_and_equips(client):
         "bed_basic",
         "book_picture",
         "chair_wood",
+        "env_cozy_room",
         "tee_white",
     ]
     room = (await client.get(f"/v1/characters/{ch['id']}/room", headers=H("alice"))).json()
@@ -221,7 +222,7 @@ async def test_export_and_delete_account(client):
     )
     exp = (await client.post("/v1/account/export", headers=H("alice"))).json()
     assert exp["characters"][0]["name"] == "Mochi"
-    assert len(exp["inventory"]) == 5 and exp["memory"] and exp["dialogue"]
+    assert len(exp["inventory"]) == 6 and exp["memory"] and exp["dialogue"]
     assert (await client.delete("/v1/account", headers=H("alice"))).status_code == 202
     # Signing in again creates a fresh, empty account.
     assert (await client.get("/v1/characters", headers=H("alice"))).json() == []

@@ -119,6 +119,13 @@ EN/JA/VI are first-class:
     around) and steps back on narrow screens.
   - The character's walk targets are clamped to the floor and kept out of furniture.
   - Without the kit (models not fetched, or offline), plain walls and a floor are drawn instead.
+  - Environments are catalog items (slot `environment`). `ENVIRONMENTS[sku]` pairs a layout with a
+    mood (lights, sky, glow): `env_cozy_room` is the starter and `env_starry_night` is the first
+    paid room. The room picker (`ui/EnvironmentPicker.tsx`) buys and switches them, and
+    `PUT /v1/rooms/{id}/environment` checks ownership.
+  - Post effects (`render/postfx.ts`): ambient occlusion, bloom and tone mapping, plus a rim light
+    for the 3D-cartoon look. `?fx=low|high` overrides; weak devices render without them.
+    See `docs/art_direction.md`.
 - Load state is exposed on the scene element as `data-avatar`, `data-outfit`, `data-items-models`,
   `data-items-placeholders`, `data-gesture` and `data-effect`, which the e2e test and debugging use.
 - The licensing check is part of the data: every displayed model needs a credit, and the

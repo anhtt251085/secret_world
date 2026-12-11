@@ -288,6 +288,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/rooms/{room_id}/environment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Environment
+         * @description Switch the room's environment to one the owner has (starter or purchased).
+         */
+        put: operations["put_environment_v1_rooms__room_id__environment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/characters/{character_id}/state": {
         parameters: {
             query?: never;
@@ -699,6 +719,14 @@ export interface components {
             /** User Pronouns */
             user_pronouns?: string | null;
         };
+        /** EnvironmentIn */
+        EnvironmentIn: {
+            /**
+             * Sku
+             * @description Catalog SKU of an owned item in the 'environment' slot
+             */
+            sku: string;
+        };
         /** EquipIn */
         EquipIn: {
             /** Entitlement Id */
@@ -899,7 +927,7 @@ export interface components {
          * Slot
          * @enum {string}
          */
-        Slot: "head" | "face" | "top" | "bottom" | "shoes" | "accessory" | "furniture" | "activity";
+        Slot: "head" | "face" | "top" | "bottom" | "shoes" | "accessory" | "furniture" | "activity" | "environment";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1438,6 +1466,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_environment_v1_rooms__room_id__environment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvironmentIn"];
             };
         };
         responses: {

@@ -83,7 +83,18 @@ export class ApiClient {
       "GET",
       `/v1/characters/${id}/equipment`,
     );
-  catalog = () => this.request<Json>("GET", "/v1/catalog");
+  catalog = () =>
+    this.request<{ currency: string; items: CatalogItem[] }>("GET", "/v1/catalog");
+  inventory = () => this.request<{ items: { id: string; sku: string }[] }>("GET", "/v1/inventory");
+  checkout = (sku: string) =>
+    this.request<{ order: { id: string; status: string }; checkout_url: string }>("POST", "/v1/checkout", {
+      sku,
+      idempotency_key: newKey(),
+    });
+  /** Dev only: completes a fake-payments order (stands in for the store's payment page). */
+  devPay = (orderId: string) => this.request<Json>("POST", `/v1/dev/payments/fake/${orderId}/pay`);
+  setEnvironment = (roomId: string, sku: string) =>
+    this.request<RoomOut>("PUT", `/v1/rooms/${roomId}/environment`, { sku });
   // Character Factory: photo -> three concepts -> chosen one in 3D with expression faces.
   factoryCreate = (body: FactoryJobCreate) => this.request<FactoryJob>("POST", "/v1/factory/jobs", body);
   factoryChoose = (jobId: string, index: number) =>
@@ -116,10 +127,21 @@ export interface StateSnapshot {
   current_action: { action: string; target_id: string | null; started_at: string; ends_at: string } | null;
 }
 
+export interface CatalogItem {
+  sku: string;
+  slot: string;
+  name: string;
+  description: string | null;
+  starter: boolean;
+  price: { currency: string; amount_minor: number } | null;
+}
+
 export interface RoomOut {
   id: string;
   layout_version: number;
   size_m: [number, number];
+  /** Catalog SKU of the room's environment (slot "environment"). */
+  environment?: string;
   items: { id: string; entitlement_id: string; sku: string; x: number; z: number; rotation_deg: number }[];
 }
 

@@ -1,0 +1,70 @@
+# Art direction: 3D cartoon (production target)
+
+Status: agreed direction, December 2026. Owner: product.
+
+## Target look
+
+The production look is a stylized 3D cartoon, like a frame from an animated feature film.
+The user's references show:
+
+- appealing proportions, with a large head and big expressive eyes with bright catchlights;
+- soft, smooth skin and fur with subsurface warmth, and hair in simplified clumps;
+- rich but soft colours, with clean, readable silhouettes;
+- film lighting: a warm key light, a soft fill, and a coloured rim light that separates the
+  character from the background;
+- contact shadows and ambient occlusion, plus a little glow on light sources.
+
+Environments can start simple. More environments are sold later as catalog items.
+
+## What the app does now
+
+| Layer | Implementation | Notes |
+|---|---|---|
+| Lighting rig | `RoomScene`: hemisphere fill, a shadow-casting key light, and a rim light from behind | Colours and intensities come from the environment's mood. |
+| Ambient light | `RoomEnvironment` PMREM, at low intensity | Gives PBR materials soft reflections. |
+| Post | `render/postfx.ts`: MSAA → GTAO (ambient occlusion) → bloom on HDR highlights only → output (neutral tone mapping, sRGB) | `?fx=low` or a weak device skips it; `data-fx` shows which path is used. |
+| Environments | `render/environment.ts`: `ENVIRONMENTS[sku] = { layout, mood }` | Catalog slot `environment`; switched with `PUT /v1/rooms/{id}/environment`. |
+| Starter room | `env_cozy_room`: the day mood | Granted to everyone. |
+| First paid room | `env_starry_night`: the same layout at night | Fairy lights, glowing lamps and stars, at USD 4.99 / JPY 780 / VND 119,000. Shows that one room can be sold again as a mood. |
+| Characters | Procedural animals (placeholder); Factory GLBs from photos (`generatedAvatar`) | The procedural animals cannot reach the target look. Production characters must be textured meshes (see below). |
+
+Real-time limits: a phone browser cannot match an offline film render (hair cards, cloth
+simulation, path tracing). With good assets and the pipeline above, it can reach the look of a
+stylized mobile game. The quality ceiling is set by the character asset, not the renderer.
+
+## Production character spec
+
+These apply to Factory output, artist templates or bought assets alike.
+
+- **Format:** glTF 2.0 binary (`.glb`).
+- **Size:** 15k–40k triangles, and at most 60k (the Factory quality gate). One to three materials.
+- **Textures:**
+  - PBR: base colour, normal, and an ORM map (occlusion, roughness, metalness).
+  - 1024² on mobile, 2048² on the high tier; KTX2 compressed when shipping.
+- **Rig:** humanoid, or a quadruped with a humanoid upper body, with `idle`, `walk` and
+  `wave` clips at minimum. The Factory uses Meshy's rig and animation option.
+- **Face:** either blendshapes (joy, sad, surprise, angry, blink, aa/ih/ou visemes), or the
+  face-sprite decal that `generatedAvatar` already supports (expression images from the concept).
+- **Materials:** skin and fur roughness 0.55–0.8 and metalness 0. Avoid baked lighting in the
+  albedo: the image-to-3D prompt asks for "soft even studio lighting, no cast shadow" for this
+  reason.
+- **Style prompt:** the Factory concept prompt (`adapters/character_gen/fal.py`, `STYLE`) now
+  asks for a high-end 3D cartoon render with appealing proportions, catchlight eyes and soft
+  subsurface shading, in place of the earlier clay look.
+
+## Environment product spec (for selling more rooms)
+
+- **Catalog item:** slot `environment`, layer `room`, prices per market and a localized name
+  and description. Starter environments carry `"starter": true`.
+- **Client entry:** `ENVIRONMENTS[sku]` holds a `layout` and a `mood`.
+  - A layout is wall tiles per side plus decor placements, in metres, from the room kit.
+  - A mood sets the window sky, the backdrop, the hemisphere, key and rim lights, lamp glow,
+    bloom and exposure, and optional extras (stars, fairy lights).
+- **Cheapest new products:**
+  - Re-use a layout with a new mood: sunset, rainy day, sakura, Tết, Christmas.
+  - Swap a few decor pieces.
+- **Later: a whole-scene GLB per environment** (from an artist or AI), with named empties for the
+  spawn point and walk bounds. `buildEnvironment` will place it instead of kit pieces, and the
+  character code stays the same.
+- **Ownership:** the server checks the entitlement before switching. A purchased environment
+  is an ordinary entitlement, so refunds revoke it like any other item.

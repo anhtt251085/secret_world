@@ -27,7 +27,9 @@
     "factory_wrong_state": "この操作は現在できません（状態: {state}）。",
     "factory_bad_choice": "表示されたキャラクターから1つ選んでください。",
     "forbidden": "アクセス権がありません。",
-    "factory_look_unavailable": "その生成された見た目はまだ準備できていないか、あなたのものではありません。"
+    "factory_look_unavailable": "その生成された見た目はまだ準備できていないか、あなたのものではありません。",
+    "not_an_environment": "{sku} はルームの背景ではありません。",
+    "environment_not_owned": "{sku} の背景はまだ持っていません。"
   },
   "safety": {
     "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",

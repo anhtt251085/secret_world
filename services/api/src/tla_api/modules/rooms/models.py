@@ -18,6 +18,8 @@ class Room(Base):
     layout_version: Mapped[int] = mapped_column(default=1)
     width_m: Mapped[float] = mapped_column(default=6.0)
     depth_m: Mapped[float] = mapped_column(default=6.0)
+    # The room's look (an owned catalog item in the "environment" slot); None = the starter room.
+    environment_sku: Mapped[str | None] = mapped_column(String(48), default=None)
 
 
 class PlacedItem(Base):

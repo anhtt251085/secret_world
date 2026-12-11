@@ -672,6 +672,58 @@
         }
       }
     },
+    "/v1/rooms/{room_id}/environment": {
+      "put": {
+        "tags": [
+          "rooms"
+        ],
+        "summary": "Put Environment",
+        "description": "Switch the room's environment to one the owner has (starter or purchased).",
+        "operationId": "put_environment_v1_rooms__room_id__environment_put",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/characters/{character_id}/state": {
       "get": {
         "tags": [
@@ -1848,6 +1900,20 @@
         "type": "object",
         "title": "EnAddress"
       },
+      "EnvironmentIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku",
+            "description": "Catalog SKU of an owned item in the 'environment' slot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku"
+        ],
+        "title": "EnvironmentIn"
+      },
       "EquipIn": {
         "properties": {
           "entitlement_id": {
@@ -2377,7 +2443,8 @@
           "shoes",
           "accessory",
           "furniture",
-          "activity"
+          "activity",
+          "environment"
         ],
         "title": "Slot"
       },

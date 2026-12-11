@@ -47,5 +47,9 @@
   "factory.ready": "できあがり！",
   "factory.meet": "会いに行く",
   "factory.failed": "ごめんなさい、うまく作れませんでした。",
-  "factory.useAnimal": "かわりに動物を選ぶ"
+  "factory.useAnimal": "かわりに動物を選ぶ",
+  "room.environments": "ルーム",
+  "room.inUse": "使用中",
+  "room.use": "使う",
+  "room.buy": "入手 · {price}"
 }

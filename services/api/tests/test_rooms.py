@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .conftest import H, onboard
+from .conftest import H, key, onboard
 
 
 async def _room(client, user="alice"):
@@ -82,3 +82,41 @@ async def test_cannot_place_wearables_or_foreign_items(client):
     assert r.status_code == 404
     r = await client.get(f"/v1/rooms/{room['id']}", headers=H("bob"))
     assert r.status_code == 404
+
+
+async def test_environment_starter_purchase_and_switch(client):
+    _, room = await _room(client)
+    assert room["environment"] == "env_cozy_room"
+    url = f"/v1/rooms/{room['id']}/environment"
+
+    # Not owned yet: refused, localized.
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_starry_night"})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "environment_not_owned"
+    # Furniture is not an environment.
+    r = await client.put(url, headers=H("alice"), json={"sku": "sofa_cloud"})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "not_an_environment"
+
+    # Buy it with fake payments, then switch to it and back to the starter room.
+    co = (
+        await client.post(
+            "/v1/checkout", headers=H("alice"), json={"sku": "env_starry_night", "idempotency_key": key()}
+        )
+    ).json()
+    order_id = co["order"]["id"]
+    assert (await client.post(f"/v1/dev/payments/fake/{order_id}/pay", headers=H("alice"))).status_code == 200
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_starry_night"})
+    assert r.status_code == 200 and r.json()["environment"] == "env_starry_night"
+    again = (await client.get(f"/v1/rooms/{room['id']}", headers=H("alice"))).json()
+    assert again["environment"] == "env_starry_night"
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_cozy_room"})
+    assert r.json()["environment"] == "env_cozy_room"
+
+    # Someone else's room is not found.
+    await onboard(client, "bob")
+    r = await client.put(url, headers=H("bob"), json={"sku": "env_cozy_room"})
+    assert r.status_code == 404
+
+
+async def test_environments_are_not_placed_as_furniture(client):
+    _, room = await _room(client)
+    assert all(not i["sku"].startswith("env_") for i in room["items"])

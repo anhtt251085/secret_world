@@ -6,10 +6,11 @@ import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
 import { useApp } from "../state/store";
 import { ChatInput } from "./ChatInput";
+import { EnvironmentPicker } from "./EnvironmentPicker";
 
 export function RoomView({ api }: { api: ApiClient }) {
   const { character, snapshot, room, chat, locale, set, addChat } = useApp();
-  const t = (k: Parameters<typeof translate>[1]) => translate(locale, k);
+  const t = (k: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(locale, k, p);
   const [journal, setJournal] = useState<string[]>([]);
   const [resources, setResources] = useState<InteractionOut["safety"]>(null);
   const [emotion, setEmotion] = useState<{ value: string; at: number } | null>(null);
@@ -41,7 +42,8 @@ export function RoomView({ api }: { api: ApiClient }) {
     refreshOutfit();
     api.recap(id).then((r) => setJournal(r.entries.slice(-5).map((e) => e.text)));
     return connectEvents((after) => api.wsUrl(id, after), id, (ev) => {
-      if (ev.type.startsWith("action.") || ev.type === "room.layout_changed") refresh();
+      if (ev.type.startsWith("action.") || ev.type === "room.layout_changed" || ev.type === "room.environment_changed")
+        refresh();
       if (ev.type === "equipment.changed") refreshOutfit();
     });
   }, [api, id, refresh, refreshOutfit]);
@@ -91,6 +93,7 @@ export function RoomView({ api }: { api: ApiClient }) {
         onTap={onTap}
       />
       <p className="hint">{t("room.tap")}</p>
+      {room && <EnvironmentPicker api={api} room={room} locale={locale} t={t} onChanged={(r) => set({ room: r })} />}
       {journal.length > 0 && (
         <section className="card">
           <h3>{t("journal.title")}</h3>

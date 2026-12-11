@@ -43,13 +43,13 @@ QUEUE = "https://queue.fal.run"
 EDIT = "fal-ai/qwen-image-edit-2511"
 
 STYLE = (
-    "Redraw the animal in this photo as an original cute cartoon character for a 3D game, "
-    "keeping its real fur colours and markings. Chubby rounded body, oversized round head about "
-    "as big as the body, big glossy eyes with white highlights, small nose, mouth closed in a "
-    "gentle smile, short stubby limbs, standing upright on two legs in a relaxed A-pose, "
-    "arms slightly away from the body. Soft matte clay-like 3D render, smooth simple shapes, "
-    "no fur strands, no clothes, no accessories. Full body, front view, centred, the whole "
-    "character visible with margin, plain light grey background, soft even lighting, no shadow, no text."
+    "Redraw the {subject} in this photo as an original character for a stylized 3D animated film, "
+    "keeping its real colours and markings. Appealing cartoon proportions: a large rounded head, big "
+    "expressive eyes with bright catchlights, small nose, mouth closed in a gentle smile, soft rounded "
+    "body and short limbs, standing upright in a relaxed A-pose with arms slightly away from the body. "
+    "High-end 3D cartoon render: soft subsurface shading, simplified clumped fur or hair shapes, rich "
+    "saturated but soft colours, clean readable silhouette. No accessories. Full body, front view, "
+    "centred with margin, plain light grey background, soft even studio lighting, no cast shadow, no text."
 )
 BRIEFS = {
     "faithful": "Keep it close to the real animal.",
@@ -223,7 +223,12 @@ def main() -> None:
         print(f"[{brief}]", file=sys.stderr)
         c: dict = {"brief": brief, "meshes": {}}
         concept, concept_url = edit(
-            fal, photo, f"{STYLE} {BRIEFS[brief]}", a.out / f"{brief}_concept.png", a.seed + i, "stylize"
+            fal,
+            photo,
+            f"{STYLE.format(subject='animal')} {BRIEFS[brief]}",
+            a.out / f"{brief}_concept.png",
+            a.seed + i,
+            "stylize",
         )
         c["concept"] = concept.name
         views = {}

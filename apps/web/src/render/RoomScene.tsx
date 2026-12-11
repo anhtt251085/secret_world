@@ -8,7 +8,15 @@ import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } f
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
-import { buildEnvironment, loadKit, type Environment, type Kit } from "./environment";
+import {
+  buildEnvironment,
+  environmentFor,
+  gradientTexture,
+  loadKit,
+  type Environment,
+  type Kit,
+} from "./environment";
+import { createPostFx, pickQuality, type PostFx } from "./postfx";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
 
 /** Pastel palette for placeholder props. */
@@ -108,6 +116,15 @@ export function RoomScene({
   const targetRef = useRef(new THREE.Vector3());
   const itemsRef = useRef<THREE.Group | null>(null);
   const envGroupRef = useRef<THREE.Group | null>(null);
+  const rigRef = useRef<{
+    scene: THREE.Scene;
+    renderer: THREE.WebGLRenderer;
+    hemi: THREE.HemisphereLight;
+    key: THREE.DirectionalLight;
+    rim: THREE.DirectionalLight;
+    fx: PostFx;
+  } | null>(null);
+  const [fxQuality, setFxQuality] = useState("");
   const [env, setEnv] = useState<Environment | null>(null);
   const envRef = useRef<Environment | null>(null);
   envRef.current = env;
@@ -160,7 +177,6 @@ export function RoomScene({
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.setClearColor(0x000000, 0); // the CSS gradient behind the canvas is the sky
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     el.appendChild(renderer.domElement);
@@ -182,7 +198,12 @@ export function RoomScene({
     controls.minAzimuthAngle = -0.75;
     controls.maxAzimuthAngle = 0.75;
     controls.update();
-    scene.add(new THREE.HemisphereLight(0xfff6fb, 0xf3d6e4, 1.2));
+    const hemi = new THREE.HemisphereLight(0xfff6fb, 0xf3d6e4, 1.2);
+    scene.add(hemi);
+    // Rim light from behind the room, toward the camera: outlines the character like a film still.
+    const rim = new THREE.DirectionalLight(0xd8ecff, 1.4);
+    rim.position.set(-2, 4, -6);
+    scene.add(rim);
     const sun = new THREE.DirectionalLight(0xfff1e0, 1.6);
     sun.position.set(3, 7, 5);
     sun.castShadow = true;
@@ -196,6 +217,9 @@ export function RoomScene({
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 4;
     scene.add(sun);
+    const fx = createPostFx(renderer, scene, camera, pickQuality());
+    setFxQuality(fx.quality);
+    rigRef.current = { scene, renderer, hemi, key: sun, rim, fx };
 
     const envGroup = new THREE.Group();
     envGroupRef.current = envGroup;
@@ -301,6 +325,7 @@ export function RoomScene({
       const w = el.clientWidth;
       const h = el.clientHeight;
       renderer.setSize(w, h);
+      fx.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       // Frame the whole room: narrow (phone) views step the camera back.
@@ -346,7 +371,7 @@ export function RoomScene({
       }
       effects.update(dt);
       controls.update();
-      renderer.render(scene, camera);
+      fx.render();
     });
     return () => {
       disposed = true;
@@ -362,6 +387,9 @@ export function RoomScene({
       avatarRef.current?.dispose();
       avatarRef.current = null;
       effectsRef.current = null;
+      fx.dispose();
+      (scene.background as THREE.Texture | null)?.dispose?.();
+      rigRef.current = null;
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
@@ -370,11 +398,29 @@ export function RoomScene({
 
   // The 3D room: rebuilt when its size or the kit changes; the character is put inside it.
   const [roomW, roomD] = room?.size_m ?? [6, 6];
+  const envSku = room?.environment;
   useEffect(() => {
     const group = envGroupRef.current;
     if (!group || kit === undefined) return;
-    const e = buildEnvironment(roomW, roomD, kit);
+    const e = buildEnvironment(roomW, roomD, kit, environmentFor(envSku));
     group.add(e.object);
+    // The environment's mood sets the lights, the backdrop and how much things glow.
+    const rig = rigRef.current;
+    if (rig) {
+      const m = e.mood;
+      rig.hemi.color.setHex(m.hemi.sky);
+      rig.hemi.groundColor.setHex(m.hemi.ground);
+      rig.hemi.intensity = m.hemi.intensity;
+      rig.key.color.setHex(m.key.color);
+      rig.key.intensity = m.key.intensity;
+      rig.rim.color.setHex(m.rim.color);
+      rig.rim.intensity = m.rim.intensity;
+      rig.scene.environmentIntensity = m.ambient;
+      rig.renderer.toneMappingExposure = m.exposure;
+      (rig.scene.background as THREE.Texture | null)?.dispose?.();
+      rig.scene.background = gradientTexture(m.backdrop);
+      rig.fx.setBloom(m.bloom);
+    }
     setEnv(e);
     return () => {
       group.remove(e.object);
@@ -382,7 +428,7 @@ export function RoomScene({
       setEnv(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kit, roomW, roomD, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+  }, [kit, roomW, roomD, envSku, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
 
   // Room items: real models where the manifest has one, placeholders otherwise.
   useEffect(() => {
@@ -471,6 +517,8 @@ export function RoomScene({
       ref={mount}
       className="scene"
       data-avatar={avatarKind}
+      data-environment={env ? (room?.environment ?? "env_cozy_room") : ""}
+      data-fx={fxQuality}
       data-outfit={wearing}
       data-gesture={lastGesture}
       data-effect={lastEffect}

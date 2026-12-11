@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from tla_behavior import World, WorldObject
-from tla_contracts import PLACEABLE_SLOTS
+from tla_contracts import PLACEABLE_SLOTS, Slot
 
 from ...core.container import Container
 from ...core.deps import get_container
@@ -31,6 +31,13 @@ class Placement(BaseModel):
     x: float
     z: float
     rotation_deg: float = Field(default=0.0, ge=-360, le=360)
+
+
+DEFAULT_ENVIRONMENT = "env_cozy_room"
+
+
+class EnvironmentIn(BaseModel):
+    sku: str = Field(description="Catalog SKU of an owned item in the 'environment' slot")
 
 
 class LayoutIn(BaseModel):
@@ -81,6 +88,7 @@ class RoomsService:
             "character_id": str(room.character_id),
             "layout_version": room.layout_version,
             "size_m": [room.width_m, room.depth_m],
+            "environment": room.environment_sku or DEFAULT_ENVIRONMENT,
             "items": [
                 {
                     "id": str(p.id),
@@ -183,6 +191,41 @@ async def put_layout(
             )
         )
         return await svc.present(uow, room)
+
+
+@router.put("/v1/rooms/{room_id}/environment")
+async def put_environment(
+    room_id: uuid.UUID,
+    body: EnvironmentIn,
+    acc: Account = Depends(current_account),
+    c: Container = Depends(get_container),
+):
+    """Switch the room's environment to one the owner has (starter or purchased)."""
+    item = c.service("catalog").get(body.sku)
+    if item is None or item.slot != Slot.environment:
+        raise AppError("not_an_environment", 422, sku=body.sku)
+    async with c.uow() as uow:
+        room = await _owned_room(uow, acc.id, room_id, lock=True)
+        owned = await uow.session.scalar(
+            select(Entitlement.id).where(
+                Entitlement.owner_id == acc.id,
+                Entitlement.sku == body.sku,
+                Entitlement.revoked_at.is_(None),
+            )
+        )
+        if owned is None and body.sku != DEFAULT_ENVIRONMENT:
+            raise AppError("environment_not_owned", 403, sku=body.sku)
+        room.environment_sku = body.sku
+        await uow.session.flush()
+        await uow.publish(
+            DomainEvent(
+                "room.environment_changed",
+                room.character_id,
+                owner_id=acc.id,
+                payload={"room_id": str(room.id), "environment": body.sku},
+            )
+        )
+        return await c.service("rooms").present(uow, room)
 
 
 def _wire(c: Container) -> None:

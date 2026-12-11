@@ -24,6 +24,7 @@ class Slot(StrEnum):
     accessory = "accessory"
     furniture = "furniture"
     activity = "activity"
+    environment = "environment"
 
 
 class Layer(StrEnum):

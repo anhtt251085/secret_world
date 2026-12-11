@@ -47,5 +47,9 @@
   "factory.ready": "All done!",
   "factory.meet": "Say hello",
   "factory.failed": "Sorry, we couldn't make this one.",
-  "factory.useAnimal": "Pick an animal instead"
+  "factory.useAnimal": "Pick an animal instead",
+  "room.environments": "Rooms",
+  "room.inUse": "In use",
+  "room.use": "Use",
+  "room.buy": "Get · {price}"
 }

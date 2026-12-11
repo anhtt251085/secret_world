@@ -47,5 +47,9 @@
   "factory.ready": "Xong rồi!",
   "factory.meet": "Chào bạn ấy",
   "factory.failed": "Xin lỗi, lần này chưa tạo được.",
-  "factory.useAnimal": "Chọn con vật thay thế"
+  "factory.useAnimal": "Chọn con vật thay thế",
+  "room.environments": "Phòng",
+  "room.inUse": "Đang dùng",
+  "room.use": "Dùng",
+  "room.buy": "Mua · {price}"
 }

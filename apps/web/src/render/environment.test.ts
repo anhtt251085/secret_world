@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildEnvironment, KIT_SCALE, ROOM_LAYOUT, type Kit } from "./environment";
+import { buildEnvironment, environmentFor, KIT_SCALE, MOODS, ROOM_LAYOUT, type Kit } from "./environment";
+import { pickQuality } from "./postfx";
 
 function box(name: string, w: number, h: number, d: number, material = "wood"): THREE.Object3D {
   const mat = new THREE.MeshStandardMaterial({ color: 0x888888 });
@@ -61,5 +62,34 @@ describe("environment", () => {
       expect(inside).toBe(false);
     }
     env.dispose();
+  });
+});
+
+describe("environments as products", () => {
+  it("maps catalog SKUs to looks, defaulting to the starter room", () => {
+    expect(environmentFor("env_starry_night").mood).toBe(MOODS.night);
+    expect(environmentFor(undefined).mood).toBe(MOODS.day);
+    expect(environmentFor("env_unknown").mood).toBe(MOODS.day);
+  });
+
+  it("the night room adds fairy lights and stars, the day room does not", () => {
+    const night = buildEnvironment(6, 6, fakeKit(), environmentFor("env_starry_night"));
+    const day = buildEnvironment(6, 6, fakeKit(), environmentFor("env_cozy_room"));
+    expect(night.object.getObjectByName("fairy_lights")).toBeTruthy();
+    expect(day.object.getObjectByName("fairy_lights")).toBeUndefined();
+    expect(night.lights.length).toBeGreaterThan(day.lights.length);
+    expect(night.mood.bloom).toBeGreaterThan(day.mood.bloom);
+    night.dispose();
+    day.dispose();
+  });
+});
+
+describe("post effects quality", () => {
+  it("lets ?fx override and keeps weak phones on the plain path", () => {
+    expect(pickQuality("?fx=low", { hardwareConcurrency: 16 })).toBe("low");
+    expect(pickQuality("?fx=high", { hardwareConcurrency: 2 })).toBe("high");
+    expect(pickQuality("", { hardwareConcurrency: 4 })).toBe("low");
+    expect(pickQuality("", { hardwareConcurrency: 8, deviceMemory: 2 })).toBe("low");
+    expect(pickQuality("", { hardwareConcurrency: 8, deviceMemory: 8 })).toBe("high");
   });
 });

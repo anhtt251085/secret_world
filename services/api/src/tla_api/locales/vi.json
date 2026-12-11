@@ -27,7 +27,9 @@
     "factory_wrong_state": "Bước này hiện chưa thực hiện được (trạng thái: {state}).",
     "factory_bad_choice": "Vui lòng chọn một trong các nhân vật được hiển thị.",
     "forbidden": "Bạn không có quyền truy cập.",
-    "factory_look_unavailable": "Ngoại hình được tạo đó chưa sẵn sàng hoặc không thuộc về bạn."
+    "factory_look_unavailable": "Ngoại hình được tạo đó chưa sẵn sàng hoặc không thuộc về bạn.",
+    "not_an_environment": "{sku} không phải là bối cảnh phòng.",
+    "environment_not_owned": "Bạn chưa sở hữu bối cảnh {sku}."
   },
   "safety": {
     "disclosure": "Bạn đang trò chuyện với một nhân vật AI. Đây không phải là người thật và không có cảm xúc thật.",
