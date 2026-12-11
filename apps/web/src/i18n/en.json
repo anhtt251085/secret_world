@@ -31,5 +31,21 @@
   "pattern.solid": "Plain",
   "pattern.stripes": "Stripes",
   "pattern.socks": "Socks",
-  "pattern.eye_patch": "Eye patch"
+  "pattern.eye_patch": "Eye patch",
+  "factory.look": "Look",
+  "factory.lookAnimal": "Pick an animal",
+  "factory.lookPhoto": "Make one from my photo",
+  "factory.subject": "The photo shows",
+  "factory.subjectPet": "My pet",
+  "factory.subjectSelf": "Me",
+  "factory.consent": "This is my own photo and I agree to it being used to make my character. It is deleted after the drawings are made.",
+  "factory.tooLarge": "That photo is too large (max 8 MB).",
+  "factory.drawing": "Drawing your character…",
+  "factory.pick": "Which one is yours?",
+  "factory.building": "Building it in 3D…",
+  "factory.faces": "Practising faces…",
+  "factory.ready": "All done!",
+  "factory.meet": "Say hello",
+  "factory.failed": "Sorry, we couldn't make this one.",
+  "factory.useAnimal": "Pick an animal instead"
 }

@@ -25,7 +25,9 @@
     "photo_consent_required": "Please confirm the photo is yours and that we may use it to create your character.",
     "factory_daily_limit": "You've reached today's limit of {limit} character generations. Please try again tomorrow.",
     "factory_wrong_state": "This step isn't available right now (status: {state}).",
-    "factory_bad_choice": "Please pick one of the shown characters."
+    "factory_bad_choice": "Please pick one of the shown characters.",
+    "forbidden": "You don't have access to this.",
+    "factory_look_unavailable": "That generated look isn't ready or isn't yours."
   },
   "safety": {
     "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",

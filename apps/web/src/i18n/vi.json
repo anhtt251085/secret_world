@@ -31,5 +31,21 @@
   "pattern.solid": "Trơn",
   "pattern.stripes": "Sọc vằn",
   "pattern.socks": "Đeo tất",
-  "pattern.eye_patch": "Mảng mắt"
+  "pattern.eye_patch": "Mảng mắt",
+  "factory.look": "Ngoại hình",
+  "factory.lookAnimal": "Chọn một con vật",
+  "factory.lookPhoto": "Tạo từ ảnh của tôi",
+  "factory.subject": "Ảnh này là",
+  "factory.subjectPet": "Thú cưng của tôi",
+  "factory.subjectSelf": "Tôi",
+  "factory.consent": "Đây là ảnh của tôi và tôi đồng ý dùng nó để tạo nhân vật. Ảnh sẽ bị xoá sau khi vẽ xong.",
+  "factory.tooLarge": "Ảnh quá lớn (tối đa 8 MB).",
+  "factory.drawing": "Đang vẽ nhân vật của bạn…",
+  "factory.pick": "Bạn chọn bé nào?",
+  "factory.building": "Đang dựng 3D…",
+  "factory.faces": "Đang tập biểu cảm…",
+  "factory.ready": "Xong rồi!",
+  "factory.meet": "Chào bạn ấy",
+  "factory.failed": "Xin lỗi, lần này chưa tạo được.",
+  "factory.useAnimal": "Chọn con vật thay thế"
 }

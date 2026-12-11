@@ -198,8 +198,14 @@ async def _export(uow: UnitOfWork, acc: Any) -> list[dict[str, Any]]:
     ]
 
 
+async def _look_ready(uow: UnitOfWork, owner: uuid.UUID, job_id: uuid.UUID) -> bool:
+    job = await uow.session.get(FactoryJob, job_id)
+    return job is not None and job.owner_id == owner and job.status == "ready"
+
+
 def _wire(c: Container) -> None:
     c.services["factory_runner"] = FactoryRunner(c)
+    c.services["factory_look_ready"] = _look_ready
     c.bus.subscribe("account.deletion_requested", _on_account_deleted)
 
 

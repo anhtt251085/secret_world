@@ -1571,6 +1571,18 @@
             },
             "type": "object",
             "title": "Morphs"
+          },
+          "factory_job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factory Job Id"
           }
         },
         "type": "object",

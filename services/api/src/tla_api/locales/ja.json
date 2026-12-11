@@ -25,7 +25,9 @@
     "photo_consent_required": "ご自身の写真であること、キャラクター作成に使用することに同意してください。",
     "factory_daily_limit": "本日のキャラクター生成の上限（{limit}回）に達しました。明日また試してください。",
     "factory_wrong_state": "この操作は現在できません（状態: {state}）。",
-    "factory_bad_choice": "表示されたキャラクターから1つ選んでください。"
+    "factory_bad_choice": "表示されたキャラクターから1つ選んでください。",
+    "forbidden": "アクセス権がありません。",
+    "factory_look_unavailable": "その生成された見た目はまだ準備できていないか、あなたのものではありません。"
   },
   "safety": {
     "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",

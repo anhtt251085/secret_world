@@ -22,6 +22,17 @@ from .service import get_owned, to_out
 router = APIRouter(prefix="/v1/characters", tags=["characters"])
 
 
+async def _check_factory_look(
+    c: Container, uow: UnitOfWork, owner: uuid.UUID, job_id: uuid.UUID | None
+) -> None:
+    """A generated look must be the owner's own, finished Factory job."""
+    if job_id is None:
+        return
+    check = c.services.get("factory_look_ready")
+    if check is None or not await check(uow, owner, job_id):
+        raise AppError("factory_look_unavailable", 422)
+
+
 @router.post("", response_model=CharacterOut, status_code=201)
 async def create_character(
     body: CharacterCreate, acc: Account = Depends(current_account), c: Container = Depends(get_container)
@@ -31,12 +42,13 @@ async def create_character(
     async with c.uow() as uow:
         if await uow.session.scalar(select(Character.id).where(Character.owner_id == acc.id)):
             raise Conflict("character_limit")
+        await _check_factory_look(c, uow, acc.id, body.appearance.factory_job_id)
         ch = Character(
             owner_id=acc.id,
             name=body.name.strip(),
             family_id=body.family_id.value,
             asset_version=body.avatar_asset_version,
-            appearance=body.appearance.model_dump(),
+            appearance=body.appearance.model_dump(mode="json"),
             personality=body.personality.model_dump(),
             dialogue_locale=body.dialogue_locale.value,
             address_forms=body.address_forms.model_dump(),
@@ -88,6 +100,8 @@ async def patch_character(
         ch = await get_owned(uow, acc.id, character_id, lock=True)
         if ch.version != body.version:
             raise Conflict("version_conflict", current=ch.version)
+        if body.appearance is not None:
+            await _check_factory_look(c, uow, acc.id, body.appearance.factory_job_id)
         changed = body.model_dump(exclude_unset=True, exclude={"version"}, mode="json")
         for key, value in changed.items():
             setattr(ch, key, value)

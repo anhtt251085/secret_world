@@ -1,7 +1,11 @@
 import { useState } from "react";
-import type { ApiClient, Locale } from "../api/client";
+import type { ApiClient, FactoryJob, Locale } from "../api/client";
 import { LOCALES, translate } from "../i18n";
+import { SPECIES, SPECIES_FAMILY, type Species } from "../render/animal";
 import { useApp } from "../state/store";
+import { FactoryFlow, fileToBase64 } from "./FactoryFlow";
+
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 const VI_PAIRS: [string, string][] = [
   ["mình", "bạn"], ["tớ", "cậu"], ["em", "anh"], ["em", "chị"], ["anh", "em"], ["chị", "em"],
@@ -17,21 +21,24 @@ export function Onboarding({ api }: { api: ApiClient }) {
   const [age, setAge] = useState(false);
   const [jaFirst, setJaFirst] = useState("わたし");
   const [viPair, setViPair] = useState(0);
+  const [species, setSpecies] = useState<Species>("cat");
+  const [look, setLook] = useState<"animal" | "photo">("animal");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [subject, setSubject] = useState<"pet" | "self">("pet");
+  const [consent, setConsent] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async () => {
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : t("error.generic"));
+
+  const create = async (job: FactoryJob | null) => {
     setError(null);
     try {
-      await api.putSettings({
-        ui_locale: locale,
-        country,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        age_confirmed: age,
-      });
       const [self, user] = VI_PAIRS[viPair];
       const character = await api.createCharacter({
         name,
-        family_id: "chibi_human_v1",
+        family_id: SPECIES_FAMILY[species] as "pet_cat_v1",
+        ...(job ? { appearance: { factory_job_id: job.id } } : {}),
         dialogue_locale: dialogue,
         personality: { preset: preset as "cheerful", traits: {} },
         address_forms: {
@@ -42,9 +49,48 @@ export function Onboarding({ api }: { api: ApiClient }) {
       });
       set({ character });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("error.generic"));
+      fail(e);
     }
   };
+
+  const submit = async () => {
+    setError(null);
+    try {
+      await api.putSettings({
+        ui_locale: locale,
+        country,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        age_confirmed: age,
+      });
+      if (look === "animal" || !photo) return create(null);
+      if (photo.size > MAX_PHOTO_BYTES) return setError(t("factory.tooLarge"));
+      const job = await api.factoryCreate({ photo: await fileToBase64(photo), subject, consent });
+      setJobId(job.id);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  if (jobId) {
+    return (
+      <div className="card">
+        <h2>{name}</h2>
+        <FactoryFlow
+          api={api}
+          jobId={jobId}
+          t={t}
+          onReady={(job) => void create(job)}
+          onFallback={() => {
+            setJobId(null);
+            setLook("animal");
+          }}
+        />
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+
+  const photoOk = look === "animal" || (photo !== null && consent);
 
   return (
     <div className="card">
@@ -53,6 +99,45 @@ export function Onboarding({ api }: { api: ApiClient }) {
         {t("onboarding.characterName")}
         <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
       </label>
+      <label>
+        {t("onboarding.species")}
+        <select value={species} onChange={(e) => setSpecies(e.target.value as Species)}>
+          {SPECIES.map((s) => (
+            <option key={s} value={s}>{t(`species.${s}`)}</option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="look">
+        <legend>{t("factory.look")}</legend>
+        <label className="row">
+          <input type="radio" checked={look === "animal"} onChange={() => setLook("animal")} />
+          {t("factory.lookAnimal")}
+        </label>
+        <label className="row">
+          <input type="radio" checked={look === "photo"} onChange={() => setLook("photo")} />
+          {t("factory.lookPhoto")}
+        </label>
+        {look === "photo" && (
+          <>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+            />
+            <label>
+              {t("factory.subject")}
+              <select value={subject} onChange={(e) => setSubject(e.target.value as "pet" | "self")}>
+                <option value="pet">{t("factory.subjectPet")}</option>
+                <option value="self">{t("factory.subjectSelf")}</option>
+              </select>
+            </label>
+            <label className="row">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              {t("factory.consent")}
+            </label>
+          </>
+        )}
+      </fieldset>
       <label>
         {t("onboarding.country")}
         <select value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -101,7 +186,7 @@ export function Onboarding({ api }: { api: ApiClient }) {
         <input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} />
         {t("onboarding.age")}
       </label>
-      <button disabled={!name || !age} onClick={submit}>
+      <button disabled={!name || !age || !photoOk} onClick={submit}>
         {t("onboarding.create")}
       </button>
       {error && <p className="error">{error}</p>}

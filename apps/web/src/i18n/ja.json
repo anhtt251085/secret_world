@@ -31,5 +31,21 @@
   "pattern.solid": "むじ",
   "pattern.stripes": "しましま",
   "pattern.socks": "くつした",
-  "pattern.eye_patch": "アイパッチ"
+  "pattern.eye_patch": "アイパッチ",
+  "factory.look": "見た目",
+  "factory.lookAnimal": "動物を選ぶ",
+  "factory.lookPhoto": "写真から作る",
+  "factory.subject": "写真に写っているのは",
+  "factory.subjectPet": "うちのペット",
+  "factory.subjectSelf": "わたし",
+  "factory.consent": "自分の写真であり、キャラクター作成に使うことに同意します。イラスト作成後に削除されます。",
+  "factory.tooLarge": "写真が大きすぎます（最大8MB）。",
+  "factory.drawing": "キャラクターを描いています…",
+  "factory.pick": "どの子にする？",
+  "factory.building": "3Dにしています…",
+  "factory.faces": "表情を練習中…",
+  "factory.ready": "できあがり！",
+  "factory.meet": "会いに行く",
+  "factory.failed": "ごめんなさい、うまく作れませんでした。",
+  "factory.useAnimal": "かわりに動物を選ぶ"
 }

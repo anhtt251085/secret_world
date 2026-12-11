@@ -11,6 +11,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalLook } from "../render/animal";
 import type { Avatar } from "../render/avatar";
 import { cutSprite, faceLayout, sideMeans, type FaceLayout, type Pixels, type Sides } from "../render/faceSprites";
+import { loadPixels } from "../render/factoryAvatar";
 import { createGeneratedAvatar } from "../render/generatedAvatar";
 import { createPartsAvatar } from "../render/partsAvatar";
 
@@ -68,26 +69,13 @@ if (mode === "gen") {
   cells.push({ look: { species: "bear", fur: "#3a3a48", pattern: "socks" }, label: "bear socks" });
 }
 
-async function pixels(url: string): Promise<Pixels> {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const cv = document.createElement("canvas");
-  cv.width = img.naturalWidth;
-  cv.height = img.naturalHeight;
-  const ctx = cv.getContext("2d")!;
-  ctx.drawImage(img, 0, 0);
-  const d = ctx.getImageData(0, 0, cv.width, cv.height);
-  return { width: d.width, height: d.height, data: d.data };
-}
-
 let faces: { layout: FaceLayout; sprites: Record<string, Pixels>; sides: Sides } | null = null;
 if (mode === "gen" && !shot && q.get("concept")) {
-  const neutral = await pixels(q.get("concept")!);
+  const neutral = await loadPixels(q.get("concept")!);
   const named = await Promise.all(
     (q.get("faces") ?? "").split(",").filter(Boolean).map(async (pair) => {
       const [name, url] = pair.split(/:(.*)/s);
-      return [name, await pixels(url)] as const;
+      return [name, await loadPixels(url)] as const;
     }),
   );
   const layout = faceLayout(neutral, named.map(([, p]) => p));

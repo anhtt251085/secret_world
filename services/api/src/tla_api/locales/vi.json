@@ -25,7 +25,9 @@
     "photo_consent_required": "Vui lòng xác nhận ảnh là của bạn và đồng ý cho chúng tôi dùng ảnh để tạo nhân vật.",
     "factory_daily_limit": "Bạn đã dùng hết {limit} lượt tạo nhân vật hôm nay. Vui lòng thử lại vào ngày mai.",
     "factory_wrong_state": "Bước này hiện chưa thực hiện được (trạng thái: {state}).",
-    "factory_bad_choice": "Vui lòng chọn một trong các nhân vật được hiển thị."
+    "factory_bad_choice": "Vui lòng chọn một trong các nhân vật được hiển thị.",
+    "forbidden": "Bạn không có quyền truy cập.",
+    "factory_look_unavailable": "Ngoại hình được tạo đó chưa sẵn sàng hoặc không thuộc về bạn."
   },
   "safety": {
     "disclosure": "Bạn đang trò chuyện với một nhân vật AI. Đây không phải là người thật và không có cảm xúc thật.",

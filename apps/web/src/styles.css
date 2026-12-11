@@ -73,3 +73,13 @@ button:disabled { background: #e8cfd9; box-shadow: none; cursor: default; }
 .hint { font-size: 13px; opacity: 0.75; text-align: center; }
 .hint::before { content: "✨ "; }
 .credits { font-size: 12px; opacity: 0.7; margin: 8px 0; }
+
+/* Character Factory */
+fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10px; padding: 8px 12px; }
+.factory { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.factory .concepts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.factory .concept { padding: 4px; background: #fff; box-shadow: 0 3px 0 #f3b6cc; }
+.factory img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.factory img.chosen { width: 60%; }
+.factory .busy { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }

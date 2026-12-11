@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -15,6 +16,8 @@ class Appearance(BaseModel):
     )
     colors: dict[str, str] = Field(default_factory=dict)
     morphs: dict[str, float] = Field(default_factory=dict)
+    # Look generated from the owner's photo by the Character Factory (GET /v1/factory/jobs/{id}).
+    factory_job_id: uuid.UUID | None = None
 
     @field_validator("colors")
     @classmethod

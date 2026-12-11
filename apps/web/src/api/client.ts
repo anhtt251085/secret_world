@@ -3,7 +3,7 @@
  * from the API's OpenAPI document (`npm run gen:api`). Auth is pluggable: the dev header now,
  * OIDC bearer tokens later (swap `AuthProvider`).
  */
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 export type Locale = "en" | "ja" | "vi";
 
@@ -84,6 +84,11 @@ export class ApiClient {
       `/v1/characters/${id}/equipment`,
     );
   catalog = () => this.request<Json>("GET", "/v1/catalog");
+  // Character Factory: photo -> three concepts -> chosen one in 3D with expression faces.
+  factoryCreate = (body: FactoryJobCreate) => this.request<FactoryJob>("POST", "/v1/factory/jobs", body);
+  factoryChoose = (jobId: string, index: number) =>
+    this.request<FactoryJob>("POST", `/v1/factory/jobs/${jobId}/choose`, { index });
+  factoryJob = (jobId: string) => this.request<FactoryJob>("GET", `/v1/factory/jobs/${jobId}`);
   interact = (id: string, body: Omit<InteractionIn, "idempotency_key">) =>
     this.request<InteractionOut>("POST", `/v1/characters/${id}/interactions`, {
       ...body,
@@ -96,6 +101,9 @@ export class ApiClient {
     return `${proto}://${location.host}${this.base}/v1/events/ws?${q}`;
   }
 }
+
+export type FactoryJob = components["schemas"]["FactoryJobOut"];
+export type FactoryJobCreate = components["schemas"]["FactoryJobCreate"];
 
 export type CharacterOut =
   paths["/v1/characters/{character_id}"]["get"]["responses"]["200"]["content"]["application/json"];

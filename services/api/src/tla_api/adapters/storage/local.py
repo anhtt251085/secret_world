@@ -37,6 +37,9 @@ class LocalStorage:
     def sign(self, key: str, method: str, exp: int) -> str:
         return hmac.new(self.secret, f"{method}:{key}:{exp}".encode(), hashlib.sha256).hexdigest()
 
+    def verify(self, key: str, method: str, exp: int, sig: str) -> bool:
+        return exp >= int(time.time()) and hmac.compare_digest(self.sign(key, method, exp), sig)
+
     async def signed_url(self, key: str, *, method: str = "GET", expires_s: int = 300) -> str:
         exp = int(time.time()) + expires_s
         return f"{self.base_url}/{key}?method={method}&exp={exp}&sig={self.sign(key, method, exp)}"
@@ -46,7 +49,8 @@ def _factory(ctx: AdapterContext) -> LocalStorage:
     return LocalStorage(
         Path(ctx.options.get("root", "var/storage")),
         str(ctx.options.get("secret", "dev-storage-secret")),
-        str(ctx.options.get("base_url", "http://localhost:8000/v1/dev/storage")),
+        # Relative by default: the API serves it, and the web dev server proxies /v1.
+        str(ctx.options.get("base_url", "/v1/dev/storage")),
     )
 
 

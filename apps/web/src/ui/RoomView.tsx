@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Credits } from "./Credits";
-import type { ApiClient, InteractionOut } from "../api/client";
+import type { ApiClient, FactoryJob, InteractionOut } from "../api/client";
 import { connectEvents } from "../api/events";
 import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
@@ -16,7 +16,15 @@ export function RoomView({ api }: { api: ApiClient }) {
   const [gesture, setGesture] = useState<{ value: string; at: number } | null>(null);
   const [speech, setSpeech] = useState<{ value: string; at: number } | null>(null);
   const [outfit, setOutfit] = useState<string[]>([]);
+  const [generated, setGenerated] = useState<FactoryJob | null>(null);
   const id = character!.id;
+  const factoryJobId = character!.appearance?.factory_job_id;
+
+  useEffect(() => {
+    if (!factoryJobId) return setGenerated(null);
+    // Signed asset URLs are short-lived: fetch the job right before loading the look.
+    api.factoryJob(factoryJobId).then(setGenerated).catch(() => setGenerated(null));
+  }, [api, factoryJobId]);
 
   const refresh = useCallback(async () => {
     const [s, r] = await Promise.all([api.state(id), api.room(id)]);
@@ -76,6 +84,7 @@ export function RoomView({ api }: { api: ApiClient }) {
         familyId={character!.family_id}
         appearance={character!.appearance}
         outfit={outfit}
+        generated={generated}
         emotion={emotion}
         gesture={gesture}
         speech={speech}

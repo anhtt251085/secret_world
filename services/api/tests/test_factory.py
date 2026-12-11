@@ -246,3 +246,38 @@ async def test_fal_adapter_refuses_foreign_job_urls():
     )
     with pytest.raises(Exception, match="unexpected job url host"):
         await gen.mesh(tiny_png((1, 2, 3)), seed=1)
+
+
+async def test_signed_urls_serve_assets_and_reject_tampering(app, client):
+    h = await adult(client)
+    job = await new_job(client, h, briefs=["faithful"])
+    await runner(app).wait_idle()
+    job = (await client.get(f"/v1/factory/jobs/{job['id']}", headers=h)).json()
+    url = job["concepts"][0]["url"]
+    assert url.startswith("/v1/dev/storage/factory/")
+    r = await client.get(url)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert r.content.startswith(b"\x89PNG")
+    assert (await client.get(url.replace("sig=", "sig=0"))).status_code == 403
+    assert (await client.get(url.replace("concept_0", "concept_1"))).status_code == 403
+
+
+async def test_character_uses_only_own_ready_look(app, client):
+    h = await adult(client)
+    job = await new_job(client, h, briefs=["faithful"])
+    await runner(app).wait_idle()
+    body = {
+        "name": "Tora",
+        "dialogue_locale": "en",
+        "family_id": "pet_cat_v1",
+        "appearance": {"factory_job_id": job["id"]},
+    }
+    r = await client.post("/v1/characters", headers=h, json=body)
+    assert r.json()["error"]["code"] == "factory_look_unavailable"  # still awaiting a choice
+    await client.post(f"/v1/factory/jobs/{job['id']}/choose", headers=h, json={"index": 0})
+    await runner(app).wait_idle()
+    eve = await adult(client, "eve")
+    assert (await client.post("/v1/characters", headers=eve, json=body)).status_code == 422  # not hers
+    r = await client.post("/v1/characters", headers=h, json=body)
+    assert r.status_code == 201, r.text
+    assert r.json()["appearance"]["factory_job_id"] == job["id"]

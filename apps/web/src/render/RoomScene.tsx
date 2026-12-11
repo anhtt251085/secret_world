@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { RoomOut, StateSnapshot } from "../api/client";
+import type { FactoryJob, RoomOut, StateSnapshot } from "../api/client";
 import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
+import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
 
@@ -15,6 +16,9 @@ const ITEM_COLORS: Record<string, number> = {
 
 type Stamped = { value: string; at: number } | null | undefined;
 
+/** Procedural animals draw wearables and track taps; parts and generated avatars do not. */
+const isOutfitAnimal = (a: Avatar): a is AnimalAvatar => "setOutfit" in a && "faceState" in a;
+
 interface Props {
   room: RoomOut | null;
   snapshot: StateSnapshot | null;
@@ -23,6 +27,8 @@ interface Props {
   appearance?: { presets?: Record<string, string>; colors?: Record<string, string> } | null;
   /** Equipped wearables (catalog SKUs), drawn on animal characters. */
   outfit?: string[];
+  /** A finished Character Factory job: the character's look generated from the owner's photo. */
+  generated?: FactoryJob | null;
   /** Latest reply's emotion / gesture / speech; each new `at` triggers once. */
   emotion?: Stamped;
   gesture?: Stamped;
@@ -88,6 +94,7 @@ export function RoomScene({
   familyId = "chibi_human_v1",
   appearance,
   outfit,
+  generated,
   emotion,
   gesture,
   speech,
@@ -200,7 +207,12 @@ export function RoomScene({
     } else {
       setAvatar(placeholderAvatar());
     }
-    if (!species && entry) {
+    if (generated?.status === "ready") {
+      // The animal (or placeholder) above shows at once; the generated look replaces it when loaded.
+      loadFactoryAvatar(generated, { height: 0.95 })
+        .then((a) => (disposed ? a.dispose() : setAvatar(a)))
+        .catch((e) => console.warn("generated look failed to load; keeping the default avatar", e));
+    } else if (!species && entry) {
       const gestures = Object.fromEntries(
         Object.entries(entry.gestures ?? {}).map(([g, path]) => [g, resolveModelUrl(manifest, path)]),
       );
@@ -225,7 +237,7 @@ export function RoomScene({
         // Instant, local feedback; the server's reply follows.
         a.playGesture("hop");
         effects.burst("hearts", a.headTop(new THREE.Vector3()), 5);
-        const dizzy = a.kind === "animal" && (a as AnimalAvatar).faceState.dizzy;
+        const dizzy = isOutfitAnimal(a) && a.faceState.dizzy;
         if (dizzy) effects.burst("sparkles", a.headTop(new THREE.Vector3()), 8);
         setLastGesture(dizzy ? "dizzy:procedural" : "hop:procedural");
         setLastEffect("hearts");
@@ -291,7 +303,7 @@ export function RoomScene({
       el.removeChild(renderer.domElement);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, familyId, JSON.stringify(appearance ?? null)]);
+  }, [manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
 
   // Room items: real models where the manifest has one, placeholders otherwise.
   useEffect(() => {
@@ -346,9 +358,9 @@ export function RoomScene({
 
   useEffect(() => {
     const a = avatarRef.current;
-    if (a?.kind !== "animal") return;
-    (a as AnimalAvatar).setOutfit(outfit ?? []);
-    setWearing((a as AnimalAvatar).outfit.sort().join(","));
+    if (!a || !isOutfitAnimal(a)) return;
+    a.setOutfit(outfit ?? []);
+    setWearing(a.outfit.sort().join(","));
   }, [JSON.stringify(outfit ?? [])]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

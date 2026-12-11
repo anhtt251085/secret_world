@@ -615,6 +615,8 @@ export interface components {
             morphs?: {
                 [key: string]: number;
             };
+            /** Factory Job Id */
+            factory_job_id?: string | null;
         };
         /** CharacterCreate */
         CharacterCreate: {
