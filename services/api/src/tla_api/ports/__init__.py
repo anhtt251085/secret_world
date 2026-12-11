@@ -7,6 +7,7 @@ Add a new capability by writing a Protocol here (or in a plugin) and calling
 from __future__ import annotations
 
 from ..core.plugins import AdapterRegistry
+from .character_gen import CharacterGenerator, GenAsset
 from .clock import Clock
 from .identity import IdentityProvider, Principal
 from .image import ImageStylizer
@@ -30,6 +31,7 @@ CORE_PORTS: list[tuple[str, type, bool, str]] = [
     ("storage", ObjectStorage, False, "Private object storage"),
     ("image", ImageStylizer, False, "Photo -> stylised portrait + attributes"),
     ("clock", Clock, False, "Time source"),
+    ("character_gen", CharacterGenerator, False, "Photo -> automatic 3D character (concept, mesh, faces)"),
     ("payments", PaymentProvider, True, "Payment providers (several active, routed per market)"),
 ]
 
@@ -41,10 +43,12 @@ def define_core_ports(registry: AdapterRegistry) -> None:
 
 __all__ = [
     "CORE_PORTS",
+    "CharacterGenerator",
     "ChatMessage",
     "CheckoutRequest",
     "CheckoutSession",
     "Clock",
+    "GenAsset",
     "IdentityProvider",
     "ImageStylizer",
     "LLMClient",

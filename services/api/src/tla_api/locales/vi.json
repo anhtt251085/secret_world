@@ -19,7 +19,13 @@
     "already_owned": "Bạn đã sở hữu món đồ này.",
     "webhook_invalid": "Webhook không hợp lệ.",
     "command_required": "Cần có lệnh.",
-    "text_required": "Vui lòng nhập tin nhắn."
+    "text_required": "Vui lòng nhập tin nhắn.",
+    "photo_too_large": "Ảnh quá lớn. Vui lòng dùng ảnh dưới 8 MB.",
+    "photo_invalid": "Không đọc được ảnh. Vui lòng dùng ảnh JPEG, PNG hoặc WebP.",
+    "photo_consent_required": "Vui lòng xác nhận ảnh là của bạn và đồng ý cho chúng tôi dùng ảnh để tạo nhân vật.",
+    "factory_daily_limit": "Bạn đã dùng hết {limit} lượt tạo nhân vật hôm nay. Vui lòng thử lại vào ngày mai.",
+    "factory_wrong_state": "Bước này hiện chưa thực hiện được (trạng thái: {state}).",
+    "factory_bad_choice": "Vui lòng chọn một trong các nhân vật được hiển thị."
   },
   "safety": {
     "disclosure": "Bạn đang trò chuyện với một nhân vật AI. Đây không phải là người thật và không có cảm xúc thật.",
@@ -44,9 +50,18 @@
       "surprise": "{name} đã bất ngờ."
     },
     "activity": {
-      "sit": "nghỉ ngơi", "read": "đọc sách", "play": "vui chơi", "dance": "nhảy múa", "think": "mơ màng",
-      "walk": "đi dạo", "wave": "vẫy tay", "laugh": "cười đùa", "surprise": "ngạc nhiên", "talk": "trò chuyện",
-      "sleep": "ngủ trưa", "idle": "thư giãn"
+      "sit": "nghỉ ngơi",
+      "read": "đọc sách",
+      "play": "vui chơi",
+      "dance": "nhảy múa",
+      "think": "mơ màng",
+      "walk": "đi dạo",
+      "wave": "vẫy tay",
+      "laugh": "cười đùa",
+      "surprise": "ngạc nhiên",
+      "talk": "trò chuyện",
+      "sleep": "ngủ trưa",
+      "idle": "thư giãn"
     },
     "day": "Hôm đó, {name} đã dành thời gian {activities}.",
     "quiet_day": "{name} đã có một ngày yên tĩnh.",

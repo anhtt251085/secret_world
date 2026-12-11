@@ -19,6 +19,7 @@ BUILTIN_PACKAGES = [
     "dialogue",
     "commerce",
     "realtime",
+    "factory",
 ]
 
 

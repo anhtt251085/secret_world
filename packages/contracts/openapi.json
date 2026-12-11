@@ -1306,6 +1306,166 @@
           }
         }
       }
+    },
+    "/v1/factory/jobs": {
+      "get": {
+        "tags": [
+          "factory"
+        ],
+        "summary": "List Jobs",
+        "operationId": "list_jobs_v1_factory_jobs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryJobOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Jobs V1 Factory Jobs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "factory"
+        ],
+        "summary": "Create Job",
+        "operationId": "create_job_v1_factory_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactoryJobCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/factory/jobs/{job_id}/choose": {
+      "post": {
+        "tags": [
+          "factory"
+        ],
+        "summary": "Choose",
+        "operationId": "choose_v1_factory_jobs__job_id__choose_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactoryChoose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/factory/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "factory"
+        ],
+        "summary": "Get Job",
+        "operationId": "get_job_v1_factory_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1618,6 +1778,34 @@
         ],
         "title": "CheckoutIn"
       },
+      "ConceptOut": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "brief": {
+            "type": "string",
+            "enum": [
+              "faithful",
+              "bolder",
+              "wild"
+            ],
+            "title": "Brief"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "brief",
+          "url"
+        ],
+        "title": "ConceptOut"
+      },
       "EnAddress": {
         "properties": {
           "user_name": {
@@ -1668,6 +1856,178 @@
           "entitlement_id"
         ],
         "title": "EquipIn"
+      },
+      "FactoryChoose": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index"
+        ],
+        "title": "FactoryChoose"
+      },
+      "FactoryJobCreate": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "title": "Photo",
+            "description": "Base64-encoded JPEG/PNG/WebP photo of the user's own pet or of themselves"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "pet",
+              "self"
+            ],
+            "title": "Subject"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "description": "The user owns the photo and agrees to its processing; must be true"
+          },
+          "briefs": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "faithful",
+                "bolder",
+                "wild"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Briefs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo",
+          "subject",
+          "consent"
+        ],
+        "title": "FactoryJobCreate"
+      },
+      "FactoryJobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "concepts",
+              "awaiting_choice",
+              "meshing",
+              "faces",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "pet",
+              "self"
+            ],
+            "title": "Subject"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptOut"
+            },
+            "type": "array",
+            "title": "Concepts"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen"
+          },
+          "mesh": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeshOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expressions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Expressions"
+          },
+          "attempts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Attempts"
+          },
+          "cost_usd_micros": {
+            "type": "integer",
+            "title": "Cost Usd Micros"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "subject",
+          "concepts",
+          "chosen",
+          "mesh",
+          "expressions",
+          "attempts",
+          "cost_usd_micros",
+          "error",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FactoryJobOut"
       },
       "FamilyId": {
         "type": "string",
@@ -1829,6 +2189,34 @@
           "vi"
         ],
         "title": "Locale"
+      },
+      "MeshOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "triangles": {
+            "type": "integer",
+            "title": "Triangles"
+          },
+          "textures": {
+            "type": "integer",
+            "title": "Textures"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "triangles",
+          "textures",
+          "bytes"
+        ],
+        "title": "MeshOut"
       },
       "Personality": {
         "properties": {

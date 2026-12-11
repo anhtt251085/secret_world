@@ -518,6 +518,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/factory/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_v1_factory_jobs_get"];
+        put?: never;
+        /** Create Job */
+        post: operations["create_job_v1_factory_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/factory/jobs/{job_id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose */
+        post: operations["choose_v1_factory_jobs__job_id__choose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/factory/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_v1_factory_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -626,6 +678,18 @@ export interface components {
              */
             cancel_url: string;
         };
+        /** ConceptOut */
+        ConceptOut: {
+            /** Index */
+            index: number;
+            /**
+             * Brief
+             * @enum {string}
+             */
+            brief: "faithful" | "bolder" | "wild";
+            /** Url */
+            url: string;
+        };
         /** EnAddress */
         EnAddress: {
             /** User Name */
@@ -637,6 +701,76 @@ export interface components {
         EquipIn: {
             /** Entitlement Id */
             entitlement_id: string | null;
+        };
+        /** FactoryChoose */
+        FactoryChoose: {
+            /** Index */
+            index: number;
+        };
+        /** FactoryJobCreate */
+        FactoryJobCreate: {
+            /**
+             * Photo
+             * @description Base64-encoded JPEG/PNG/WebP photo of the user's own pet or of themselves
+             */
+            photo: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "pet" | "self";
+            /**
+             * Consent
+             * @description The user owns the photo and agrees to its processing; must be true
+             */
+            consent: boolean;
+            /** Briefs */
+            briefs?: ("faithful" | "bolder" | "wild")[];
+        };
+        /** FactoryJobOut */
+        FactoryJobOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "concepts" | "awaiting_choice" | "meshing" | "faces" | "ready" | "failed";
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "pet" | "self";
+            /** Concepts */
+            concepts: components["schemas"]["ConceptOut"][];
+            /** Chosen */
+            chosen: number | null;
+            mesh: components["schemas"]["MeshOut"] | null;
+            /** Expressions */
+            expressions: {
+                [key: string]: string;
+            };
+            /** Attempts */
+            attempts: {
+                [key: string]: unknown;
+            }[];
+            /** Cost Usd Micros */
+            cost_usd_micros: number;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * FamilyId
@@ -698,6 +832,17 @@ export interface components {
          * @enum {string}
          */
         Locale: "en" | "ja" | "vi";
+        /** MeshOut */
+        MeshOut: {
+            /** Url */
+            url: string;
+            /** Triangles */
+            triangles: number;
+            /** Textures */
+            textures: number;
+            /** Bytes */
+            bytes: number;
+        };
         /** Personality */
         Personality: {
             /**
@@ -1726,6 +1871,125 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_jobs_v1_factory_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJobOut"][];
+                };
+            };
+        };
+    };
+    create_job_v1_factory_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactoryJobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_v1_factory_jobs__job_id__choose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactoryChoose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_v1_factory_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJobOut"];
                 };
             };
             /** @description Validation Error */

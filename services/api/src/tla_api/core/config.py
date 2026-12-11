@@ -29,6 +29,7 @@ class AdapterSelection(BaseModel):
     storage: str = "local"
     image: str = "fake"
     clock: str = "system"
+    character_gen: str = "fake"
 
 
 class Market(BaseModel):
@@ -71,6 +72,13 @@ class Settings(BaseSettings):
     disclosure_interval_s: int = 3 * 3600
     session_gap_s: int = 30 * 60
     scheduler_active_window_s: int = 15 * 60
+
+    # Character Factory (automatic photo -> 3D). Hard limits so paid providers cannot run away.
+    factory_jobs_per_day: int = 3
+    factory_max_cost_usd_micros: int = 5_000_000  # per job
+    factory_max_photo_bytes: int = 8 * 1024 * 1024
+    factory_max_triangles: int = 60_000
+    factory_mesh_attempts: int = 2
 
     def options_for(self, port: str, adapter: str) -> dict[str, Any]:
         return dict(self.adapter_options.get(f"{port}_{adapter}", {}))

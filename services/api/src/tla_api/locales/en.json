@@ -19,7 +19,13 @@
     "already_owned": "You already own this item.",
     "webhook_invalid": "Invalid webhook.",
     "command_required": "A command is required.",
-    "text_required": "Please type a message."
+    "text_required": "Please type a message.",
+    "photo_too_large": "That photo is too large. Please use one under 8 MB.",
+    "photo_invalid": "We couldn't read that photo. Please use a JPEG, PNG or WebP image.",
+    "photo_consent_required": "Please confirm the photo is yours and that we may use it to create your character.",
+    "factory_daily_limit": "You've reached today's limit of {limit} character generations. Please try again tomorrow.",
+    "factory_wrong_state": "This step isn't available right now (status: {state}).",
+    "factory_bad_choice": "Please pick one of the shown characters."
   },
   "safety": {
     "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",
@@ -44,9 +50,18 @@
       "surprise": "{name} was surprised."
     },
     "activity": {
-      "sit": "relaxing", "read": "reading", "play": "playing", "dance": "dancing",
-      "think": "daydreaming", "walk": "strolling around", "wave": "waving", "laugh": "laughing",
-      "surprise": "being surprised", "talk": "chatting", "sleep": "napping", "idle": "taking it easy"
+      "sit": "relaxing",
+      "read": "reading",
+      "play": "playing",
+      "dance": "dancing",
+      "think": "daydreaming",
+      "walk": "strolling around",
+      "wave": "waving",
+      "laugh": "laughing",
+      "surprise": "being surprised",
+      "talk": "chatting",
+      "sleep": "napping",
+      "idle": "taking it easy"
     },
     "day": "That day, {name} spent time {activities}.",
     "quiet_day": "{name} had a quiet day.",

@@ -19,7 +19,13 @@
     "already_owned": "このアイテムはすでに持っています。",
     "webhook_invalid": "無効なWebhookです。",
     "command_required": "コマンドが必要です。",
-    "text_required": "メッセージを入力してください。"
+    "text_required": "メッセージを入力してください。",
+    "photo_too_large": "写真のサイズが大きすぎます。8MB未満の写真を使ってください。",
+    "photo_invalid": "写真を読み込めませんでした。JPEG・PNG・WebP形式の画像を使ってください。",
+    "photo_consent_required": "ご自身の写真であること、キャラクター作成に使用することに同意してください。",
+    "factory_daily_limit": "本日のキャラクター生成の上限（{limit}回）に達しました。明日また試してください。",
+    "factory_wrong_state": "この操作は現在できません（状態: {state}）。",
+    "factory_bad_choice": "表示されたキャラクターから1つ選んでください。"
   },
   "safety": {
     "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",
@@ -44,9 +50,18 @@
       "surprise": "{name}はびっくりしました。"
     },
     "activity": {
-      "sit": "ひと休み", "read": "読書", "play": "遊び", "dance": "ダンス", "think": "考えごと",
-      "walk": "おさんぽ", "wave": "手を振ること", "laugh": "笑うこと", "surprise": "びっくりすること",
-      "talk": "おしゃべり", "sleep": "お昼寝", "idle": "のんびり"
+      "sit": "ひと休み",
+      "read": "読書",
+      "play": "遊び",
+      "dance": "ダンス",
+      "think": "考えごと",
+      "walk": "おさんぽ",
+      "wave": "手を振ること",
+      "laugh": "笑うこと",
+      "surprise": "びっくりすること",
+      "talk": "おしゃべり",
+      "sleep": "お昼寝",
+      "idle": "のんびり"
     },
     "day": "その日、{name}は{activities}をして過ごしました。",
     "quiet_day": "{name}は静かな一日を過ごしました。",
