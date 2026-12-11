@@ -1,5 +1,12 @@
 # Art direction: 3D cartoon (production target)
 
+> **Superseded in part by spec v0.4 (2026-12-11, founder decisions):** languages EN/JA/VI are all P0;
+> the first environment is a **new art-directed room** (`room.cozy.v1`), not the Kenney room and not the
+> neon city (the city stays as a later paid district); the character style is **beautiful chibi**
+> (`chibi_biped_v1`), assembled automatically from commissioned modular parts rather than per-customer
+> image-to-3D. Avatar budget: ≤ 25k triangles, ≤ 8 MB cap (~3 MB goal); starter room + avatar ≤ 20 MB.
+> Where this document differs, `TLA_Living_World_Technical_Spec_v0.4.md` wins.
+
 Status: agreed direction, December 2026. Owner: product.
 
 ## Target look

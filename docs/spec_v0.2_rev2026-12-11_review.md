@@ -1,5 +1,7 @@
 # Review: TLA Living World spec "v0.2" revision of 2026-12-11
 
+> **Outcome:** founder decided D1 (keep EN/JA/VI), D2 (room first, a new room — not the current one), D3 (chibi, "beautiful chibi"). Merged into `TLA_Living_World_Technical_Spec_v0.4.md`.
+
 **Date:** 2026-12-11 | **Input:** `TLA_Living_World_Technical_Spec_v0.2_rev2026-12-11.md` (stored verbatim at the repo root) | **Status:** for founder review
 
 ## 0. Filing note
