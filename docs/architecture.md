@@ -146,6 +146,11 @@ EN/JA/VI are first-class:
   with localized errors (`layout_blocks_spawn`, `layout_blocks_door`, `layout_unreachable`). Starter
   furniture is placed by `scene.solve`, which tries the default spot, then matching anchors, then the
   nearest free grid cell. Gate A4 runs as property tests in `packages/behavior/tests/test_scene.py`.
+- **Starter room `env_cozy_home`** (default since spec v0.4) renders `room.cozy.v1` with
+  `apps/web/src/render/cozyRoom.ts`: a procedural placeholder for the commissioned kit (walls, window with a
+  three-layer outdoor view, door, rug, fairy lights, and one soft prop per catalog item). The client walks
+  with the same grid rules as the server (`render/navgrid.ts`, fed by the scene DNA): taps and actions
+  route around furniture. The neon districts are now paid environments.
 - **`GET /v1/rooms/{id}/scene`** returns the room as `tla.environment.v1` EnvironmentDNA (template@version,
   theme, mode, camera, lighting, anchors, placements, revision). The schema is in
   `packages/contracts/schema/environment_dna.schema.json`.

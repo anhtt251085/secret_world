@@ -13,7 +13,9 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { SceneDNA } from "../api/client";
 import { buildCity, type CityPreset } from "./city";
+import { buildCozyRoom, COZY_MOOD } from "./cozyRoom";
 
 /** Kit pieces are authored on a 1 m grid; the world uses this many metres per kit metre. */
 export const KIT_SCALE = 1.5;
@@ -168,10 +170,13 @@ export const MOODS = {
 
 export type EnvironmentDef =
   | { kind: "room"; layout: RoomLayout; mood: Mood }
+  | { kind: "cozy"; mood: Mood }
   | { kind: "city"; city: CityPreset; mood: Mood };
 
 /** Catalog environment SKUs (slot "environment") and what they look like. */
 export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
+  // Starter room (room.cozy.v1). Placeholder art until the commissioned room kit arrives.
+  env_cozy_home: { kind: "cozy", mood: COZY_MOOD },
   env_neon_city: {
     kind: "city",
     city: { rain: false, fog: { color: 0x2a1240, density: 0.011 }, wetness: 0.35, seed: 20261211 },
@@ -183,11 +188,13 @@ export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
     mood: MOODS.neonRain,
   },
 };
-export const DEFAULT_ENVIRONMENT = "env_neon_city";
+export const DEFAULT_ENVIRONMENT = "env_cozy_home";
 
 /** Builds whichever kind of environment a catalog entry describes. */
 export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null): Environment {
-  return def.kind === "city" ? buildCity(def.city, def.mood) : buildEnvironment(width, depth, kit, def);
+  if (def.kind === "city") return buildCity(def.city, def.mood);
+  if (def.kind === "cozy") return buildCozyRoom(width, depth, def.mood);
+  return buildEnvironment(width, depth, kit, def);
 }
 
 export function environmentFor(sku: string | null | undefined): EnvironmentDef {
@@ -275,6 +282,12 @@ export interface Environment {
   reflections?: boolean;
   /** The environment's own look for a catalog item (furniture, toys), if it has one. */
   itemProp?(sku: string): THREE.Object3D | null;
+  /** Walking route (waypoints) around furniture; environments without it walk straight. */
+  route?(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[];
+  /** The server's EnvironmentDNA for this room (placements, colliders), to keep walking rules in sync. */
+  setScene?(dna: SceneDNA | null): void;
+  /** Where the character enters the room. */
+  spawnPoint?(): THREE.Vector3;
   /** Animation: traffic, signs, rain. `focus` is where the camera looks (the character). */
   update?(dt: number, elapsed: number, focus: THREE.Vector3): void;
   dispose(): void;

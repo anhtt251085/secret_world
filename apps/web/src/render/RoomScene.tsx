@@ -3,12 +3,13 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { FactoryJob, RoomOut, StateSnapshot } from "../api/client";
+import type { FactoryJob, RoomOut, SceneDNA, StateSnapshot } from "../api/client";
 import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
 import {
+  DEFAULT_ENVIRONMENT,
   buildWorld,
   environmentFor,
   gradientTexture,
@@ -45,6 +46,8 @@ interface Props {
   gesture?: Stamped;
   speech?: Stamped;
   onTap: () => void;
+  /** The room's EnvironmentDNA from the server: walking rules follow its placements. */
+  scene?: SceneDNA | null;
 }
 
 const toon = (color: number) => new THREE.MeshToonMaterial({ color });
@@ -110,10 +113,13 @@ export function RoomScene({
   gesture,
   speech,
   onTap,
+  scene,
 }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef(new THREE.Vector3());
+  /** Remaining waypoints after the current target (rooms route around furniture). */
+  const pathRef = useRef<THREE.Vector3[]>([]);
   const itemsRef = useRef<THREE.Group | null>(null);
   const envGroupRef = useRef<THREE.Group | null>(null);
   const rigRef = useRef<{
@@ -271,6 +277,10 @@ export function RoomScene({
         a.object.rotation.copy(old.object.rotation);
         scene.remove(old.object);
         old.dispose();
+      } else if (envRef.current?.spawnPoint) {
+        // First appearance: enter at the room's spawn point.
+        a.object.position.copy(envRef.current.spawnPoint());
+        targetRef.current.copy(a.object.position);
       }
       avatarRef.current = a;
       a.object.traverse((o) => {
@@ -329,9 +339,18 @@ export function RoomScene({
       if (!raycaster.intersectObject(a.object, true).length) {
         const e = envRef.current;
         const hit = new THREE.Vector3();
-        if (e?.camera.follow && raycaster.ray.intersectPlane(ground, hit)) {
-          e.clamp(hit);
-          targetRef.current.copy(hit);
+        if ((e?.camera.follow || e?.route) && raycaster.ray.intersectPlane(ground, hit)) {
+          if (e.route) {
+            const path = e.route(a.object.position, hit);
+            if (!path.length) return; // nowhere to stand there
+            hit.copy(path[path.length - 1]);
+            targetRef.current.copy(path.shift()!);
+            pathRef.current = path;
+          } else {
+            e.clamp(hit);
+            targetRef.current.copy(hit);
+            pathRef.current = [];
+          }
           marker.position.set(hit.x, 0.04, hit.z);
           (marker.material as THREE.MeshBasicMaterial).opacity = 1;
           setLastGesture("walk:tap");
@@ -394,10 +413,18 @@ export function RoomScene({
         const pos = a.object.position;
         step.subVectors(targetRef.current, pos);
         step.y = 0;
-        const dist = step.length();
+        let dist = step.length();
+        if (dist <= 0.05 && pathRef.current.length) {
+          // Reached a waypoint: head for the next one.
+          targetRef.current.copy(pathRef.current.shift()!);
+          step.subVectors(targetRef.current, pos);
+          step.y = 0;
+          dist = step.length();
+        }
         if (dist > 0.02) {
           // Walk at a steady pace toward the target, easing in over the last half metre.
-          pos.addScaledVector(step, Math.min(dist, dt * 1.7 * Math.min(1, 0.35 + dist)) / dist);
+          const ease = pathRef.current.length ? 1 : Math.min(1, 0.35 + dist);
+          pos.addScaledVector(step, Math.min(dist, dt * 1.7 * ease) / dist);
           turn(a, Math.atan2(step.x, step.z), dt * 7);
         } else {
           // Settle facing the camera.
@@ -520,6 +547,13 @@ export function RoomScene({
         rig.scene.environment = rig.reflections;
       }
     }
+    // Rooms have an entrance: start the character there.
+    const a0 = avatarRef.current;
+    if (a0 && e.spawnPoint) {
+      a0.object.position.copy(e.spawnPoint());
+      targetRef.current.copy(a0.object.position);
+      pathRef.current = [];
+    }
     setEnv(e);
     return () => {
       group.remove(e.object);
@@ -529,6 +563,11 @@ export function RoomScene({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kit, roomW, roomD, envSku, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+
+  // Walking rules follow the server's view of the room (placements and colliders).
+  useEffect(() => {
+    env?.setScene?.(scene ?? null);
+  }, [env, scene]);
 
   // Room items: real models where the manifest has one, placeholders otherwise.
   useEffect(() => {
@@ -582,8 +621,21 @@ export function RoomScene({
     const item = room?.items.find((i) => i.id === action?.target_id);
     const spread = envRef.current?.itemSpread ?? 1;
     // Stand just in front of the item the character is using.
-    targetRef.current.set(item ? item.x * spread * 0.85 : 0, 0, item ? item.z * spread * 0.85 + 0.6 : 0.6);
-    envRef.current?.clamp(targetRef.current);
+    const goal = new THREE.Vector3(item ? item.x * spread * 0.85 : 0, 0, item ? item.z * spread * 0.85 + 0.6 : 0.6);
+    const e = envRef.current;
+    const from = avatarRef.current?.object.position;
+    if (e?.route && from) {
+      // Walk around furniture to the free spot nearest the item.
+      const path = e.route(from, goal);
+      if (path.length) {
+        targetRef.current.copy(path.shift()!);
+        pathRef.current = path;
+      }
+    } else {
+      targetRef.current.copy(goal);
+      e?.clamp(targetRef.current);
+      pathRef.current = [];
+    }
     if (action) burst(burstFor({ action: action.action }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot, room, env]);
@@ -621,7 +673,7 @@ export function RoomScene({
       ref={mount}
       className="scene"
       data-avatar={avatarKind}
-      data-environment={env ? (room?.environment ?? "env_neon_city") : ""}
+      data-environment={env ? (room?.environment ?? DEFAULT_ENVIRONMENT) : ""}
       data-fx={fxQuality}
       data-outfit={wearing}
       data-gesture={lastGesture}

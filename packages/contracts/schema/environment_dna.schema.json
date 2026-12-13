@@ -90,6 +90,40 @@
       "title": "BackgroundLayer",
       "type": "object"
     },
+    "Box": {
+      "additionalProperties": false,
+      "description": "Axis-aligned box on the floor plane: centre [x, z] and size [w, d].",
+      "properties": {
+        "center": {
+          "items": {
+            "maximum": 100,
+            "minimum": -100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Center",
+          "type": "array"
+        },
+        "size": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Size",
+          "type": "array"
+        }
+      },
+      "required": [
+        "center",
+        "size"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
     "EnvironmentMode": {
       "enum": [
         "static",
@@ -154,6 +188,26 @@
           ],
           "default": null,
           "title": "Anchor"
+        },
+        "footprint_m": {
+          "anyOf": [
+            {
+              "items": {
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "occupancy box [w, d] before rotation",
+          "title": "Footprint M"
         }
       },
       "required": [
@@ -257,6 +311,39 @@
       "maxItems": 2,
       "minItems": 2,
       "title": "Spawn",
+      "type": "array"
+    },
+    "door": {
+      "anyOf": [
+        {
+          "items": {
+            "maximum": 100,
+            "minimum": -100,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Door"
+    },
+    "agent_radius_m": {
+      "default": 0.2,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Agent Radius M",
+      "type": "number"
+    },
+    "colliders": {
+      "items": {
+        "$ref": "#/$defs/Box"
+      },
+      "title": "Colliders",
       "type": "array"
     },
     "anchors": {

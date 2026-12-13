@@ -33,7 +33,7 @@ class Placement(BaseModel):
     rotation_deg: float = Field(default=0.0, ge=-360, le=360)
 
 
-DEFAULT_ENVIRONMENT = "env_neon_city"
+DEFAULT_ENVIRONMENT = "env_cozy_home"
 
 
 class EnvironmentIn(BaseModel):
@@ -62,6 +62,11 @@ class RoomsService:
             size_m=(room.width_m, room.depth_m),
             placements=present["items"],
             revision=room.layout_version,
+            footprints={
+                i["sku"]: sc.footprint(item)
+                for i in present["items"]
+                if (item := self.c.service("catalog").get(i["sku"])) is not None
+            },
         )
 
     async def get_or_create(self, uow: UnitOfWork, character_id: uuid.UUID, owner_id: uuid.UUID) -> Room:

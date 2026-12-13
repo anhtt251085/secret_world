@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Credits } from "./Credits";
-import type { ApiClient, FactoryJob, InteractionOut } from "../api/client";
+import type { ApiClient, FactoryJob, InteractionOut, SceneDNA } from "../api/client";
 import { connectEvents } from "../api/events";
 import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
@@ -27,9 +27,12 @@ export function RoomView({ api }: { api: ApiClient }) {
     api.factoryJob(factoryJobId).then(setGenerated).catch(() => setGenerated(null));
   }, [api, factoryJobId]);
 
+  const [scene, setScene] = useState<SceneDNA | null>(null);
   const refresh = useCallback(async () => {
     const [s, r] = await Promise.all([api.state(id), api.room(id)]);
     set({ snapshot: s, room: r });
+    // The walking rules need the room's EnvironmentDNA (placements and colliders).
+    api.roomScene(r.id).then(setScene).catch(() => setScene(null));
   }, [api, id, set]);
 
   const refreshOutfit = useCallback(async () => {
@@ -91,9 +94,13 @@ export function RoomView({ api }: { api: ApiClient }) {
         gesture={gesture}
         speech={speech}
         onTap={onTap}
+        scene={scene}
       />
       <p className="hint">{t("room.tap")}</p>
-      {room && <EnvironmentPicker api={api} room={room} locale={locale} t={t} onChanged={(r) => set({ room: r })} />}
+      {room && <EnvironmentPicker api={api} room={room} locale={locale} t={t} onChanged={(r) => {
+            set({ room: r });
+            api.roomScene(r.id).then(setScene).catch(() => setScene(null));
+          }} />}
       {journal.length > 0 && (
         <section className="card">
           <h3>{t("journal.title")}</h3>

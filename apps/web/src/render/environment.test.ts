@@ -66,10 +66,42 @@ describe("environment", () => {
 });
 
 describe("environments as products", () => {
-  it("maps catalog SKUs to open-world districts, defaulting to the starter", () => {
+  it("maps catalog SKUs to environments, defaulting to the starter cozy room", () => {
     expect(environmentFor("env_neon_rain").kind).toBe("city");
-    expect(environmentFor(undefined)).toBe(ENVIRONMENTS.env_neon_city);
-    expect(environmentFor("env_cozy_room")).toBe(ENVIRONMENTS.env_neon_city); // retired SKUs fall back
+    expect(environmentFor("env_neon_city").kind).toBe("city");
+    expect(environmentFor(undefined)).toBe(ENVIRONMENTS.env_cozy_home);
+    expect(environmentFor("env_cozy_room")).toBe(ENVIRONMENTS.env_cozy_home); // retired SKUs fall back
+  });
+
+  it("builds the cozy room placeholder: shell, window view, door, own props and routing", () => {
+    const room = buildWorld(environmentFor("env_cozy_home"), 6, 6, null);
+    expect(room.kind).toBe("room");
+    expect(room.camera.follow).toBe(false);
+    for (const name of ["room.cozy.v1:shell", "window_backdrop", "door", "fairy_lights", "col_floor"]) {
+      expect(room.object.getObjectByName(name), name).toBeTruthy();
+    }
+    // Every starter and shop item has a cozy look; unknown items get a soft placeholder, never the old kit.
+    for (const sku of ["bed_basic", "chair_wood", "book_picture", "ball_red", "lamp_moon", "sofa_cloud", "novel_stars"]) {
+      expect(room.itemProp?.(sku)?.name, sku).toBe(`prop:${sku}`);
+    }
+    expect(room.itemProp?.("unknown")).toBeTruthy();
+    expect(room.piece("bedSingle")).toBeNull();
+    // Walking goes around the bed instead of through it.
+    room.setScene?.({
+      schema: "tla.environment.v1", template: "room.cozy.v1@1.0.0", theme: "env_cozy_home", mode: "room3d",
+      camera: "room.fixed.v1", lighting: "cozy.day", weather: null, bounds_m: [6, 6], grid_m: 0.25,
+      spawn: [0, 2], door: [-2.6, 1.5], agent_radius_m: 0.2, colliders: [], anchors: [], revision: 1,
+      placements: [{ instance_id: "b", sku: "bed_basic", entitlement_id: null, position_m: [0, 0, 0], yaw_deg: 0, anchor: null, footprint_m: [1.8, 1.8] }],
+    });
+    const path = room.route!(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 0, -2));
+    expect(path.length).toBeGreaterThan(1);
+    for (const p of path) expect(Math.abs(p.x) < 1.1 && Math.abs(p.z) < 1.1).toBe(false);
+    expect(room.spawnPoint!().z).toBe(2);
+    // Taps inside furniture snap to the nearest free spot.
+    const c = room.clamp(new THREE.Vector3(0, 0, 0));
+    expect(Math.abs(c.x) >= 1.1 || Math.abs(c.z) >= 1.1).toBe(true);
+    room.update?.(0.016, 1, new THREE.Vector3(1, 0, 0));
+    room.dispose();
   });
 
   it("builds the neon district: towers, neon, hologram, traffic, a follow camera and haze", () => {

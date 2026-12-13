@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ApiClient, CatalogItem, Locale, RoomOut } from "../api/client";
 import type { MessageKey } from "../i18n";
+import { DEFAULT_ENVIRONMENT } from "../render/environment";
 
 export function formatPrice(p: NonNullable<CatalogItem["price"]>, locale: Locale): string {
   const zeroDecimal = p.currency === "JPY" || p.currency === "VND";
@@ -60,7 +61,7 @@ export function EnvironmentPicker({
   };
 
   if (items.length < 2) return null;
-  const current = room.environment ?? "env_neon_city";
+  const current = room.environment ?? DEFAULT_ENVIRONMENT;
   return (
     <section className="card environments">
       <h3>{t("room.environments")}</h3>

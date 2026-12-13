@@ -98,6 +98,7 @@ class ScenePlacement(_Strict):
     position_m: Vec3
     yaw_deg: float = Field(0.0, ge=-360, le=360, allow_inf_nan=False)
     anchor: str | None = None
+    footprint_m: Size2 | None = Field(default=None, description="occupancy box [w, d] before rotation")
 
 
 class EnvironmentDNA(_Strict):
@@ -115,6 +116,9 @@ class EnvironmentDNA(_Strict):
     bounds_m: Annotated[list[Annotated[float, Field(gt=0, le=1000)]], Field(min_length=2, max_length=2)]
     grid_m: float = Field(gt=0, le=1)
     spawn: Vec2
+    door: Vec2 | None = None
+    agent_radius_m: float = Field(0.2, gt=0, le=1)
+    colliders: list[Box] = Field(default_factory=list)
     anchors: list[Anchor] = Field(default_factory=list)
     placements: list[ScenePlacement] = Field(default_factory=list, max_length=64)
     generation_job_id: str | None = None

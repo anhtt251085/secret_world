@@ -93,6 +93,8 @@ export class ApiClient {
     });
   /** Dev only: completes a fake-payments order (stands in for the store's payment page). */
   devPay = (orderId: string) => this.request<Json>("POST", `/v1/dev/payments/fake/${orderId}/pay`);
+  /** The room as `tla.environment.v1` EnvironmentDNA (template, anchors, placements, walking data). */
+  roomScene = (roomId: string) => this.request<SceneDNA>("GET", `/v1/rooms/${roomId}/scene`);
   setEnvironment = (roomId: string, sku: string) =>
     this.request<RoomOut>("PUT", `/v1/rooms/${roomId}/environment`, { sku });
   // Character Factory: photo -> three concepts -> chosen one in 3D with expression faces.
@@ -143,6 +145,47 @@ export interface RoomOut {
   /** Catalog SKU of the room's environment (slot "environment"). */
   environment?: string;
   items: { id: string; entitlement_id: string; sku: string; x: number; z: number; rotation_deg: number }[];
+}
+
+export interface SceneBox {
+  center: [number, number];
+  size: [number, number];
+}
+
+export interface SceneAnchor {
+  id: string;
+  kind: "sit" | "sleep" | "read" | "play" | "item_slot";
+  position: [number, number];
+  yaw_deg: 0 | 90 | 180 | 270;
+  accepts: string[];
+}
+
+/** `tla.environment.v1` (packages/contracts/schema/environment_dna.schema.json). */
+export interface SceneDNA {
+  schema: "tla.environment.v1";
+  template: string;
+  theme: string;
+  mode: "static" | "hybrid" | "room3d" | "district";
+  camera: string;
+  lighting: string;
+  weather: string | null;
+  bounds_m: [number, number];
+  grid_m: number;
+  spawn: [number, number];
+  door: [number, number] | null;
+  agent_radius_m: number;
+  colliders: SceneBox[];
+  anchors: SceneAnchor[];
+  placements: {
+    instance_id: string;
+    sku: string;
+    entitlement_id: string | null;
+    position_m: [number, number, number];
+    yaw_deg: number;
+    anchor: string | null;
+    footprint_m: [number, number] | null;
+  }[];
+  revision: number;
 }
 
 export interface InteractionIn {

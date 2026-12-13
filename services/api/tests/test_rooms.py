@@ -86,7 +86,7 @@ async def test_cannot_place_wearables_or_foreign_items(client):
 
 async def test_environment_starter_purchase_and_switch(client):
     _, room = await _room(client)
-    assert room["environment"] == "env_neon_city"
+    assert room["environment"] == "env_cozy_home"
     url = f"/v1/rooms/{room['id']}/environment"
 
     # Not owned yet: refused, localized.
@@ -108,12 +108,12 @@ async def test_environment_starter_purchase_and_switch(client):
     assert r.status_code == 200 and r.json()["environment"] == "env_neon_rain"
     again = (await client.get(f"/v1/rooms/{room['id']}", headers=H("alice"))).json()
     assert again["environment"] == "env_neon_rain"
-    r = await client.put(url, headers=H("alice"), json={"sku": "env_neon_city"})
-    assert r.json()["environment"] == "env_neon_city"
+    r = await client.put(url, headers=H("alice"), json={"sku": "env_cozy_home"})
+    assert r.json()["environment"] == "env_cozy_home"
 
     # Someone else's room is not found.
     await onboard(client, "bob")
-    r = await client.put(url, headers=H("bob"), json={"sku": "env_neon_city"})
+    r = await client.put(url, headers=H("bob"), json={"sku": "env_cozy_home"})
     assert r.status_code == 404
 
 

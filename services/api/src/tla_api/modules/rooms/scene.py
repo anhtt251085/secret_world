@@ -87,6 +87,7 @@ def compile_dna(
     size_m: tuple[float, float],
     placements: list[dict[str, Any]],
     revision: int,
+    footprints: dict[str, tuple[float, float]] | None = None,
 ) -> EnvironmentDNA:
     t = lib.template(template_id)
     th = lib.theme(environment_sku)
@@ -102,6 +103,9 @@ def compile_dna(
             "bounds_m": list(size_m),
             "grid_m": t.grid_m,
             "spawn": t.spawn,
+            "door": t.door,
+            "agent_radius_m": t.agent_radius_m,
+            "colliders": [b.model_dump() for b in t.colliders],
             "anchors": [a.model_dump() for a in t.anchors],
             "placements": [
                 {
@@ -110,6 +114,9 @@ def compile_dna(
                     "entitlement_id": p["entitlement_id"],
                     "position_m": [p["x"], 0.0, p["z"]],
                     "yaw_deg": p["rotation_deg"],
+                    "footprint_m": list(footprints[p["sku"]])
+                    if footprints and p["sku"] in footprints
+                    else None,
                 }
                 for p in placements
             ],
