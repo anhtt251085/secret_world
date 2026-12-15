@@ -133,6 +133,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/characters/parts/{family_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Parts
+         * @description The family's part library (for the editor), with the real number of valid combinations.
+         */
+        get: operations["get_parts_v1_characters_parts__family_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/characters/assemble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assemble Look
+         * @description Propose looks from hints. Deterministic and free: nothing is generated or saved.
+         */
+        post: operations["assemble_look_v1_characters_assemble_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/characters": {
         parameters: {
             query?: never;
@@ -828,6 +868,23 @@ export interface components {
             };
             /** Factory Job Id */
             factory_job_id?: string | null;
+            dna?: components["schemas"]["CharacterDNA"] | null;
+        };
+        /** AssembleIn */
+        AssembleIn: {
+            /** @default chibi_biped_v1 */
+            family_id: components["schemas"]["FamilyId"];
+            hints?: components["schemas"]["StyleHints"];
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+        };
+        /** AssembleOut */
+        AssembleOut: {
+            /** Looks */
+            looks: components["schemas"]["CharacterDNA"][];
         };
         /**
          * AssetKind
@@ -933,6 +990,51 @@ export interface components {
             address_forms?: components["schemas"]["AddressForms"];
             /** Avatar Asset Version */
             avatar_asset_version?: string | null;
+        };
+        /**
+         * CharacterDNA
+         * @description `tla.character.v1`: everything needed to rebuild a character's look, and nothing else.
+         */
+        CharacterDNA: {
+            /**
+             * Schema
+             * @default tla.character.v1
+             * @constant
+             */
+            schema: "tla.character.v1";
+            family_id: components["schemas"]["FamilyId"];
+            /** Rig Version */
+            rig_version: string;
+            /** Species */
+            species: string;
+            /** Body Variant Id */
+            body_variant_id: string;
+            /** Parts */
+            parts: {
+                [key: string]: string;
+            };
+            /** Morphs */
+            morphs?: {
+                [key: string]: number;
+            };
+            /** Palette */
+            palette: {
+                [key: string]: string;
+            };
+            /** Style Id */
+            style_id?: string | null;
+            /**
+             * Texture Version
+             * @default 1
+             */
+            texture_version: string;
+            /** Seed */
+            seed: number;
+            /**
+             * Revision
+             * @default 1
+             */
+            revision: number;
         };
         /** CharacterOut */
         CharacterOut: {
@@ -1160,6 +1262,17 @@ export interface components {
             /** Bytes */
             bytes: number;
         };
+        /**
+         * PaletteChannel
+         * @enum {string}
+         */
+        PaletteChannel: "fur" | "belly" | "accent" | "eye" | "cheek" | "nose";
+        /**
+         * PartSlot
+         * @description Body parts that make up a character. Clothes are items (equipment), not part of the DNA.
+         * @enum {string}
+         */
+        PartSlot: "body" | "head" | "ears" | "tail" | "eyes" | "mouth" | "nose" | "cheeks" | "tuft" | "pattern";
         /** Personality */
         Personality: {
             /**
@@ -1271,6 +1384,32 @@ export interface components {
          * @enum {string}
          */
         Socket: "head" | "neck" | "hand_l" | "hand_r" | "back" | "collar";
+        /**
+         * StyleHints
+         * @description What a user (or the photo analyser) asks the assembler for. Suggestions only, never identity facts.
+         */
+        StyleHints: {
+            /** Species */
+            species?: string | null;
+            /** Tags */
+            tags?: string[];
+            /**
+             * Colors
+             * @description most important first
+             */
+            colors?: string[];
+            /**
+             * Locked
+             * @description parts the user already chose
+             */
+            locked?: {
+                [key: string]: string;
+            };
+            /** Body Variant Id */
+            body_variant_id?: string | null;
+            /** Seed */
+            seed?: number | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1503,6 +1642,72 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    get_parts_v1_characters_parts__family_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assemble_look_v1_characters_assemble_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssembleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssembleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

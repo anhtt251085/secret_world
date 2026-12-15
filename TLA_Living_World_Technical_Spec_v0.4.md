@@ -15,6 +15,7 @@ Base text: the 2026-12-11 revision (labelled "v0.2", stored as `TLA_Living_World
 | F4 | Per-customer characters are **assembled automatically** from commissioned modular parts (no human per customer); photo-to-3D (Meshy/Tripo/TRELLIS.2) is an A6 comparison, not a launch dependency. | Meets "automatic from the customer photo" with guaranteed rig, wardrobe fit and cost (D4). |
 | F5 | Companion safety layer (P0) restored in §7; §14 restored with market-entry rules (Japan, US, EU/UK, Vietnam). Sources S22–S37 restored. | Dropped by the base text; legal obligations unchanged. |
 | F6 | Socket names unified; endpoint names aligned with the built API; live STT model added; E1 and A2 share one photo corpus; §16 table marked historical; avatar/scene budgets reconciled. | Review §4 and D6. |
+| F7 | (2026-12-15) **§19.1 character assembly** adopted from the founder's "AI Character Assembly" proposal: part library per family, `CharacterDNA v1` contract, deterministic assembler, honest coverage counting, separation of intelligence and graphics, and a technology table with licence notes. Built on placeholder parts. | Proposal fits F4; makes the part list, conflict rules and licences explicit before the art commission. |
 
 ## 1. Executive decision
 Build an AI-native virtual-life game: a photo becomes a stylized living character that communicates, acts autonomously, inhabits a personal room, and can wear and use purchased items. Later, the same character, identity, inventory and behavior move into a shared world. Items are the primary revenue hypothesis; optional paid AI usage is a cost-control mechanism, not the core proposition.
@@ -323,7 +324,7 @@ CI: lint/type checks, unit tests, contract compatibility, headless render snapsh
 ## 17. Defensible IP and founder decisions
 Own: template compatibility and fitting system, cross-family item specification, autonomous behavior/event engine, memory policy, motion orchestration, simulation semantics, evaluation datasets (with consent) and commercial catalog. Buy: foundation models, voice transport, infrastructure, payments, initial generation services. SAI integration is optional future work for low-power physical companions, not an MVP dependency. Existing RTX 3090 can support experiments, not assumed adequate for simultaneous production inference.
 
-Decided 2026-12-11: languages EN/JA/VI (P0); first environment a new art-directed room; character style beautiful chibi (`chibi_biped_v1`). Open decisions: (1) species scope inside the chibi family (recommended upright animal-like mascot for wearables; separate human/quadruped spikes), (2) adult beta markets, (3) exact similarity requirement and art commission budget, (4) free creation subsidy and voice allowance, (5) model-provider retention/license review, (6) native vs browser launch after performance and conversion tests. No irreversible vendor or engine commitment until gates.
+Decided 2026-12-11: languages EN/JA/VI (P0); first environment a new art-directed room; character style beautiful chibi (`chibi_biped_v1`). Open decisions: (1) species scope inside the chibi family (recommended upright animal-like mascot for wearables; human chibi as a separate family `chibi_human_v1` later, see §19.1), (2) adult beta markets, (3) exact similarity requirement and art commission budget, (4) free creation subsidy and voice allowance, (5) model-provider retention/license review, (6) native vs browser launch after performance and conversion tests. No irreversible vendor or engine commitment until gates.
 
 **Go/no-go recommendation:** GO for a two-week feasibility sprint; NO-GO for building a full social world or training models now. The highest-risk hypothesis is a photo-personalized avatar that still accepts the same item catalog. Demonstrate that alongside the environment/theme pipeline and willingness to return and purchase. Detailed release order and gates in §§18–22 supersede earlier time estimates. 
 
@@ -405,6 +406,61 @@ Authoring contract: one glTF coordinate convention (+Y up, forward explicitly +Z
 Render baseline: React Three Fiber optional thin layer over Three.js; start Three.js GLTFLoader + AnimationMixer + SkeletonUtils.clone (shared skeleton validation), KTX2Loader and MeshoptDecoder [R17]. Fixed perspective or orthographic camera, stylized diffuse material/cel shading, soft fake contact shadow, consistent color pipeline. Start WebGL2; WebGPU optional not launch requirement. Use separate client animation scheduler and 1 Hz state simulation, event-driven movement, LOD and reduced-motion settings. No image/video generation in the frame loop. Browser target 30 fps on representative midrange device, 60 fps desktop goal; avatar <=25k triangles, <=4 material slots excluding gear, <=8 MB compressed, starter scene <=20 MB; target p95 frame <=33.3 ms with explicit camera/lighting and GPU profiling. These are proposed thresholds.
 
 High quality art direction ("beautiful chibi", founder decision): proportions roughly 2–2.5 heads tall, large expressive eyes with highlights, soft rounded forms, clean stylized PBR or toon materials with rim light, no uncanny realism and no crude primitive shapes. Use actual images of Mochi/Piko/Bibi as design references; unify silhouette, eye highlights, proportions, material palette and face appeal. Establish 12 approved reference designs and 6 negative examples. Commission one beautiful mascot base and 5 original wearables before scaling. Build preview editor showing side/front and animation. Measure resemblance and appeal separately using blind owner feedback. If users expect exact human portraits, offer another family later, not untested morph freedom. No foundation-model training before measuring assembly coverage.
+
+### 19.1 Character assembly: part library, CharacterDNA and the assembler (adopted 2026-12-15; built)
+**Principle.** We do not generate a new 3D model per user. We assemble each character from commissioned, certified parts. The AI only chooses: it suggests a species, style words and colours, and the assembler picks parts. The same design keeps intelligence separate from graphics. The LLM outputs structured intent (`ActionProposal`: `speech`, `emotion`, `gesture`, `action{type,target_id}`). The life engine checks it, and the client plays pre-made animations. The LLM never produces geometry, animation frames or asset ids.
+
+**Pipeline.** User or photo → style hints (species, ≤8 words from the library vocabulary, ≤5 colours) → assembler → 3 candidate looks (DNA) → client preview → user picks or shuffles → server validates the DNA → saved on the character. With a photo, only the foreground colours and user-chosen style words become hints. No face reading, and nothing inferred about age, ethnicity, body or personality (§14).
+
+**Part library** (`tla.partlib.v1`, `assets/characters/<family>.parts.json`):
+- body variants, species with default palettes, style vocabulary, morph ranges and curated palettes;
+- forbidden pairs (art-review rules) and a triangle cap;
+- parts, each with: `part_id@version`, slot (body, head, ears, tail, eyes, mouth, nose, cheeks, tuft, pattern), species, tags, `occupies` regions (two parts may not fill the same region), certified body variants, palette channels, triangles, `placeholder`, registry `asset_id` and licence provenance.
+
+Clothes stay catalog items (equipment), not DNA, so changing a look never grants or removes purchases.
+
+**`CharacterDNA v1`** (`tla.character.v1`): `family_id`, `rig_version`, `species`, `body_variant_id`, `parts{slot: part_id@version}`, `morphs` (bounded), `palette{fur, belly, accent, eye, cheek, nose}`, `style_id`, `texture_version`, `seed`, `revision`.
+
+**Assembler** (`tla_behavior.assembly`, pure and deterministic):
+- a constrained beam search, slot by slot: filter by species, body variant, region clashes, forbidden pairs and locked slots;
+- scored by tag overlap plus a seeded tie-break, so the same hints give the same looks;
+- requested colours snap to curated swatches (CIE Lab distance), keeping palettes harmonious;
+- the triangle budget is enforced.
+
+The server re-validates every saved DNA (`validate`: unknown, incompatible or clashing parts, wrong slot, morph out of range, over budget), with localized error codes.
+
+**Coverage, honestly counted.** A raw product like "3 bodies × 20 faces × 30 hair × 50 outfits × 10 shoes × 20 accessories = 18 M" overstates real variety. Many combinations look alike, and conflicts remove many more. The cost driver is certification: every part × every body variant × pose extremes, plus clipping rules (long ears vs hats, coats vs tails). We therefore:
+- report `coverage()`: exact valid combinations per species, by search;
+- start with 1 body and 2 proportion presets;
+- get variety cheaply from palettes and morphs.
+
+Placeholder library today: 36 parts, 4 species. It yields 1,824 (bunny) to 7,936 (dog) valid part combinations before palettes and morphs.
+
+**API.**
+- `GET /v1/characters/parts/{family_id}`: the library plus coverage.
+- `POST /v1/characters/assemble` with `{hints, count≤6}`: free, nothing saved.
+- `appearance.dna` on character create/patch, validated.
+
+**Placeholder rendering.** Until the commissioned `chibi_biped_v1` parts pass art review (§19, brief M1–M4), the client draws a DNA with the procedural animal (species, fur and belly colours, pattern). The DNA keeps every chosen part, so nothing changes server-side when the real parts arrive.
+
+**Species scope (open decision 1).** Engineering supports any species as data. Human chibi (faces, hairstyles) is a separate family (`chibi_human_v1`) with its own library and roughly double the art cost. Recommended: launch with animal mascots and add humans after appeal tests.
+
+**Technology choices and licence notes** (verify each in the asset registry before use):
+
+| Technology | Use | Notes |
+|---|---|---|
+| VRM 1.0 + three-vrm (MIT) | Runtime avatar format, bone names | Adopted. Our rig adds ear/tail bones. |
+| VRoid Studio | Prototyping only | Generic anime look; no server-side assembly. Check the terms of preset assets before any commercial use. |
+| Three.js (MIT); React Three Fiber (MIT) | Renderer | Three.js adopted; R3F optional, no migration needed. |
+| Mixamo | Reference motion only | Realistic proportions retarget poorly to 2–2.5-head chibi; files may not be redistributed standalone. Prefer authored or CC0 clips. |
+| Kenney, Quaternius (CC0) | Graybox and tests | Safe licence, but not the target look (rejected for production art). |
+| Blender Python API | Batch normalization, validation and renders of parts | Adopted for the asset pipeline (asset registry `validate`). |
+| FLUX.1 [schnell] (Apache-2.0) / FLUX.1 [dev] (non-commercial weights) | Concept and texture ideas | Schnell OK; dev needs a commercial licence for product use. Runtime recolouring uses palette masks, not image generation. |
+| ComfyUI (GPL-3.0) | Internal art tooling | Keep it as an internal tool, not linked into our product. |
+| Colyseus (MIT) | P2 multiplayer rooms | Acceptable alternative to Nakama for visits. `target: friend_001` needs P2 social entities. |
+| LLM + memory + life engine | Intelligence | Adopted: structured `ActionProposal`, deterministic engine. |
+| PostgreSQL (+ Redis later) | Data | Adopted. Redis only when presence or fan-out needs it. |
+| Marketplace packs (e.g. Gumroad) | Parts and wearables | Require explicit rights for client delivery, modification and in-app resale. Many "commercial use" packs exclude resale. Registry rights review is mandatory. |
 
 ## 20. Environment Factory — background generation, room assembly and interaction (new; normative)
 ### 20.1 Environment product levels

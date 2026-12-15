@@ -92,3 +92,9 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .environments .swatch.env_neon_rain { background: repeating-linear-gradient(100deg, transparent 0 6px, rgba(169,200,255,0.45) 6px 7px), linear-gradient(90deg, transparent 30%, #29e6ff 30% 34%, transparent 34%), linear-gradient(#02030a, #0c1230 60%, #33286a); }
 .environments .swatch.env_cozy_home { background: radial-gradient(circle at 50% 120%, #ffb3c8 0 30%, transparent 31%), linear-gradient(90deg, transparent 38%, #a9dcff 38% 62%, transparent 62%), linear-gradient(#fff0e6 0 70%, #bfe6d6 70%); }
 .environments small { opacity: 0.75; }
+.looks { display: grid; gap: 6px; margin: 4px 0 8px; }
+.looks .row { flex-wrap: wrap; gap: 6px; }
+.looks .chip { padding: 4px 10px; border-radius: 999px; font-size: 0.85em; }
+.looks .chip.on, .looks .look.on { outline: 2px solid #ff6fae; }
+.looks .look { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 12px; }
+.looks .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.15); }

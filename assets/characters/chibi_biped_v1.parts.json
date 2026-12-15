@@ -1,0 +1,930 @@
+{
+ "schema": "tla.partlib.v1",
+ "family_id": "chibi_biped_v1",
+ "rig_version": "1.0.0",
+ "body_variants": [
+  "round",
+  "slim"
+ ],
+ "species": [
+  {
+   "id": "cat",
+   "name": {
+    "en": "Cat",
+    "ja": "ねこ",
+    "vi": "Mèo"
+   },
+   "palette": {
+    "fur": "#ffb36b",
+    "belly": "#fff3e4",
+    "accent": "#ff8fb1",
+    "eye": "#3b2a3f",
+    "cheek": "#ff9bb8",
+    "nose": "#ff6f91"
+   }
+  },
+  {
+   "id": "bunny",
+   "name": {
+    "en": "Bunny",
+    "ja": "うさぎ",
+    "vi": "Thỏ"
+   },
+   "palette": {
+    "fur": "#cdb8ff",
+    "belly": "#fff4fa",
+    "accent": "#ff9fcf",
+    "eye": "#33284a",
+    "cheek": "#ffa3c7",
+    "nose": "#ff7aa8"
+   }
+  },
+  {
+   "id": "bear",
+   "name": {
+    "en": "Bear",
+    "ja": "くま",
+    "vi": "Gấu"
+   },
+   "palette": {
+    "fur": "#c98d5f",
+    "belly": "#f7e2c6",
+    "accent": "#ffb27a",
+    "eye": "#2e2226",
+    "cheek": "#ff9f9f",
+    "nose": "#3a2a2a"
+   }
+  },
+  {
+   "id": "dog",
+   "name": {
+    "en": "Dog",
+    "ja": "いぬ",
+    "vi": "Chó"
+   },
+   "palette": {
+    "fur": "#f2c27b",
+    "belly": "#fff6e8",
+    "accent": "#7fb8ff",
+    "eye": "#2c2430",
+    "cheek": "#ffa8a8",
+    "nose": "#2d2326"
+   }
+  }
+ ],
+ "vocabulary": [
+  "cute",
+  "round",
+  "fluffy",
+  "sporty",
+  "elegant",
+  "cool",
+  "calm",
+  "sleepy",
+  "curious",
+  "playful",
+  "cheeky",
+  "sparkly"
+ ],
+ "morphs": {
+  "head_width": {
+   "min": -0.4,
+   "max": 0.4,
+   "default": 0
+  },
+  "cheek_roundness": {
+   "min": -0.3,
+   "max": 0.6,
+   "default": 0.2
+  },
+  "eye_size": {
+   "min": -0.2,
+   "max": 0.5,
+   "default": 0.15
+  },
+  "body_height": {
+   "min": -0.3,
+   "max": 0.3,
+   "default": 0
+  }
+ },
+ "palettes": [
+  {
+   "fur": "#ffb36b",
+   "belly": "#fff3e4",
+   "accent": "#ff8fb1",
+   "cheek": "#ff9bb8"
+  },
+  {
+   "fur": "#cdb8ff",
+   "belly": "#fff4fa",
+   "accent": "#7fd3ff",
+   "cheek": "#ffa3c7"
+  },
+  {
+   "fur": "#8fd9c8",
+   "belly": "#f4fffb",
+   "accent": "#ffcf6b",
+   "cheek": "#ff9fb0"
+  },
+  {
+   "fur": "#f7f1ea",
+   "belly": "#ffffff",
+   "accent": "#ff9fcf",
+   "cheek": "#ffb0c0"
+  },
+  {
+   "fur": "#5b5a6e",
+   "belly": "#e9e6f2",
+   "accent": "#ffd36b",
+   "cheek": "#ff9fb4"
+  },
+  {
+   "fur": "#ff9fc4",
+   "belly": "#fff1f7",
+   "accent": "#b39dff",
+   "cheek": "#ff7fa8"
+  },
+  {
+   "fur": "#c98d5f",
+   "belly": "#f7e2c6",
+   "accent": "#8fd18f",
+   "cheek": "#ff9f9f"
+  },
+  {
+   "fur": "#9cc7ff",
+   "belly": "#f3f8ff",
+   "accent": "#ffb36b",
+   "cheek": "#ffa3b8"
+  }
+ ],
+ "forbidden": [
+  [
+   "eyes_sleepy_01",
+   "mouth_fang_01"
+  ],
+  [
+   "tuft_spiky_01",
+   "eyes_sleepy_01"
+  ]
+ ],
+ "max_triangles": 25000,
+ "parts": [
+  {
+   "part_id": "body_soft_01",
+   "version": 1,
+   "slot": "body",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "round",
+    "fluffy",
+    "cute"
+   ],
+   "occupies": [
+    "torso"
+   ],
+   "triangles": 6000,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "body_variants": [
+    "round"
+   ],
+   "channels": [
+    "fur",
+    "belly"
+   ]
+  },
+  {
+   "part_id": "body_slim_01",
+   "version": 1,
+   "slot": "body",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sporty",
+    "elegant"
+   ],
+   "occupies": [
+    "torso"
+   ],
+   "triangles": 5600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "body_variants": [
+    "slim"
+   ],
+   "channels": [
+    "fur",
+    "belly"
+   ]
+  },
+  {
+   "part_id": "head_round_01",
+   "version": 1,
+   "slot": "head",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "round",
+    "cute"
+   ],
+   "occupies": [
+    "skull"
+   ],
+   "triangles": 5000,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "head_bean_01",
+   "version": 1,
+   "slot": "head",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cool",
+    "elegant"
+   ],
+   "occupies": [
+    "skull"
+   ],
+   "triangles": 4800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "ears_cat_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "cat"
+   ],
+   "tags": [
+    "cheeky",
+    "curious"
+   ],
+   "occupies": [
+    "ears_top"
+   ],
+   "triangles": 800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_cat_fold_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "cat"
+   ],
+   "tags": [
+    "calm",
+    "cute"
+   ],
+   "occupies": [
+    "ears_side"
+   ],
+   "triangles": 800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_bunny_long_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "bunny"
+   ],
+   "tags": [
+    "elegant",
+    "curious"
+   ],
+   "occupies": [
+    "ears_top",
+    "crown"
+   ],
+   "triangles": 900,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_bunny_lop_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "bunny"
+   ],
+   "tags": [
+    "sleepy",
+    "cute"
+   ],
+   "occupies": [
+    "ears_side"
+   ],
+   "triangles": 900,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_bear_round_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "bear"
+   ],
+   "tags": [
+    "round",
+    "cute"
+   ],
+   "occupies": [
+    "ears_top"
+   ],
+   "triangles": 700,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_bear_small_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "bear"
+   ],
+   "tags": [
+    "calm",
+    "sleepy"
+   ],
+   "occupies": [
+    "ears_top"
+   ],
+   "triangles": 600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_dog_flop_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "dog"
+   ],
+   "tags": [
+    "playful",
+    "cute"
+   ],
+   "occupies": [
+    "ears_side"
+   ],
+   "triangles": 800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "ears_dog_perk_01",
+   "version": 1,
+   "slot": "ears",
+   "species": [
+    "dog"
+   ],
+   "tags": [
+    "sporty",
+    "curious"
+   ],
+   "occupies": [
+    "ears_top"
+   ],
+   "triangles": 800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "eyes_sparkle_01",
+   "version": 1,
+   "slot": "eyes",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sparkly",
+    "cute"
+   ],
+   "occupies": [
+    "eyes"
+   ],
+   "triangles": 600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "eye"
+   ]
+  },
+  {
+   "part_id": "eyes_sleepy_01",
+   "version": 1,
+   "slot": "eyes",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sleepy",
+    "calm"
+   ],
+   "occupies": [
+    "eyes"
+   ],
+   "triangles": 600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "eye"
+   ]
+  },
+  {
+   "part_id": "eyes_round_01",
+   "version": 1,
+   "slot": "eyes",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "curious",
+    "playful"
+   ],
+   "occupies": [
+    "eyes"
+   ],
+   "triangles": 600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "eye"
+   ]
+  },
+  {
+   "part_id": "eyes_star_01",
+   "version": 1,
+   "slot": "eyes",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sparkly",
+    "playful"
+   ],
+   "occupies": [
+    "eyes"
+   ],
+   "triangles": 700,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "eye"
+   ]
+  },
+  {
+   "part_id": "mouth_smile_01",
+   "version": 1,
+   "slot": "mouth",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cute",
+    "playful"
+   ],
+   "occupies": [
+    "mouth"
+   ],
+   "triangles": 300,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder"
+  },
+  {
+   "part_id": "mouth_w_01",
+   "version": 1,
+   "slot": "mouth",
+   "species": [
+    "cat",
+    "bunny"
+   ],
+   "tags": [
+    "cheeky",
+    "cute"
+   ],
+   "occupies": [
+    "mouth"
+   ],
+   "triangles": 300,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder"
+  },
+  {
+   "part_id": "mouth_fang_01",
+   "version": 1,
+   "slot": "mouth",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cheeky",
+    "cool"
+   ],
+   "occupies": [
+    "mouth"
+   ],
+   "triangles": 350,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder"
+  },
+  {
+   "part_id": "mouth_tiny_01",
+   "version": 1,
+   "slot": "mouth",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "calm",
+    "elegant"
+   ],
+   "occupies": [
+    "mouth"
+   ],
+   "triangles": 200,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder"
+  },
+  {
+   "part_id": "nose_button_01",
+   "version": 1,
+   "slot": "nose",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "round",
+    "cute"
+   ],
+   "occupies": [
+    "nose"
+   ],
+   "triangles": 150,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "nose"
+   ]
+  },
+  {
+   "part_id": "nose_triangle_01",
+   "version": 1,
+   "slot": "nose",
+   "species": [
+    "cat",
+    "dog"
+   ],
+   "tags": [
+    "cool",
+    "cheeky"
+   ],
+   "occupies": [
+    "nose"
+   ],
+   "triangles": 150,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "nose"
+   ]
+  },
+  {
+   "part_id": "tail_cat_01",
+   "version": 1,
+   "slot": "tail",
+   "species": [
+    "cat"
+   ],
+   "tags": [
+    "elegant",
+    "curious"
+   ],
+   "occupies": [
+    "tail"
+   ],
+   "triangles": 900,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "tail_bunny_puff_01",
+   "version": 1,
+   "slot": "tail",
+   "species": [
+    "bunny"
+   ],
+   "tags": [
+    "fluffy",
+    "round"
+   ],
+   "occupies": [
+    "tail"
+   ],
+   "triangles": 700,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "belly"
+   ]
+  },
+  {
+   "part_id": "tail_bear_nub_01",
+   "version": 1,
+   "slot": "tail",
+   "species": [
+    "bear"
+   ],
+   "tags": [
+    "round",
+    "calm"
+   ],
+   "occupies": [
+    "tail"
+   ],
+   "triangles": 500,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "tail_dog_curl_01",
+   "version": 1,
+   "slot": "tail",
+   "species": [
+    "dog"
+   ],
+   "tags": [
+    "playful",
+    "cheeky"
+   ],
+   "occupies": [
+    "tail"
+   ],
+   "triangles": 800,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "tail_dog_plume_01",
+   "version": 1,
+   "slot": "tail",
+   "species": [
+    "dog"
+   ],
+   "tags": [
+    "fluffy",
+    "elegant"
+   ],
+   "occupies": [
+    "tail"
+   ],
+   "triangles": 1000,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "belly"
+   ]
+  },
+  {
+   "part_id": "tuft_curl_01",
+   "version": 1,
+   "slot": "tuft",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cute",
+    "playful"
+   ],
+   "occupies": [
+    "crown"
+   ],
+   "triangles": 600,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "tuft_spiky_01",
+   "version": 1,
+   "slot": "tuft",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cool",
+    "sporty"
+   ],
+   "occupies": [
+    "crown"
+   ],
+   "triangles": 700,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur",
+    "accent"
+   ]
+  },
+  {
+   "part_id": "tuft_fringe_01",
+   "version": 1,
+   "slot": "tuft",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "calm",
+    "elegant"
+   ],
+   "occupies": [
+    "forehead"
+   ],
+   "triangles": 700,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "cheeks_blush_01",
+   "version": 1,
+   "slot": "cheeks",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cute",
+    "sleepy"
+   ],
+   "occupies": [
+    "cheeks"
+   ],
+   "triangles": 100,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "cheek"
+   ]
+  },
+  {
+   "part_id": "cheeks_freckle_01",
+   "version": 1,
+   "slot": "cheeks",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "playful",
+    "cheeky"
+   ],
+   "occupies": [
+    "cheeks"
+   ],
+   "triangles": 100,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "cheek"
+   ]
+  },
+  {
+   "part_id": "pattern_solid_01",
+   "version": 1,
+   "slot": "pattern",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "calm",
+    "elegant"
+   ],
+   "occupies": [],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder"
+  },
+  {
+   "part_id": "pattern_socks_01",
+   "version": 1,
+   "slot": "pattern",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sporty",
+    "cute"
+   ],
+   "occupies": [],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "belly"
+   ]
+  },
+  {
+   "part_id": "pattern_patch_01",
+   "version": 1,
+   "slot": "pattern",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cheeky",
+    "playful"
+   ],
+   "occupies": [],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "accent"
+   ]
+  },
+  {
+   "part_id": "pattern_stripes_01",
+   "version": 1,
+   "slot": "pattern",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cool",
+    "sporty"
+   ],
+   "occupies": [],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "accent"
+   ]
+  }
+ ]
+}

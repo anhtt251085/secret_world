@@ -51,5 +51,14 @@
   "room.environments": "ルーム",
   "room.inUse": "使用中",
   "room.use": "使う",
-  "room.buy": "入手 · {price}"
+  "room.buy": "入手 · {price}",
+  "look.style": "スタイル",
+  "look.option": "見た目 {n}",
+  "look.shuffle": "シャッフル",
+  "style.cute": "かわいい",
+  "style.sleepy": "ねむそう",
+  "style.sporty": "スポーティ",
+  "style.elegant": "エレガント",
+  "style.cheeky": "いたずらっぽい",
+  "style.fluffy": "ふわふわ"
 }

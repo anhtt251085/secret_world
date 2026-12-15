@@ -1,6 +1,6 @@
 """TLA deterministic life simulation. Pure Python, no I/O, no clock access: time is an input."""
 
-from . import scene
+from . import assembly, scene
 from .catalog import DEFAULT_CATALOG, REACTIONS, ActionCatalog
 from .engine import DETAIL_WINDOW_S, CommandCheck, advance, validate_command
 from .model import (
@@ -39,6 +39,7 @@ __all__ = [
     "advance",
     "initial_state",
     "rand",
+    "assembly",
     "scene",
     "seed_from",
     "validate_command",

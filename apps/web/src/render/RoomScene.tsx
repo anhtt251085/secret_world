@@ -5,6 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FactoryJob, RoomOut, SceneDNA, StateSnapshot } from "../api/client";
 import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
+import { type DnaLike, dnaLook } from "./dnaLook";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
 import { Effects, burstFor } from "./effects";
@@ -36,7 +37,12 @@ interface Props {
   snapshot: StateSnapshot | null;
   familyId?: string;
   /** Character appearance (animal fur colours and pattern). */
-  appearance?: { presets?: Record<string, string>; colors?: Record<string, string> } | null;
+  appearance?: {
+    presets?: Record<string, string>;
+    colors?: Record<string, string>;
+    /** Assembled look (CharacterDNA); drawn with the animal placeholder until the chibi parts exist. */
+    dna?: DnaLike | null;
+  } | null;
   /** Equipped wearables (catalog SKUs), drawn on animal characters. */
   outfit?: string[];
   /** A finished Character Factory job: the character's look generated from the owner's photo. */
@@ -290,12 +296,13 @@ export function RoomScene({
       scene.add(a.object);
       setAvatarKind(a.kind);
     };
-    const species = FAMILY_SPECIES[familyId];
+    const fromDna = appearance?.dna ? dnaLook(appearance.dna) : null;
+    const species = fromDna?.species ?? FAMILY_SPECIES[familyId];
     const entry = manifest.avatars[familyId];
     if (species) {
       // Animal characters are built procedurally: no download, ready immediately.
       const animal = createAnimalAvatar(
-        {
+        fromDna ?? {
           species,
           fur: appearance?.colors?.fur,
           accent: appearance?.colors?.accent,

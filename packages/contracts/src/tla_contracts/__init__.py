@@ -12,6 +12,17 @@ from .assets import (
     Slot,
     Socket,
 )
+from .character import (
+    REQUIRED_PART_SLOTS,
+    CharacterDNA,
+    MorphRange,
+    PaletteChannel,
+    PartDef,
+    PartLibrary,
+    PartSlot,
+    SpeciesDef,
+    StyleHints,
+)
 from .common import CONTRACT_VERSION, SUPPORTED_LOCALES, Locale
 from .events import EventType, ServerEvent
 from .scene import (
@@ -30,6 +41,15 @@ from .scene import (
 )
 
 __all__ = [
+    "REQUIRED_PART_SLOTS",
+    "CharacterDNA",
+    "MorphRange",
+    "PaletteChannel",
+    "PartDef",
+    "PartLibrary",
+    "PartSlot",
+    "SpeciesDef",
+    "StyleHints",
     "ScenePlacement",
     "RoomTemplate",
     "Rights",

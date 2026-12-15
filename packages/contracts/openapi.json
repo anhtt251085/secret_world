@@ -239,6 +239,93 @@
         }
       }
     },
+    "/v1/characters/parts/{family_id}": {
+      "get": {
+        "tags": [
+          "characters"
+        ],
+        "summary": "Get Parts",
+        "description": "The family's part library (for the editor), with the real number of valid combinations.",
+        "operationId": "get_parts_v1_characters_parts__family_id__get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Parts V1 Characters Parts  Family Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/characters/assemble": {
+      "post": {
+        "tags": [
+          "characters"
+        ],
+        "summary": "Assemble Look",
+        "description": "Propose looks from hints. Deterministic and free: nothing is generated or saved.",
+        "operationId": "assemble_look_v1_characters_assemble_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssembleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssembleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/characters": {
       "get": {
         "tags": [
@@ -2166,10 +2253,56 @@
               }
             ],
             "title": "Factory Job Id"
+          },
+          "dna": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CharacterDNA"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "title": "Appearance"
+      },
+      "AssembleIn": {
+        "properties": {
+          "family_id": {
+            "$ref": "#/components/schemas/FamilyId",
+            "default": "chibi_biped_v1"
+          },
+          "hints": {
+            "$ref": "#/components/schemas/StyleHints"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "title": "AssembleIn"
+      },
+      "AssembleOut": {
+        "properties": {
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterDNA"
+            },
+            "type": "array",
+            "title": "Looks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "looks"
+        ],
+        "title": "AssembleOut"
       },
       "AssetKind": {
         "type": "string",
@@ -2484,6 +2617,109 @@
           "name"
         ],
         "title": "CharacterCreate"
+      },
+      "CharacterDNA": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "tla.character.v1",
+            "title": "Schema",
+            "default": "tla.character.v1"
+          },
+          "family_id": {
+            "$ref": "#/components/schemas/FamilyId"
+          },
+          "rig_version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Rig Version"
+          },
+          "species": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "title": "Species"
+          },
+          "body_variant_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "title": "Body Variant Id"
+          },
+          "parts": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{3,48}@\\d{1,4}$",
+              "description": "part_id@version"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/PartSlot"
+            },
+            "type": "object",
+            "title": "Parts"
+          },
+          "morphs": {
+            "patternProperties": {
+              "^[a-z0-9_]{2,24}$": {
+                "type": "number"
+              }
+            },
+            "type": "object",
+            "title": "Morphs"
+          },
+          "palette": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/PaletteChannel"
+            },
+            "type": "object",
+            "title": "Palette"
+          },
+          "style_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,24}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Id"
+          },
+          "texture_version": {
+            "type": "string",
+            "pattern": "^[0-9a-z_.]{1,16}$",
+            "title": "Texture Version",
+            "default": "1"
+          },
+          "seed": {
+            "type": "integer",
+            "exclusiveMaximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "family_id",
+          "rig_version",
+          "species",
+          "body_variant_id",
+          "parts",
+          "palette",
+          "seed"
+        ],
+        "title": "CharacterDNA",
+        "description": "`tla.character.v1`: everything needed to rebuild a character's look, and nothing else."
       },
       "CharacterOut": {
         "properties": {
@@ -3112,6 +3348,35 @@
         ],
         "title": "MeshOut"
       },
+      "PaletteChannel": {
+        "type": "string",
+        "enum": [
+          "fur",
+          "belly",
+          "accent",
+          "eye",
+          "cheek",
+          "nose"
+        ],
+        "title": "PaletteChannel"
+      },
+      "PartSlot": {
+        "type": "string",
+        "enum": [
+          "body",
+          "head",
+          "ears",
+          "tail",
+          "eyes",
+          "mouth",
+          "nose",
+          "cheeks",
+          "tuft",
+          "pattern"
+        ],
+        "title": "PartSlot",
+        "description": "Body parts that make up a character. Clothes are items (equipment), not part of the DNA."
+      },
       "Personality": {
         "properties": {
           "preset": {
@@ -3341,6 +3606,82 @@
           "collar"
         ],
         "title": "Socket"
+      },
+      "StyleHints": {
+        "properties": {
+          "species": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,24}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Species"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{2,24}$"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Tags"
+          },
+          "colors": {
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Colors",
+            "description": "most important first"
+          },
+          "locked": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{3,48}$"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/PartSlot"
+            },
+            "type": "object",
+            "title": "Locked",
+            "description": "parts the user already chose"
+          },
+          "body_variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,24}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Variant Id"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMaximum": 9.223372036854776e+18,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StyleHints",
+        "description": "What a user (or the photo analyser) asks the assembler for. Suggestions only, never identity facts."
       },
       "ValidationError": {
         "properties": {

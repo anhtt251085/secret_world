@@ -35,10 +35,20 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.getByRole("button").click();
   await page.locator(".card input").first().fill("ハナ");
   await page.locator("input[type=checkbox]").check();
-  await page.locator(".card button").click();
+  // Assembled looks: three options from approved parts; pick the second, sleepy style.
+  await page.locator(".looks .chip").nth(1).click();
+  await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option]").length === 3);
+  await page.locator("[data-testid=look-option]").nth(1).click();
+  await page.screenshot({ path: path.join(OUT, "e2e-looks.png") });
+  await page.locator(".card > button").click();
 
   const t0 = Date.now();
   await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 60_000 });
+  const chars = await (await fetch(`${API}/v1/characters`, { headers: H })).json();
+  assert.equal(chars[0].family_id, "chibi_biped_v1");
+  assert.ok(chars[0].appearance.dna.parts.ears, "assembled look saved with its parts");
+  step(`assembled look saved (${chars[0].appearance.dna.species}, ${Object.keys(chars[0].appearance.dna.parts).length} parts)`);
+
   step(`character loaded (${Date.now() - t0} ms)`);
   await page.waitForSelector('.scene[data-environment="env_cozy_home"][data-items-models="4"]', { timeout: 30_000 });
   assert.equal(await scene.getAttribute("data-items-placeholders"), "0");

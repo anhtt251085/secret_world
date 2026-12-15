@@ -51,5 +51,14 @@
   "room.environments": "Phòng",
   "room.inUse": "Đang dùng",
   "room.use": "Dùng",
-  "room.buy": "Mua · {price}"
+  "room.buy": "Mua · {price}",
+  "look.style": "Phong cách",
+  "look.option": "Ngoại hình {n}",
+  "look.shuffle": "Đổi ngẫu nhiên",
+  "style.cute": "Dễ thương",
+  "style.sleepy": "Buồn ngủ",
+  "style.sporty": "Năng động",
+  "style.elegant": "Thanh lịch",
+  "style.cheeky": "Tinh nghịch",
+  "style.fluffy": "Bông xù"
 }

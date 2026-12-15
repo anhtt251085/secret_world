@@ -72,6 +72,9 @@ export class ApiClient {
   createCharacter = (
     body: paths["/v1/characters"]["post"]["requestBody"]["content"]["application/json"],
   ) => this.request<CharacterOut>("POST", "/v1/characters", body);
+  /** Proposes looks assembled from approved parts. Free and deterministic: nothing is saved. */
+  assembleLooks = (body: { family_id?: "chibi_biped_v1"; hints?: StyleHints; count?: number }) =>
+    this.request<{ looks: CharacterDNA[] }>("POST", "/v1/characters/assemble", body);
   state = (id: string) => this.request<StateSnapshot>("GET", `/v1/characters/${id}/state`);
   room = (id: string) => this.request<RoomOut>("GET", `/v1/characters/${id}/room`);
   recap = (id: string) => this.request<{ entries: { at: string; text: string }[]; disclaimer: string }>(
@@ -116,6 +119,8 @@ export class ApiClient {
 }
 
 export type FactoryJob = components["schemas"]["FactoryJobOut"];
+export type CharacterDNA = components["schemas"]["CharacterDNA"];
+export type StyleHints = components["schemas"]["StyleHints"];
 export type FactoryJobCreate = components["schemas"]["FactoryJobCreate"];
 
 export type CharacterOut =

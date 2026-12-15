@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "FamilyId": {
+      "enum": [
+        "chibi_biped_v1",
+        "chibi_human_v1",
+        "pet_dog_v1",
+        "pet_cat_v1",
+        "pet_bunny_v1",
+        "pet_bear_v1"
+      ],
+      "title": "FamilyId",
+      "type": "string"
+    },
+    "LocalizedText": {
+      "properties": {
+        "en": {
+          "title": "En",
+          "type": "string"
+        },
+        "ja": {
+          "title": "Ja",
+          "type": "string"
+        },
+        "vi": {
+          "title": "Vi",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "ja",
+        "vi"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    },
+    "MorphRange": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Min",
+          "type": "number"
+        },
+        "max": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Max",
+          "type": "number"
+        },
+        "default": {
+          "type": "number",
+          "maximum": 1,
+          "minimum": -1,
+          "default": 0,
+          "title": "Default"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "MorphRange",
+      "type": "object"
+    },
+    "PaletteChannel": {
+      "enum": [
+        "fur",
+        "belly",
+        "accent",
+        "eye",
+        "cheek",
+        "nose"
+      ],
+      "title": "PaletteChannel",
+      "type": "string"
+    },
+    "PartDef": {
+      "additionalProperties": false,
+      "description": "One certified (or placeholder) part in a family library.",
+      "properties": {
+        "part_id": {
+          "pattern": "^[a-z0-9_]{3,48}$",
+          "title": "Part Id",
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "maximum": 9999,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "slot": {
+          "$ref": "#/$defs/PartSlot"
+        },
+        "species": {
+          "description": "species ids, or \"any\"",
+          "items": {
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Species",
+          "type": "array"
+        },
+        "tags": {
+          "description": "style words from the library vocabulary",
+          "items": {
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "occupies": {
+          "description": "head/body regions this part fills; two parts may not share one",
+          "items": {
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "type": "string"
+          },
+          "title": "Occupies",
+          "type": "array"
+        },
+        "body_variants": {
+          "description": "certified body variants; empty = all",
+          "items": {
+            "pattern": "^[a-z0-9_]{2,24}$",
+            "type": "string"
+          },
+          "title": "Body Variants",
+          "type": "array"
+        },
+        "channels": {
+          "description": "palette channels it is tinted by",
+          "items": {
+            "$ref": "#/$defs/PaletteChannel"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "triangles": {
+          "default": 0,
+          "maximum": 25000,
+          "minimum": 0,
+          "title": "Triangles",
+          "type": "integer"
+        },
+        "placeholder": {
+          "default": false,
+          "description": "stand-in until the commissioned part is approved",
+          "title": "Placeholder",
+          "type": "boolean"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "asset registry id of the real part, once published",
+          "title": "Asset Id"
+        },
+        "license_provenance": {
+          "title": "License Provenance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "part_id",
+        "slot",
+        "species",
+        "license_provenance"
+      ],
+      "title": "PartDef",
+      "type": "object"
+    },
+    "PartSlot": {
+      "description": "Body parts that make up a character. Clothes are items (equipment), not part of the DNA.",
+      "enum": [
+        "body",
+        "head",
+        "ears",
+        "tail",
+        "eyes",
+        "mouth",
+        "nose",
+        "cheeks",
+        "tuft",
+        "pattern"
+      ],
+      "title": "PartSlot",
+      "type": "string"
+    },
+    "SpeciesDef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{2,24}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "palette": {
+          "additionalProperties": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
+          "description": "default colours",
+          "propertyNames": {
+            "$ref": "#/$defs/PaletteChannel"
+          },
+          "title": "Palette",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "palette"
+      ],
+      "title": "SpeciesDef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Authoring file `assets/characters/<family>.parts.json`.",
+  "properties": {
+    "schema": {
+      "const": "tla.partlib.v1",
+      "default": "tla.partlib.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "family_id": {
+      "$ref": "#/$defs/FamilyId"
+    },
+    "rig_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Rig Version",
+      "type": "string"
+    },
+    "body_variants": {
+      "items": {
+        "pattern": "^[a-z0-9_]{2,24}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Body Variants",
+      "type": "array"
+    },
+    "species": {
+      "items": {
+        "$ref": "#/$defs/SpeciesDef"
+      },
+      "minItems": 1,
+      "title": "Species",
+      "type": "array"
+    },
+    "vocabulary": {
+      "description": "the only style words hints may use",
+      "items": {
+        "pattern": "^[a-z0-9_]{2,24}$",
+        "type": "string"
+      },
+      "title": "Vocabulary",
+      "type": "array"
+    },
+    "morphs": {
+      "patternProperties": {
+        "^[a-z0-9_]{2,24}$": {
+          "$ref": "#/$defs/MorphRange"
+        }
+      },
+      "title": "Morphs",
+      "type": "object"
+    },
+    "palettes": {
+      "description": "curated swatches; requested colours snap to these",
+      "items": {
+        "additionalProperties": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "type": "string"
+        },
+        "propertyNames": {
+          "$ref": "#/$defs/PaletteChannel"
+        },
+        "type": "object"
+      },
+      "title": "Palettes",
+      "type": "array"
+    },
+    "forbidden": {
+      "description": "part pairs never used together",
+      "items": {
+        "items": {
+          "pattern": "^[a-z0-9_]{3,48}$",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Forbidden",
+      "type": "array"
+    },
+    "max_triangles": {
+      "default": 25000,
+      "exclusiveMinimum": 0,
+      "title": "Max Triangles",
+      "type": "integer"
+    },
+    "parts": {
+      "items": {
+        "$ref": "#/$defs/PartDef"
+      },
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "family_id",
+    "rig_version",
+    "body_variants",
+    "species",
+    "vocabulary",
+    "parts"
+  ],
+  "title": "PartLibrary",
+  "type": "object"
+}

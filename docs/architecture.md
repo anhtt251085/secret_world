@@ -170,6 +170,24 @@ EN/JA/VI are first-class:
   SHA-256, latency, cost, outcome. It never stores prompts, photos or outputs. The Character Factory
   writes one row per concept, mesh and expression call.
 
+## Character assembly (spec v0.4 §19.1)
+
+A look is a `CharacterDNA` (`tla.character.v1`) record, not a mesh: versioned part ids per slot, bounded
+morphs and a palette, all from one family's part library (`assets/characters/<family>.parts.json`,
+`tla.partlib.v1`).
+
+- `tla_behavior.assembly` (pure): `assemble` is a deterministic beam search over slots, with region
+  clashes, forbidden pairs, species/body-variant compatibility, locked slots and a triangle budget;
+  colours snap to curated swatches. `validate` is the server's check. `coverage` counts the real valid
+  combinations.
+- `services/api/.../characters/assembly.py`: `PartsLibrary` loads every library once; endpoints are
+  `GET /v1/characters/parts/{family_id}` and `POST /v1/characters/assemble`. `appearance.dna` is checked
+  on character create/patch.
+- Web: `ui/LookPicker.tsx` (style words, 3 looks, shuffle). `render/dnaLook.ts` draws a DNA with the
+  procedural animal until the commissioned chibi parts replace the placeholders.
+- To add real parts: import them through the asset registry, set `asset_id`, clear `placeholder`, and
+  bump the part `version`. Saved DNAs keep the old `@version` until migrated.
+
 ## Known gaps (next steps)
 
 - The keyword moderation adapter is a placeholder. A real classifier adapter is needed before

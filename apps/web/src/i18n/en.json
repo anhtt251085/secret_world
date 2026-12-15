@@ -51,5 +51,14 @@
   "room.environments": "Rooms",
   "room.inUse": "In use",
   "room.use": "Use",
-  "room.buy": "Get · {price}"
+  "room.buy": "Get · {price}",
+  "look.style": "Style",
+  "look.option": "Look {n}",
+  "look.shuffle": "Shuffle",
+  "style.cute": "Cute",
+  "style.sleepy": "Sleepy",
+  "style.sporty": "Sporty",
+  "style.elegant": "Elegant",
+  "style.cheeky": "Cheeky",
+  "style.fluffy": "Fluffy"
 }

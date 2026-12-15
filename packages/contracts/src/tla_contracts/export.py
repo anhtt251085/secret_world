@@ -12,8 +12,10 @@ from . import (
     ActionProposal,
     AssetManifest,
     AvatarManifest,
+    CharacterDNA,
     EnvironmentDNA,
     ItemManifest,
+    PartLibrary,
     RoomTemplate,
     ServerEvent,
 )
@@ -26,6 +28,8 @@ MODELS: dict[str, type[BaseModel]] = {
     "asset_manifest": AssetManifest,
     "environment_dna": EnvironmentDNA,
     "room_template": RoomTemplate,
+    "character_dna": CharacterDNA,
+    "part_library": PartLibrary,
 }
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 

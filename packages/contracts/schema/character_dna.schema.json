@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "FamilyId": {
+      "enum": [
+        "chibi_biped_v1",
+        "chibi_human_v1",
+        "pet_dog_v1",
+        "pet_cat_v1",
+        "pet_bunny_v1",
+        "pet_bear_v1"
+      ],
+      "title": "FamilyId",
+      "type": "string"
+    },
+    "PaletteChannel": {
+      "enum": [
+        "fur",
+        "belly",
+        "accent",
+        "eye",
+        "cheek",
+        "nose"
+      ],
+      "title": "PaletteChannel",
+      "type": "string"
+    },
+    "PartSlot": {
+      "description": "Body parts that make up a character. Clothes are items (equipment), not part of the DNA.",
+      "enum": [
+        "body",
+        "head",
+        "ears",
+        "tail",
+        "eyes",
+        "mouth",
+        "nose",
+        "cheeks",
+        "tuft",
+        "pattern"
+      ],
+      "title": "PartSlot",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`tla.character.v1`: everything needed to rebuild a character's look, and nothing else.",
+  "properties": {
+    "schema": {
+      "const": "tla.character.v1",
+      "default": "tla.character.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "family_id": {
+      "$ref": "#/$defs/FamilyId"
+    },
+    "rig_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Rig Version",
+      "type": "string"
+    },
+    "species": {
+      "pattern": "^[a-z0-9_]{2,24}$",
+      "title": "Species",
+      "type": "string"
+    },
+    "body_variant_id": {
+      "pattern": "^[a-z0-9_]{2,24}$",
+      "title": "Body Variant Id",
+      "type": "string"
+    },
+    "parts": {
+      "additionalProperties": {
+        "description": "part_id@version",
+        "pattern": "^[a-z0-9_]{3,48}@\\d{1,4}$",
+        "type": "string"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/PartSlot"
+      },
+      "title": "Parts",
+      "type": "object"
+    },
+    "morphs": {
+      "patternProperties": {
+        "^[a-z0-9_]{2,24}$": {
+          "type": "number"
+        }
+      },
+      "title": "Morphs",
+      "type": "object"
+    },
+    "palette": {
+      "additionalProperties": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "type": "string"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/PaletteChannel"
+      },
+      "title": "Palette",
+      "type": "object"
+    },
+    "style_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9_]{2,24}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Style Id"
+    },
+    "texture_version": {
+      "default": "1",
+      "pattern": "^[0-9a-z_.]{1,16}$",
+      "title": "Texture Version",
+      "type": "string"
+    },
+    "seed": {
+      "exclusiveMaximum": 9223372036854775808,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "revision": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "family_id",
+    "rig_version",
+    "species",
+    "body_variant_id",
+    "parts",
+    "palette",
+    "seed"
+  ],
+  "title": "CharacterDNA",
+  "type": "object"
+}

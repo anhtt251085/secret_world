@@ -1,9 +1,10 @@
 import { useState } from "react";
-import type { ApiClient, FactoryJob, Locale } from "../api/client";
+import type { ApiClient, CharacterDNA, FactoryJob, Locale } from "../api/client";
 import { LOCALES, translate } from "../i18n";
 import { SPECIES, SPECIES_FAMILY, type Species } from "../render/animal";
 import { useApp } from "../state/store";
 import { FactoryFlow, fileToBase64 } from "./FactoryFlow";
+import { LookPicker } from "./LookPicker";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
@@ -13,7 +14,7 @@ const VI_PAIRS: [string, string][] = [
 
 export function Onboarding({ api }: { api: ApiClient }) {
   const { locale, set } = useApp();
-  const t = (k: Parameters<typeof translate>[1]) => translate(locale, k);
+  const t = (k: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(locale, k, p);
   const [name, setName] = useState("");
   const [country, setCountry] = useState(locale === "ja" ? "JP" : locale === "vi" ? "VN" : "US");
   const [dialogue, setDialogue] = useState<Locale>(locale);
@@ -22,6 +23,7 @@ export function Onboarding({ api }: { api: ApiClient }) {
   const [jaFirst, setJaFirst] = useState("わたし");
   const [viPair, setViPair] = useState(0);
   const [species, setSpecies] = useState<Species>("cat");
+  const [dna, setDna] = useState<CharacterDNA | null>(null);
   const [look, setLook] = useState<"animal" | "photo">("animal");
   const [photo, setPhoto] = useState<File | null>(null);
   const [subject, setSubject] = useState<"pet" | "self">("pet");
@@ -37,8 +39,12 @@ export function Onboarding({ api }: { api: ApiClient }) {
       const [self, user] = VI_PAIRS[viPair];
       const character = await api.createCharacter({
         name,
-        family_id: SPECIES_FAMILY[species] as "pet_cat_v1",
-        ...(job ? { appearance: { factory_job_id: job.id } } : {}),
+        // An assembled look uses the chibi family; without one (or with a photo) keep the animal family.
+        ...(job
+          ? { family_id: SPECIES_FAMILY[species] as "pet_cat_v1", appearance: { factory_job_id: job.id } }
+          : dna
+            ? { family_id: "chibi_biped_v1" as const, appearance: { dna } }
+            : { family_id: SPECIES_FAMILY[species] as "pet_cat_v1" }),
         dialogue_locale: dialogue,
         personality: { preset: preset as "cheerful", traits: {} },
         address_forms: {
@@ -113,6 +119,7 @@ export function Onboarding({ api }: { api: ApiClient }) {
           <input type="radio" checked={look === "animal"} onChange={() => setLook("animal")} />
           {t("factory.lookAnimal")}
         </label>
+        {look === "animal" && <LookPicker api={api} species={species} t={t} value={dna} onChange={setDna} />}
         <label className="row">
           <input type="radio" checked={look === "photo"} onChange={() => setLook("photo")} />
           {t("factory.lookPhoto")}

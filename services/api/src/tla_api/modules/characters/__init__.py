@@ -15,8 +15,9 @@ from ...core.events import DomainEvent, PublishedEvent, UnitOfWork
 from ...core.module import Module
 from ..account.deps import current_account
 from ..account.models import Account
+from .assembly import PartsLibrary
 from .models import Character
-from .schemas import CharacterCreate, CharacterOut, CharacterPatch
+from .schemas import AssembleIn, AssembleOut, CharacterCreate, CharacterOut, CharacterPatch
 from .service import get_owned, to_out
 
 router = APIRouter(prefix="/v1/characters", tags=["characters"])
@@ -33,6 +34,39 @@ async def _check_factory_look(
         raise AppError("factory_look_unavailable", 422)
 
 
+def _parts(c: Container) -> PartsLibrary:
+    lib = c.services.get("character_parts")
+    if lib is None:
+        lib = c.services["character_parts"] = PartsLibrary(c.settings.characters_path)
+    return lib
+
+
+def _check_dna(c: Container, family_id: str, appearance: dict[str, Any] | None) -> None:
+    from tla_contracts import CharacterDNA
+
+    raw = (appearance or {}).get("dna")
+    if raw is not None:
+        _parts(c).check(family_id, CharacterDNA.model_validate(raw))
+
+
+@router.get("/parts/{family_id}")
+async def get_parts(family_id: str, c: Container = Depends(get_container)) -> dict[str, Any]:
+    """The family's part library (for the editor), with the real number of valid combinations."""
+    parts = _parts(c)
+    lib, _ = parts.get(family_id)
+    out = lib.model_dump(mode="json", by_alias=True)
+    out["coverage"] = parts.coverage[family_id]
+    return out
+
+
+@router.post("/assemble", response_model=AssembleOut)
+async def assemble_look(
+    body: AssembleIn, acc: Account = Depends(current_account), c: Container = Depends(get_container)
+) -> AssembleOut:
+    """Propose looks from hints. Deterministic and free: nothing is generated or saved."""
+    return AssembleOut(looks=_parts(c).assemble(body.family_id.value, body.hints, body.count))
+
+
 @router.post("", response_model=CharacterOut, status_code=201)
 async def create_character(
     body: CharacterCreate, acc: Account = Depends(current_account), c: Container = Depends(get_container)
@@ -43,6 +77,7 @@ async def create_character(
         if await uow.session.scalar(select(Character.id).where(Character.owner_id == acc.id)):
             raise Conflict("character_limit")
         await _check_factory_look(c, uow, acc.id, body.appearance.factory_job_id)
+        _check_dna(c, body.family_id.value, body.appearance.model_dump(mode="json"))
         ch = Character(
             owner_id=acc.id,
             name=body.name.strip(),
@@ -102,6 +137,7 @@ async def patch_character(
             raise Conflict("version_conflict", current=ch.version)
         if body.appearance is not None:
             await _check_factory_look(c, uow, acc.id, body.appearance.factory_job_id)
+            _check_dna(c, ch.family_id, body.appearance.model_dump(mode="json"))
         changed = body.model_dump(exclude_unset=True, exclude={"version"}, mode="json")
         for key, value in changed.items():
             setattr(ch, key, value)

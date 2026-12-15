@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from tla_behavior.model import TRAIT_KEYS
-from tla_contracts import FamilyId, Locale
+from tla_contracts import CharacterDNA, FamilyId, Locale, StyleHints
 
 HEX = r"^#[0-9a-fA-F]{6}$"
 
@@ -18,6 +18,8 @@ class Appearance(BaseModel):
     morphs: dict[str, float] = Field(default_factory=dict)
     # Look generated from the owner's photo by the Character Factory (GET /v1/factory/jobs/{id}).
     factory_job_id: uuid.UUID | None = None
+    # Assembled look (spec v0.4 §19): approved parts, morphs and palette. Checked by the server on save.
+    dna: CharacterDNA | None = None
 
     @field_validator("colors")
     @classmethod
@@ -122,3 +124,13 @@ class CharacterOut(BaseModel):
     address_forms: AddressForms
     version: int
     created_at: str
+
+
+class AssembleIn(BaseModel):
+    family_id: FamilyId = FamilyId.chibi_biped_v1
+    hints: StyleHints = Field(default_factory=StyleHints)
+    count: int = Field(3, ge=1, le=6)
+
+
+class AssembleOut(BaseModel):
+    looks: list[CharacterDNA]
