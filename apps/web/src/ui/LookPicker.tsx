@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApiClient, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
+import { createTurntable, type Turntable } from "../render/turntable";
 
 /** Style words the assembler understands (the part library's vocabulary, a friendly subset). */
 export const STYLE_WORDS = ["cute", "sleepy", "sporty", "elegant", "cheeky", "fluffy"] as const;
@@ -25,6 +26,33 @@ export function LookPicker({
   const [style, setStyle] = useState<string>("cute");
   const [seed, setSeed] = useState<number | undefined>(undefined);
   const [looks, setLooks] = useState<CharacterDNA[]>([]);
+  const [thumbs, setThumbs] = useState<(string | null)[]>([]);
+  const stage = useRef<HTMLDivElement>(null);
+  const table = useRef<Turntable | null>(null);
+
+  // One turntable (one WebGL context) for the live preview and the thumbnails.
+  useEffect(() => {
+    if (!stage.current) return;
+    try {
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      table.current = createTurntable(stage.current, { reducedMotion });
+    } catch (e) {
+      console.warn("3D preview unavailable; showing colour swatches", e);
+    }
+    return () => {
+      table.current?.dispose();
+      table.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const tt = table.current;
+    setThumbs(tt ? looks.map((dna) => tt.snapshot(dna)) : []);
+  }, [looks]);
+
+  useEffect(() => {
+    table.current?.show(value);
+  }, [value]);
 
   useEffect(() => {
     let live = true;
@@ -56,6 +84,7 @@ export function LookPicker({
           </button>
         ))}
       </div>
+      <div className="turntable" ref={stage} data-testid="look-preview" title={t("look.drag")} />
       <div className="row">
         {looks.map((dna, i) => (
           <button
@@ -66,9 +95,13 @@ export function LookPicker({
             aria-label={t("look.option", { n: String(i + 1) })}
             onClick={() => onChange(dna)}
           >
-            {(["fur", "belly", "accent"] as const).map((c) => (
-              <span key={c} className="dot" style={{ background: dna.palette[c] ?? "#ccc" }} />
-            ))}
+            {thumbs[i] ? (
+              <img src={thumbs[i]!} alt="" width={64} height={64} />
+            ) : (
+              (["fur", "belly", "accent"] as const).map((c) => (
+                <span key={c} className="dot" style={{ background: dna.palette[c] ?? "#ccc" }} />
+              ))
+            )}
           </button>
         ))}
         <button type="button" className="chip" onClick={() => setSeed(Math.floor(Math.random() * 2 ** 31))}>

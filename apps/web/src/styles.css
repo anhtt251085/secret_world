@@ -98,3 +98,7 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .looks .chip.on, .looks .look.on { outline: 2px solid #ff6fae; }
 .looks .look { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 12px; }
 .looks .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.15); }
+.looks .turntable { width: 220px; height: 220px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff 0 35%, #ffeef5 70%, #ffe0ec); cursor: grab; touch-action: none; overflow: hidden; }
+.looks .turntable:active { cursor: grabbing; }
+.looks .look img { width: 64px; height: 64px; display: block; }
+.looks .look:has(img) { padding: 2px; background: #fff; }

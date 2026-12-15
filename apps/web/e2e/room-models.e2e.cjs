@@ -39,7 +39,17 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".looks .chip").nth(1).click();
   await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option]").length === 3);
   await page.locator("[data-testid=look-option]").nth(1).click();
-  await page.screenshot({ path: path.join(OUT, "e2e-looks.png") });
+  // 3D turntable preview of the chosen look, and rendered thumbnails on the three options.
+  await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option] img").length === 3);
+  await page.waitForSelector("[data-testid=look-preview] canvas");
+  const tt = await page.locator("[data-testid=look-preview]").boundingBox();
+  await page.mouse.move(tt.x + tt.width * 0.3, tt.y + tt.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(tt.x + tt.width * 0.7, tt.y + tt.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks.png") });
+  step("look picker: turntable preview and 3 rendered thumbnails");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();
