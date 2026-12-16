@@ -178,3 +178,13 @@ def test_coverage_matches_brute_force():
     assert got == {sp: _brute_force(LIB, sp) for sp in LIB.species}
     # The raw product overstates variety: conflicts and per-species parts cut it down.
     assert got["bunny"] < 2 * 2 * 2 * 2 * 2 * 1 * 1 * 2 * 2
+
+
+def test_later_looks_change_visible_parts_and_palettes():
+    looks = assemble(LIB, Hints(species="bunny", tags=("sleepy",), seed=11), 3)
+    assert len(looks) == 3
+    assert looks[0].parts["ears"] == "ears_bunny_lop@1"  # the best match still comes first
+    visible = [tuple(d.parts.get(s) for s in ("ears", "eyes", "tuft", "pattern")) for d in looks]
+    for a, b in itertools.combinations(visible, 2):
+        assert sum(x != y for x, y in zip(a, b, strict=True)) >= 2, visible
+    assert len({d.palette["fur"] for d in looks}) == 3

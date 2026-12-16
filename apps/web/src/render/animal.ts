@@ -39,11 +39,30 @@ export const SPECIES_FAMILY: Record<Species, string> = {
   bear: "pet_bear_v1",
 };
 
+/** Ear shapes. "default" is each species' own shape; the others come from assembled looks. */
+export type EarStyle = "default" | "fold" | "long" | "lop" | "small" | "perk";
+export type EyeStyle = "round" | "sparkle" | "sleepy" | "star";
+export type TuftStyle = "none" | "curl" | "spiky" | "fringe";
+export const EAR_STYLES: EarStyle[] = ["default", "fold", "long", "lop", "small", "perk"];
+export const EYE_STYLES: EyeStyle[] = ["round", "sparkle", "sleepy", "star"];
+export const TUFT_STYLES: TuftStyle[] = ["none", "curl", "spiky", "fringe"];
+
 export interface AnimalLook {
   species: Species;
   fur?: string;
   accent?: string;
   pattern?: Pattern;
+  ears?: EarStyle;
+  eyes?: EyeStyle;
+  tuft?: TuftStyle;
+  /** Iris colour. */
+  eyeColor?: string;
+}
+
+/** Ears that hang and swing (instead of standing up and tilting). */
+export function floppyEars(look: Pick<AnimalLook, "species" | "ears">): boolean {
+  const ears = look.ears ?? "default";
+  return ears === "lop" || (look.species === "dog" && ears === "default");
 }
 
 /** Default palette per species, and bold fur swatches for onboarding. */
@@ -412,6 +431,8 @@ interface Eye {
   brow: THREE.Group;
   browBase: THREE.Vector3;
   cross: THREE.Group;
+  /** Added to the lid angle at rest (sleepy eyes sit half-closed). */
+  lidBias: number;
 }
 
 export interface Rig {
@@ -429,6 +450,8 @@ export interface Rig {
   earR: THREE.Group;
   tail: THREE.Group[];
   eyes: Eye[];
+  /** Hair tuft on the crown (hidden under hats). */
+  tuft: THREE.Group;
   stars: THREE.Group;
   top: THREE.Object3D;
   face: THREE.Mesh;
@@ -450,7 +473,26 @@ function onSkull(x: number, y: number, inset = 0): THREE.Vector3 {
   return new THREE.Vector3(x, SKULL_Y + y, z - inset);
 }
 
-function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: string, brows = INK): Eye {
+function starShape(points = 5, outer = 1, inner = 0.45): THREE.Shape {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= points * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = Math.PI / 2 + (i * Math.PI) / points;
+    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return shape;
+}
+
+function buildEye(
+  side: 1 | -1,
+  radius: number,
+  at: THREE.Vector3,
+  lidColor: string,
+  brows = INK,
+  style: EyeStyle = "round",
+  irisColor = "#141016",
+): Eye {
   const group = new THREE.Group();
   group.name = side > 0 ? "eyeL" : "eyeR";
   group.position.copy(at);
@@ -461,11 +503,33 @@ function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: str
   const pupil = new THREE.Group();
   pupil.name = "pupil";
   const disc = new THREE.Group();
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: "#141016" }));
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: irisColor }));
   iris.scale.set(1, 1, 0.35);
-  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
-  shine.position.set(0.38, 0.38, 0.32);
-  disc.add(iris, shine);
+  disc.add(iris);
+  if (style === "star") {
+    // A bright star in each eye instead of a round highlight.
+    const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape()), new THREE.MeshBasicMaterial({ color: "#fff6c2" }));
+    star.name = "eye_star";
+    star.scale.setScalar(0.62);
+    star.position.z = 0.37;
+    disc.add(star);
+  } else {
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+    shine.position.set(0.38, 0.38, 0.32);
+    disc.add(shine);
+  }
+  if (style === "sparkle") {
+    // Big anime sparkle: a second, smaller highlight low on the other side, and a lighter ring.
+    const small = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+    small.name = "eye_sparkle";
+    small.position.set(-0.36, -0.34, 0.33);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.72, 0.86, 32),
+      new THREE.MeshBasicMaterial({ color: shade(irisColor, 0.45), transparent: true, opacity: 0.8 }),
+    );
+    ring.position.z = 0.36;
+    disc.add(small, ring);
+  }
   disc.position.z = radius * 0.93;
   disc.scale.setScalar(radius * 0.46);
   pupil.add(disc);
@@ -501,7 +565,8 @@ function buildEye(side: 1 | -1, radius: number, at: THREE.Vector3, lidColor: str
   brow.rotation.order = "ZXY";
   const browBase = at.clone().add(new THREE.Vector3(side * 0.005, radius + 0.03, -radius * 0.25));
   brow.position.copy(browBase);
-  return { side, radius, group, pupil, pupilDisc: disc, lid, brow, browBase, cross };
+  const lidBias = style === "sleepy" ? 0.85 : 0;
+  return { side, radius, group, pupil, pupilDisc: disc, lid, brow, browBase, cross, lidBias };
 }
 
 function buildRig(look: Required<AnimalLook>): Rig {
@@ -584,12 +649,15 @@ function buildRig(look: Required<AnimalLook>): Rig {
   // Slightly mismatched eyes read as goofier than a perfect pair.
   const lidColor = look.pattern === "eye_patch" ? markingColor(fur) : shade(fur, -0.06);
   const eyes: Eye[] = [];
-  for (const [side, r, dy] of [
+  const eyeScale = { round: 1, sparkle: 1.13, sleepy: 0.96, star: 1.06 }[look.eyes];
+  for (const [side, r0, dy] of [
     [1, 0.082, 0.05],
     [-1, 0.07, 0.04],
   ] as const) {
+    const r = r0 * eyeScale;
     const at = onSkull(side * 0.092, dy, r * 0.3);
-    const eye = buildEye(side, r, at, side > 0 ? lidColor : shade(fur, -0.06), browColor(fur));
+    const lid = side > 0 ? lidColor : shade(fur, -0.06);
+    const eye = buildEye(side, r, at, lid, browColor(fur), look.eyes, look.eyeColor);
     head.add(eye.group, eye.brow);
     eyes.push(eye);
   }
@@ -606,7 +674,76 @@ function buildRig(look: Required<AnimalLook>): Rig {
     earL = earPivot(1, make(1), at(1));
     earR = earPivot(-1, make(-1), at(-1));
   };
-  if (species === "cat") {
+  const earStyle = look.ears;
+  if (earStyle === "fold") {
+    // Small ears folded forward over the head.
+    mkEars(
+      (side) => {
+        const g = new THREE.Group();
+        const outer = part(new THREE.ConeGeometry(0.1, 0.12, 24), fur, "ear");
+        outer.scale.z = 0.55;
+        const inner = part(new THREE.ConeGeometry(0.06, 0.075, 24), accent, "ear_inner", { outline: false });
+        inner.scale.z = 0.35;
+        inner.position.set(0, -0.014, 0.028);
+        g.add(outer, inner);
+        g.position.y = 0.05;
+        g.rotation.set(0.75, 0, side * -0.55);
+        return g;
+      },
+      (side) => [side * 0.16, 0.19, 0.03],
+    );
+  } else if (earStyle === "long") {
+    // Tall, straight bunny ears.
+    mkEars(
+      (side) => {
+        const g = new THREE.Group();
+        const outer = part(new THREE.CapsuleGeometry(0.05, 0.32, 8, 16), fur, "ear");
+        outer.scale.z = 0.5;
+        const inner = part(new THREE.CapsuleGeometry(0.029, 0.25, 8, 16), accent, "ear_inner", { outline: false });
+        inner.scale.z = 0.35;
+        inner.position.z = 0.022;
+        g.add(outer, inner);
+        g.position.y = 0.2;
+        g.rotation.z = side * -0.07;
+        return g;
+      },
+      (side) => [side * 0.075, 0.2, -0.03],
+    );
+  } else if (earStyle === "lop") {
+    // Lop ears hanging down beside the face.
+    mkEars(
+      (side) => {
+        const g = new THREE.Group();
+        const outer = part(new THREE.CapsuleGeometry(0.07, 0.2, 8, 16), fur, "ear");
+        outer.scale.x = 0.6;
+        const inner = part(new THREE.CapsuleGeometry(0.042, 0.15, 8, 16), accent, "ear_inner", { outline: false });
+        inner.scale.x = 0.35;
+        inner.position.x = side * 0.03;
+        g.add(outer, inner);
+        g.position.y = -0.13;
+        g.rotation.z = side * 0.22;
+        return g;
+      },
+      (side) => [side * 0.255, 0.12, 0.03],
+    );
+  } else if (earStyle === "perk") {
+    // Pointed, upright dog ears.
+    mkEars(
+      (side) => {
+        const g = new THREE.Group();
+        const outer = part(new THREE.ConeGeometry(0.095, 0.19, 24), shade(fur, -0.12), "ear");
+        outer.scale.z = 0.5;
+        const inner = part(new THREE.ConeGeometry(0.055, 0.12, 24), accent, "ear_inner", { outline: false });
+        inner.scale.z = 0.35;
+        inner.position.set(0, -0.02, 0.026);
+        g.add(outer, inner);
+        g.position.y = 0.08;
+        g.rotation.z = side * -0.2;
+        return g;
+      },
+      (side) => [side * 0.15, 0.17, -0.02],
+    );
+  } else if (species === "cat") {
     mkEars(
       (side) => {
         const g = new THREE.Group();
@@ -661,12 +798,45 @@ function buildRig(look: Required<AnimalLook>): Rig {
         inner.position.z = 0.032;
         g.add(outer, inner);
         g.rotation.z = side * -0.2;
+        if (earStyle === "small") g.scale.setScalar(0.55);
         return g;
       },
-      (side) => [side * 0.18, 0.17, -0.02],
+      (side) => (earStyle === "small" ? [side * 0.15, 0.205, -0.02] : [side * 0.18, 0.17, -0.02]),
     );
   }
   body.add(head);
+
+  // Hair tuft on the crown or forehead.
+  const tuft = new THREE.Group();
+  tuft.name = "tuft";
+  const hair = shade(fur, -0.08);
+  if (look.tuft === "curl") {
+    // A cowlick: a loop facing forward on top of the head.
+    const curl = part(new THREE.TorusGeometry(0.042, 0.017, 10, 28, Math.PI * 1.65), hair, "tuft_curl");
+    curl.rotation.set(-0.25, 0, -0.9);
+    curl.position.set(0.01, SKULL_Y + HEAD_R * SKULL_SCALE.y + 0.035, 0.03);
+    tuft.add(curl);
+  } else if (look.tuft === "spiky") {
+    for (const [x, tilt, h] of [
+      [-0.045, 0.45, 0.09],
+      [0, 0, 0.12],
+      [0.045, -0.45, 0.09],
+    ] as const) {
+      const spike = part(new THREE.ConeGeometry(0.03, h, 12), hair, "tuft_spike");
+      spike.position.set(x, SKULL_Y + HEAD_R * SKULL_SCALE.y + h * 0.35, 0.01);
+      spike.rotation.z = tilt;
+      tuft.add(spike);
+    }
+  } else if (look.tuft === "fringe") {
+    for (const x of [-0.11, -0.04, 0.04, 0.11]) {
+      const lock = part(new THREE.SphereGeometry(0.05, 14, 10), hair, "tuft_fringe");
+      lock.scale.set(0.85, 1.25, 0.5);
+      lock.position.copy(onSkull(x, 0.18, -0.004));
+      lock.rotation.z = -x * 1.6;
+      tuft.add(lock);
+    }
+  }
+  head.add(tuft);
 
   // Tail: a chain of segments that wag (cat: long and curly, dog: short, bunny/bear: pompom).
   const tail: THREE.Group[] = [];
@@ -711,7 +881,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
 
   return {
     root, body, torso, head, skull, armL, armR, legL, legR, feet,
-    earL: earL!, earR: earR!, tail, eyes, stars, top, face,
+    earL: earL!, earR: earR!, tail, eyes, tuft, stars, top, face,
   };
 }
 
@@ -899,6 +1069,10 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
     fur: input.fur ?? style.fur,
     accent: input.accent ?? style.accent,
     pattern: input.pattern ?? "solid",
+    ears: input.ears ?? "default",
+    eyes: input.eyes ?? "round",
+    tuft: input.tuft ?? "none",
+    eyeColor: input.eyeColor ?? "#141016",
   };
   const rig = buildRig(look);
   // Scale by the head top (not the ears) so every species reads at the same size.
@@ -948,6 +1122,7 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
       const w = buildWearable(sku, rig);
       if (w) worn.set(sku, w);
     }
+    rig.tuft.visible = !worn.has("hat_straw");
     const shod = [...worn.values()].some((w) => w.hidesFeet);
     rig.feet.forEach((f) => (f.visible = !shod));
     if (tummy) tummy.visible = ![...worn.values()].some((w) => w.coversTummy);
@@ -1066,7 +1241,7 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
       // Ears: mood lift, plus an occasional twitch of one ear.
       if (t > earTwitch.at + 0.25) earTwitch = { side: Math.random() < 0.5 ? 1 : -1, at: t + 3 + Math.random() * 4 };
       const twitch = t > earTwitch.at && t < earTwitch.at + 0.25 ? Math.sin(((t - earTwitch.at) / 0.25) * Math.PI) * 0.35 : 0;
-      const floppy = look.species === "dog";
+      const floppy = floppyEars(look);
       for (const [ear, side] of [
         [rig.earL, 1],
         [rig.earR, -1],
@@ -1123,7 +1298,8 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
         eye.cross.rotation.z = face.dizzy ? t * 3 * eye.side : 0;
 
         const j = eye.side > 0 ? 0 : 1;
-        const lidWant = face.blink ? Math.PI / 2 : face.dizzy ? -0.4 : acting.lid[j];
+        const rest = Math.min(Math.PI / 2 - 0.35, acting.lid[j] + eye.lidBias);
+        const lidWant = face.blink ? Math.PI / 2 : face.dizzy ? -0.4 : rest;
         lids[i] += (lidWant - lids[i]) * Math.min(1, dt * (face.blink ? 40 : 12));
         eye.lid.rotation.x = lids[i];
 

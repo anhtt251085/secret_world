@@ -4,7 +4,8 @@
  * Query: ?mode=species (default) | expressions | outfits | concepts&c=<base64url JSON cells>
  * (from research/factory/try_factory.py) | glb&src=a.glb,b.glb (named-parts models)
  * | gen&src=x.glb&concept=c.png&faces=joy:j.png,blink:b.png,… (Factory output with face sprites;
- * add &shot=1 for a plain front render of the raw model) ; &walk=1 to animate.
+ * add &shot=1 for a plain front render of the raw model) | parts (every ear, eye and tuft style of the
+ * assembled-look placeholder) ; &walk=1 to animate.
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -47,6 +48,16 @@ if (mode === "gen") {
   const raw = atob((q.get("c") ?? "").replace(/-/g, "+").replace(/_/g, "/"));
   for (const c of JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, (ch) => ch.charCodeAt(0)))) as Cell[])
     cells.push(c);
+} else if (mode === "parts") {
+  const ears: [AnimalLook["species"], NonNullable<AnimalLook["ears"]>][] = [
+    ["cat", "default"], ["cat", "fold"], ["bunny", "long"], ["bunny", "lop"],
+    ["bear", "default"], ["bear", "small"], ["dog", "default"], ["dog", "perk"],
+  ];
+  for (const [species, e] of ears) cells.push({ look: { species, ears: e }, label: `${species} ears: ${e}` });
+  for (const e of ["round", "sparkle", "sleepy", "star"] as const)
+    cells.push({ look: { species: "cat", eyes: e, eyeColor: "#3b2a3f" }, label: `eyes: ${e}` });
+  for (const t of ["none", "curl", "spiky", "fringe"] as const)
+    cells.push({ look: { species: "bear", tuft: t }, label: `tuft: ${t}` });
 } else if (mode === "expressions") {
   for (const e of ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy"])
     cells.push({ look: { species: SPECIES[cells.length % 4] }, emotion: e, label: e });

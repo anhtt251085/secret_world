@@ -130,8 +130,8 @@ export function createTurntable(host: HTMLElement, opts: { reducedMotion?: boole
     const prevRatio = renderer.getPixelRatio();
     const prevAspect = camera.aspect;
     const prevPos = camera.position.clone();
-    camera.position.set(0, 0.8, 2.15); // closer framing for small thumbnails
-    camera.lookAt(TARGET);
+    camera.position.set(0, 0.86, 2.4); // closer framing for small thumbnails, room for tall ears
+    camera.lookAt(TARGET.x, TARGET.y + 0.08, TARGET.z);
     const hidden = live?.avatar.object;
     if (hidden) hidden.visible = false;
     const holder = new THREE.Group();

@@ -183,7 +183,9 @@ def color_distance(a: str, b: str) -> float:
     return math.dist(_lab(a), _lab(b))
 
 
-def _palette_for(lib: Library, species: str, colors: Sequence[str], k: int, seed: int) -> dict[str, str]:
+def _palette_for(
+    lib: Library, species: str, colors: Sequence[str], k: int, seed: int, taken: frozenset[str] = frozenset()
+) -> dict[str, str]:
     base = dict(lib.species[species])
     if not lib.palettes:
         return base
@@ -198,20 +200,37 @@ def _palette_for(lib: Library, species: str, colors: Sequence[str], k: int, seed
         return merged
     if k == 0:
         return base
-    i = int(rand(seed, 7_000 + k) * len(lib.palettes))
-    return {**base, **lib.palettes[i]}
+    # Later looks walk through the curated swatches from a seeded start, so no two share a palette.
+    start = int(rand(seed, 7_000) * len(lib.palettes))
+    order = [lib.palettes[(start + k - 1 + i) % len(lib.palettes)] for i in range(len(lib.palettes))]
+    fresh = next((p for p in order if p.get("fur") not in taken), order[0])
+    return {**base, **fresh}
 
 
 # --- assembly ---------------------------------------------------------------------------------------------
 
 
-def _score(part: Part, tags: frozenset[str], seed: int, k: int) -> float:
+# Slots that change a character's silhouette or face the most: later looks should vary these first.
+VISIBLE_SLOTS = frozenset({"ears", "eyes", "tuft", "pattern"})
+REPEAT_PENALTY_VISIBLE = 2.5  # more than one matching style word, so a fresh visible part wins
+REPEAT_PENALTY = 0.8
+
+
+def _score(part: Part, tags: frozenset[str], seed: int, k: int, used: Mapping[str, int]) -> float:
     jitter = rand(seed, seed_from(f"{k}:{part.ref}"))  # ties break differently for each look
-    return 2.0 * len(part.tags & tags) + 0.9 * jitter
+    repeat = REPEAT_PENALTY_VISIBLE if part.slot in VISIBLE_SLOTS else REPEAT_PENALTY
+    return 2.0 * len(part.tags & tags) + 0.9 * jitter - repeat * used.get(part.ref, 0)
 
 
 def _search(
-    lib: Library, species: str, body: str, hints: Hints, seed: int, k: int, beam: int
+    lib: Library,
+    species: str,
+    body: str,
+    hints: Hints,
+    seed: int,
+    k: int,
+    beam: int,
+    used: Mapping[str, int],
 ) -> list[Part] | None:
     tags = frozenset(hints.tags)
     states: list[tuple[float, list[Part]]] = [(0.0, [])]
@@ -227,7 +246,7 @@ def _search(
                     continue
                 nxt.append((score, chosen))  # optional slot left empty
                 continue
-            nxt.extend((score + _score(p, tags, seed, k), [*chosen, p]) for p in fitting)
+            nxt.extend((score + _score(p, tags, seed, k, used), [*chosen, p]) for p in fitting)
         if not nxt:
             return None
         nxt.sort(key=lambda s: (-s[0], [p.ref for p in s[1]]))
@@ -273,12 +292,13 @@ def assemble(lib: Library, hints: Hints, count: int = 3, beam: int = 24) -> list
     species = _pick_species(lib, hints, seed)
     looks: list[Dna] = []
     seen: set[tuple[str, ...]] = set()
+    used: dict[str, int] = {}  # parts already shown in earlier looks (diversity)
     for k in range(count * 4):
         if len(looks) >= count:
             break
         pick = 0 if k == 0 else int(rand(seed, 500 + k) * len(lib.body_variants))
         body = hints.body_variant or lib.body_variants[pick]
-        chosen = _search(lib, species, body, hints, seed, k, beam)
+        chosen = _search(lib, species, body, hints, seed, k, beam, used)
         if chosen is None:
             continue
         key = (body, *sorted(p.ref for p in chosen))
@@ -290,11 +310,20 @@ def assemble(lib: Library, hints: Hints, count: int = 3, beam: int = 24) -> list
             body_variant=body,
             parts={p.slot: p.ref for p in chosen},
             morphs=_morphs(lib, seed, k),
-            palette=_palette_for(lib, species, hints.colors, len(looks), seed),
+            palette=_palette_for(
+                lib,
+                species,
+                hints.colors,
+                len(looks),
+                seed,
+                frozenset(d.palette.get("fur", "") for d in looks),
+            ),
             seed=seed,
         )
         if not validate(lib, dna):  # the search only builds valid looks; this guards future edits
             looks.append(dna)
+            for p in chosen:
+                used[p.ref] = used.get(p.ref, 0) + 1
     return looks
 
 
