@@ -42,6 +42,12 @@ class Gesture(StrEnum):
     shake_head = "shake_head"
     laugh = "laugh"
     think = "think"
+    dance = "dance"
+    cheer = "cheer"
+    bow = "bow"
+    twirl = "twirl"
+    shy = "shy"
+    clap = "clap"
 
 
 class ProposedAction(BaseModel):

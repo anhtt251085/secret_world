@@ -16,6 +16,15 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   floor, furniture and toys as painted cut-out cards, and one fixed three-quarter view (zoom only).
   Walking rules are the same as v1. The neon districts are still the v1 3D city.
 - Lively poses: a wink, leg kicks on hops, a hand held out (preview reactions and room idle poses).
+- Motion library (`render/chibiMotion.ts`), shared by the preview and the room: 14 clips (wave, jump,
+  hop, kick, offer, tilt, twirl, cheer, dance, shy, bow, clap, stretch with a yawn, glance) that ease in
+  and out of the rest pose. They include eye glances, new shy and sleepy expressions, and a "zzz" emote.
+  The preview cycles through all of them on taps. In the room the character plays idle routines when
+  left alone (stretch, glance, twirl, dance, shy) without repeating one twice in a row, glances around,
+  shifts her weight, hops when she turns round, and skips when happy.
+- Dialogue gestures: the contract adds dance, cheer, bow, twirl, shy and clap. The offline scripted LLM
+  bows to thanks, goes shy at compliments, cheers at "yay"/"すごい"/"tuyệt", twirls when asked to spin,
+  and dances when asked to dance.
 - The "magic" outfit set (catalog collection `magic`): the little witch dress (starry purple, lilac
   petticoat), the floppy witch hat with a star charm, and a hooded cape on its own bone that sways and
   flares. The hood goes up when no hat is worn and leaves openings for the animal ears; with a hat it

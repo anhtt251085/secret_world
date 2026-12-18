@@ -149,6 +149,70 @@ describe("lively poses", () => {
   });
 });
 
+describe("rich motions", () => {
+  const make = () => createChibiAvatar(toChibi({ species: "cat" }, { hair: "twintails" }), { height: 1.15 });
+  const squash = (a: ReturnType<typeof make>) => a.object.getObjectByName("squash")!;
+
+  it("plays the new dialogue gestures as motion clips with their faces", () => {
+    for (const [g, expr] of [
+      ["dance", "joy"],
+      ["cheer", "joy"],
+      ["bow", "calm"],
+      ["shy", "shy"],
+      ["clap", "joy"],
+    ] as const) {
+      const a = make();
+      expect(a.playGesture(g)).toBe("procedural");
+      for (let i = 0; i < 15; i++) a.update(1 / 30);
+      expect(a.faceState.clip, g).toBe(g);
+      expect(a.faceState.expression, g).toBe(expr);
+      for (let i = 0; i < 40; i++) a.update(0.1);
+      expect(a.faceState.clip, g).toBeNull();
+      a.dispose();
+    }
+  });
+
+  it("spins round in a twirl, mirroring the body halfway", () => {
+    const a = make();
+    a.playGesture("twirl");
+    let minScale = 1;
+    for (let i = 0; i < 50; i++) {
+      a.update(1 / 30);
+      minScale = Math.min(minScale, squash(a).scale.x);
+    }
+    expect(minScale).toBeLessThan(-0.8);
+    a.dispose();
+  });
+
+  it("bows by dipping the head, shy glances away with the hands together", () => {
+    const a = make();
+    const neckY = a.object.getObjectByName("neck")!.position.y;
+    a.playGesture("bow");
+    for (let i = 0; i < 24; i++) a.update(1 / 30);
+    expect(a.object.getObjectByName("neck")!.position.y).toBeLessThan(neckY - 0.03);
+    for (let i = 0; i < 30; i++) a.update(0.1);
+    a.playGesture("shy");
+    for (let i = 0; i < 30; i++) a.update(1 / 30);
+    expect(a.faceState.look).toBe(-1);
+    expect(a.object.getObjectByName("armL")!.rotation.z).toBeGreaterThan(0.4); // hand comes in front
+    a.dispose();
+  });
+
+  it("plays idle routines and glances around when left alone", () => {
+    const a = make();
+    const clips = new Set<string>();
+    let glanced = false;
+    for (let i = 0; i < 3000; i++) {
+      a.update(0.1);
+      if (a.faceState.clip) clips.add(a.faceState.clip);
+      if (!a.faceState.clip && a.faceState.look !== 0) glanced = true;
+    }
+    expect(clips.size).toBeGreaterThan(1);
+    expect(glanced).toBe(true);
+    a.dispose();
+  });
+});
+
 describe("hop curve", () => {
   it("crouches first, stretches in the air and squashes on landing", () => {
     expect(hopCurve(0.1).sy).toBeLessThan(1);

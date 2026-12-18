@@ -20,6 +20,13 @@ INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("sit", ("sit", "座", "ngồi", "ngoi")),
     ("play", ("play", "ball", "遊", "ボール", "chơi", "bóng", "choi")),
 ]
+# Little reactions: words that make the character play a gesture with a matching line.
+REACTIONS: list[tuple[str, tuple[str, ...]]] = [
+    ("bow", ("thank", "ありがとう", "cảm ơn", "cam on")),
+    ("shy", ("cute", "kawaii", "かわいい", "可愛い", "dễ thương", "de thuong")),
+    ("cheer", ("yay", "congrat", "やった", "すごい", "tuyệt", "tuyet", "hoan hô", "hoan ho")),
+    ("twirl", ("spin", "twirl", "turn around", "回って", "くるっと", "xoay")),
+]
 GREETINGS = ("hello", "hi", "hey", "こんにちは", "おはよう", "こんばんは", "xin chào", "chào", "chao")
 NAME_PATTERNS = (
     re.compile(r"my name is\s+([^\s.,!?]{1,32})", re.I),
@@ -38,18 +45,30 @@ LINES = {
         "greet": "Hi! It's nice to see you.",
         "default": "I'm listening. Tell me more?",
         "name": "Nice to meet you, {name}!",
+        "bow": "You're welcome! Thank you too.",
+        "shy": "Ehehe... thank you!",
+        "cheer": "Yay! That's great!",
+        "twirl": "Like this? Ta-da!",
     },
     "ja": {
         "action": "うん、{verb}ね！",
         "greet": "こんにちは！会えてうれしいな。",
         "default": "うんうん、もっと聞かせて？",
         "name": "よろしくね、{name}！",
+        "bow": "どういたしまして！こちらこそありがとう。",
+        "shy": "えへへ…ありがとう！",
+        "cheer": "やったー！すごいね！",
+        "twirl": "こうかな？じゃーん！",
     },
     "vi": {
         "action": "Được nè, mình {verb} nha!",
         "greet": "Chào bạn! Gặp bạn vui quá.",
         "default": "Mình đang nghe nè, kể thêm đi?",
         "name": "Rất vui được làm quen, {name}!",
+        "bow": "Không có gì nè! Cảm ơn bạn nha.",
+        "shy": "Hihi... cảm ơn bạn!",
+        "cheer": "Yeah! Tuyệt quá!",
+        "twirl": "Như vầy hả? Ta-da!",
     },
 }
 
@@ -84,9 +103,15 @@ class ScriptedLLM:
                 break
         else:
             intent = next((a for a, words in INTENTS if any(w in folded for w in words)), None)
+            reaction = next((g for g, words in REACTIONS if any(w in folded for w in words)), None)
             if intent:
                 proposal["speech"] = LINES[lang]["action"].format(verb=VERBS[lang][intent])
                 proposal["action"] = {"type": intent}
+                if intent == "dance":
+                    proposal["gesture"] = "dance"
+            elif reaction:
+                proposal["speech"] = LINES[lang][reaction]
+                proposal["gesture"] = reaction
             elif any(re.search(rf"(^|\W){re.escape(g)}(\W|$)", folded) for g in GREETINGS):
                 proposal["speech"] = LINES[lang]["greet"]
                 proposal["gesture"] = "wave"

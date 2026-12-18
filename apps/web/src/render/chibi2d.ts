@@ -14,11 +14,12 @@
 import type { AnimalLook } from "./animal";
 import { type DnaLike, dnaLook, partId } from "./dnaLook";
 import { mix } from "./layered2d";
+import { type ChibiClip, CLIPS, restPose, STAGE_REACTIONS } from "./chibiMotion";
 
-export type Expression = "neutral" | "joy" | "surprise" | "sadness" | "curious" | "calm" | "dizzy";
-export const EXPRESSIONS: Expression[] = ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy"];
-export type Emote = "heart" | "sparkle" | "sweat" | "exclaim" | "question" | "note" | "anger" | "swirl";
-export const EMOTES: Emote[] = ["heart", "sparkle", "sweat", "exclaim", "question", "note", "anger", "swirl"];
+export type Expression = "neutral" | "joy" | "surprise" | "sadness" | "curious" | "calm" | "dizzy" | "shy" | "sleepy";
+export const EXPRESSIONS: Expression[] = ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy", "shy", "sleepy"];
+export type Emote = "heart" | "sparkle" | "sweat" | "exclaim" | "question" | "note" | "anger" | "swirl" | "zzz";
+export const EMOTES: Emote[] = ["heart", "sparkle", "sweat", "exclaim", "question", "note", "anger", "swirl", "zzz"];
 export type HairStyle = "bob" | "twintails" | "long" | "short" | "ponytail" | "buns";
 export const HAIR_STYLES: HairStyle[] = ["bob", "twintails", "long", "short", "ponytail", "buns"];
 
@@ -40,6 +41,8 @@ export interface Face {
   talk?: boolean;
   /** The character's left eye (on the viewer's right) closes in a playful wink. */
   wink?: boolean;
+  /** Where the eyes glance: -1 to the viewer's left, 1 to the right. */
+  look?: number;
 }
 
 export type ChibiBone =
@@ -318,7 +321,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   add("head", "head", `${neck}<path d="${FACE}" fill="${sk}" ${S(sol)}/>${foreheadShadow}`);
 
   // ---- face -----------------------------------------------------------------------------------------
-  add("face", "face", drawFace(look, p, face.expression ?? "neutral", !!face.blink, !!face.talk, !!face.wink));
+  add("face", "face", drawFace(look, p, face.expression ?? "neutral", !!face.blink, !!face.talk, !!face.wink, face.look ?? 0));
 
   // ---- animal ears ----------------------------------------------------------------------------------
   const style = earStyle(look);
@@ -566,7 +569,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
 }
 
 /** Eyes, brows, nose, mouth and cheeks for one expression (head space). */
-function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, talk: boolean, wink = false): string {
+function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, talk: boolean, wink = false, glance = 0): string {
   const ek = 1 + 0.4 * clamp1(look.morphs.eye_size);
   const cr = clamp1(look.morphs.cheek_roundness);
   const lash = mix(look.eyeColor, "#1c0a16", 0.72);
@@ -583,9 +586,14 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
       );
     if (expr === "dizzy")
       return g(`<path d="M0 0m-2 0a2 2 0 1 1 4 0a7 7 0 1 1 -14 0a12 12 0 1 1 24 0a17 17 0 1 1 -34 0" fill="none" stroke="${lash}" stroke-width="3.5" stroke-linecap="round"/>`);
-    const closed = (blink && !wink) || expr === "joy" || expr === "calm";
+    const closed = (blink && !wink) || expr === "joy" || expr === "calm" || expr === "sleepy";
     if (closed) {
       if (expr === "joy" && !blink) return g(`<path d="M-26 10Q0 -24 26 10" fill="none" stroke="${lash}" stroke-width="7" stroke-linecap="round"/><path d="M-24 4l-10 -4" stroke="${lash}" stroke-width="4" stroke-linecap="round"/>`);
+      // Sleepy: heavy closed lids and a little yawn tear in the corner.
+      if (expr === "sleepy")
+        return g(
+          `<path d="M-28 6Q0 16 28 6" fill="none" stroke="${lash}" stroke-width="6" stroke-linecap="round"/><path d="M-26 -6Q0 -14 24 -6" fill="none" stroke="${lash}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/><path d="M-30 12q-6 8 0 12q6 -4 0 -12z" fill="#bfe9ff" stroke="#7fc4ec" stroke-width="1.5"/>`,
+        );
       return g(
         `<path d="M-28 2Q0 18 28 2" fill="none" stroke="${lash}" stroke-width="6" stroke-linecap="round"/><path d="M-24 8l-8 7M-14 13l-4 8" stroke="${lash}" stroke-width="3" stroke-linecap="round"/>`,
       );
@@ -594,6 +602,10 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
     const irisR = surprised ? [15, 19] : [23, 31];
     const sleepy = look.eyes === "sleepy" && !surprised;
     const clip = `${p}eye${i}`;
+    // The irises and highlights move together; the right eye is mirrored, so its x shift flips.
+    const gx = (glance * 9 + (expr === "shy" ? -5 : 0)) * (i === 1 ? -1 : 1);
+    const gy = expr === "shy" ? 6 : 0;
+    const shift = (s: string) => (gx || gy ? `<g transform="translate(${n(gx)} ${gy})">${s}</g>` : s);
     const ball = "M-27 -14C-28 -34 22 -38 27 -18C31 8 25 38 0 39C-23 39 -31 12 -27 -14Z";
     const hiMain =
       look.eyes === "star"
@@ -609,14 +621,14 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
       `<clipPath id="${clip}"><path d="${ball}"/></clipPath>` +
         `<path d="${ball}" fill="#ffffff"/>` +
         `<g clip-path="url(#${clip})">` +
-        `<ellipse cx="1" cy="${surprised ? 2 : 5}" rx="${irisR[0]}" ry="${irisR[1]}" fill="url(#${p}iris)" stroke="${darkI}" stroke-width="2"/>` +
-        `<ellipse cx="1" cy="${surprised ? 0 : 2}" rx="${n(irisR[0] * 0.42)}" ry="${n(irisR[1] * 0.46)}" fill="${darkI}"/>` +
+        shift(
+          `<ellipse cx="1" cy="${surprised ? 2 : 5}" rx="${irisR[0]}" ry="${irisR[1]}" fill="url(#${p}iris)" stroke="${darkI}" stroke-width="2"/>` +
+            `<ellipse cx="1" cy="${surprised ? 0 : 2}" rx="${n(irisR[0] * 0.42)}" ry="${n(irisR[1] * 0.46)}" fill="${darkI}"/>` +
+            `<ellipse cx="2" cy="${surprised ? 14 : 26}" rx="${surprised ? 9 : 14}" ry="7" fill="${mix(look.eyeColor, "#ffffff", 0.7)}" opacity=".75"/>`,
+        ) +
         `<path d="M-34 -40H34V-8Q0 0 -34 -8Z" fill="${darkI}" opacity=".42"/>` +
-        `<ellipse cx="2" cy="${surprised ? 14 : 26}" rx="${surprised ? 9 : 14}" ry="7" fill="${mix(look.eyeColor, "#ffffff", 0.7)}" opacity=".75"/>` +
         `</g>` +
-        hiMain +
-        `<circle cx="11" cy="${surprised ? 10 : 17}" r="4.2" fill="#ffffff"/>` +
-        extra +
+        shift(hiMain + `<circle cx="11" cy="${surprised ? 10 : 17}" r="4.2" fill="#ffffff"/>` + extra) +
         lid +
         // Thick upper lash with an outer flick, thin lower lash, eyelid crease.
         `<path d="${sleepy ? "M30 -6C20 -18 -16 -20 -32 -6L-40 -12L-35 -2L-30 0C-16 -12 16 -12 28 0Z" : "M30 -14C22 -40 -16 -46 -32 -20L-42 -30L-37 -14L-43 -10L-30 -8C-17 -30 14 -31 27 -9Z"}" fill="${lash}"/>` +
@@ -629,17 +641,18 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
     const side = i ? 1 : -1;
     const by = y - 58 - (expr === "surprise" ? 8 : 0);
     // Positive tilt lowers the outer end: soft, raised inner brows read as gentle (sad when strong).
-    const tilt = expr === "sadness" ? side * 6 : expr === "curious" && i === 1 ? -5 : expr === "calm" || expr === "surprise" ? 0 : side * 1.5;
+    const tilt = expr === "sadness" ? side * 6 : expr === "shy" ? side * 4 : expr === "sleepy" ? side * 2 : expr === "curious" && i === 1 ? -5 : expr === "calm" || expr === "surprise" ? 0 : side * 1.5;
     return `<path d="M${x - 13} ${by - tilt}Q${x} ${by - 5} ${x + 13} ${by + tilt}" fill="none" stroke="${line(look.fur)}" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
   };
   const bk = 1 + 0.3 * cr;
-  const blushOn = look.cheeks !== "none" || expr === "joy";
+  const blushOn = look.cheeks !== "none" || expr === "joy" || expr === "shy";
   const blush = both(
-    `<ellipse cx="134" cy="254" rx="${n(24 * bk)}" ry="${n(12 * bk)}" fill="url(#${p}blush)" opacity="${expr === "joy" || expr === "calm" ? 1 : 0.8}"/>` +
+    `<ellipse cx="134" cy="254" rx="${n(24 * bk)}" ry="${n(12 * bk)}" fill="url(#${p}blush)" opacity="${expr === "joy" || expr === "calm" || expr === "shy" ? 1 : 0.8}"/>` +
       `<path d="M124 250l-4 8M132 250l-4 8M140 250l-4 8" stroke="${mix(look.cheekColor, "#c0306a", 0.45)}" stroke-width="2" stroke-linecap="round" opacity=".6"/>`,
   );
   const freckles = both(`<g fill="${mix(look.skin, "#7a3a2a", 0.4)}"><circle cx="126" cy="246" r="2.2"/><circle cx="136" cy="252" r="2.2"/><circle cx="144" cy="244" r="2.2"/></g>`);
-  const cheeks = look.cheeks === "freckle" ? freckles + blush : blushOn ? blush : "";
+  const flush = expr === "shy" ? `<path d="M168 244l-5 9M178 244l-5 9M222 244l5 9M232 244l5 9" stroke="${mix(look.cheekColor, "#c0306a", 0.5)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>` : "";
+  const cheeks = (look.cheeks === "freckle" ? freckles + blush : blushOn ? blush : "") + flush;
   const noseC = mix(look.skin, "#b04a5a", 0.5);
   const nose =
     look.nose === "button"
@@ -664,9 +677,11 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
   if (expr === "sadness") mouth = `<path d="M192 270Q196 263 200 266Q204 263 208 270" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
   if (expr === "curious") mouth = `<ellipse cx="205" cy="267" rx="4" ry="4.5" fill="${MOUTH}"/>`;
   if (expr === "calm") mouth = MOUTHS.smile;
+  if (expr === "shy") mouth = `<path d="M192 266q2 -3 4 0t4 0t4 0t4 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if (expr === "sleepy") mouth = `<ellipse cx="200" cy="270" rx="8" ry="11" fill="${MOUTH}" stroke="${ink}" stroke-width="2.2"/><ellipse cx="200" cy="276" rx="5" ry="4" fill="#ff8fa6"/>`;
   if (expr === "dizzy") mouth = `<path d="M187 268q4.3 -6 8.6 0t8.6 0t8.6 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
   if (wink && (expr === "neutral" || expr === "curious")) mouth = smileOpen(10, 12);
-  if (talk && expr !== "joy" && expr !== "surprise") mouth = smileOpen(8, 12);
+  if (talk && expr !== "joy" && expr !== "surprise" && expr !== "sleepy") mouth = smileOpen(8, 12);
   const showBrows = expr !== "joy" && expr !== "calm";
   return `${cheeks}${EYES.map(eye).join("")}${showBrows ? EYES.map(brow).join("") : ""}${nose}${mouth}`;
 }
@@ -690,6 +705,11 @@ export function emoteSvg(kind: Emote, at: readonly number[]): string {
       return `<path d="M${x - 4} ${y + 12}V${y - 20}L${x + 16} ${y - 14}V${y + 4}" fill="none" stroke="#2e1a24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="${x - 10}" cy="${y + 14}" rx="8" ry="6" fill="#b39dff" ${ol}/><ellipse cx="${x + 10}" cy="${y + 6}" rx="8" ry="6" fill="#b39dff" ${ol}/>`;
     case "anger":
       return `<g fill="none" stroke="#ff3b4e" stroke-width="5" stroke-linecap="round"><path d="M${x - 14} ${y - 4}q6 -2 6 -10M${x + 14} ${y - 4}q-6 -2 -6 -10M${x - 14} ${y + 4}q6 2 6 10M${x + 14} ${y + 4}q-6 2 -6 10"/></g>`;
+    case "zzz": {
+      const z = (zx: number, zy: number, s: number) =>
+        `<path d="M${zx - 7 * s} ${zy - 7 * s}h${14 * s}l${-14 * s} ${14 * s}h${14 * s}" fill="none" stroke="#2e1a24" stroke-width="${n(7 * s)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${zx - 7 * s} ${zy - 7 * s}h${14 * s}l${-14 * s} ${14 * s}h${14 * s}" fill="none" stroke="#a9c8ff" stroke-width="${n(3.6 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return z(x - 12, y + 10, 1) + z(x + 8, y - 8, 0.8) + z(x + 22, y - 24, 0.6);
+    }
     case "swirl":
       return `<path d="M${x} ${y}m-2 0a2 2 0 1 1 4 0a7 7 0 1 1 -14 0a12 12 0 1 1 24 0" fill="none" stroke="#b39dff" stroke-width="4" stroke-linecap="round"/>`;
   }
@@ -765,22 +785,6 @@ export const WEARABLES_CHIBI = [
   "cape_hooded",
 ];
 
-interface Reaction {
-  expression: Expression;
-  emote: Emote;
-  motion: "wave" | "jump" | "tilt" | "hop" | "kick" | "offer";
-  wink?: boolean;
-  seconds: number;
-}
-const REACTIONS: Reaction[] = [
-  { expression: "neutral", emote: "sparkle", motion: "wave", seconds: 1.8, wink: true },
-  { expression: "surprise", emote: "exclaim", motion: "jump", seconds: 1.3 },
-  { expression: "joy", emote: "heart", motion: "kick", seconds: 1.7 },
-  { expression: "neutral", emote: "note", motion: "offer", seconds: 1.9, wink: true },
-  { expression: "curious", emote: "question", motion: "tilt", seconds: 1.6 },
-  { expression: "joy", emote: "heart", motion: "hop", seconds: 1.6 },
-];
-
 /** A damped spring: hair, ears, tail and the ahoge lag behind the head and settle (anime follow-through). */
 export class Spring {
   x = 0;
@@ -813,12 +817,14 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
   let key: string | null = null;
   let drawn = "";
   let nextReaction = 0;
-  let reaction: Reaction | null = null;
+  let reaction: ChibiClip | null = null;
   let reactStart = -10;
   let nextBlink = 2;
   let blinking = false;
   let earTwitch = -10;
-  const face: Face & { emote: Emote | null } = { expression: "neutral", blink: false, talk: false, emote: null };
+  let nextGlance = 5;
+  const armHome = new WeakMap<Element, ChildNode | null>();
+  const face: Face & { emote: Emote | null } = { expression: "neutral", blink: false, talk: false, emote: null, look: 0 };
   const t0 = performance.now();
   const still = !!opts.reducedMotion;
   const springs = { neck: new Spring(60, 8), ear: new Spring(120, 7), hair: new Spring(50, 5), tail: new Spring(40, 4), ahoge: new Spring(140, 5), cape: new Spring(45, 5) };
@@ -838,7 +844,7 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     draw();
   };
   const react = () => {
-    reaction = REACTIONS[nextReaction++ % REACTIONS.length];
+    reaction = CLIPS[STAGE_REACTIONS[nextReaction++ % STAGE_REACTIONS.length]];
     reactStart = (performance.now() - t0) / 1000;
   };
   const show = (next: DnaLike | null) => {
@@ -870,74 +876,38 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     const active = r && w < r.seconds ? r : null;
     if (!active && reaction) reaction = null;
 
-    // Face: reaction expression and emote, otherwise neutral with blinks.
+    // Idle: breathing, a slow sway of the head, and now and then a glance to one side.
+    const breathe = still ? 0 : Math.sin(t * 2.2);
+    const pose = restPose();
+    pose.sx = 1 + breathe * 0.008;
+    pose.sy = 1 - breathe * 0.01;
+    pose.head = still ? 0 : Math.sin(t * 1.1) * 2;
+    pose.armR = -10 - breathe * 2;
+    pose.armL = 10 + breathe * 2;
+    if (t > nextGlance + 1.1) nextGlance = t + 5 + Math.random() * 5;
+    const idleLook = !still && t > nextGlance ? (Math.floor(nextGlance) % 2 ? 1 : -1) : 0;
+    // A reaction clip poses the body (unless motion is reduced) and drives the face.
+    const cue = active ? active.sample(w, still ? restPose() : pose) : {};
+
     blinking = !active && t > nextBlink && t < nextBlink + 0.13;
     if (t > nextBlink + 0.13) nextBlink = t + 2 + Math.random() * 3;
-    face.expression = active?.expression ?? "neutral";
-    face.emote = active ? active.emote : null;
-    face.blink = blinking;
-    face.wink = !!active?.wink && w > 0.25 && w < active.seconds - 0.2;
+    face.expression = cue.expression ?? "neutral";
+    face.emote = cue.emote ?? null;
+    face.blink = cue.blink ?? blinking;
+    face.wink = !!cue.wink;
+    face.look = cue.look ?? idleLook;
     draw();
 
-    const breathe = still ? 0 : Math.sin(t * 2.2);
-    // Root: squash and stretch, anticipation before jumps.
-    let y = 0;
-    let sx = 1 + breathe * 0.008;
-    let sy = 1 - breathe * 0.01;
-    let headTilt = still ? 0 : Math.sin(t * 1.1) * 2;
-    let armR = -10 - breathe * 2;
-    let armL = 10 + breathe * 2;
-    let legL = 0;
-    let legR = 0;
-    if (active && !still) {
-      const p = w / active.seconds;
-      if (active.motion === "jump" || active.motion === "hop") {
-        const hops = active.motion === "hop" ? 2 : 1;
-        const local = (p * hops) % 1;
-        if (local < 0.18) {
-          const q = local / 0.18; // anticipation: crouch
-          sy = 1 - 0.12 * Math.sin(q * Math.PI * 0.5);
-          sx = 1 + 0.08 * Math.sin(q * Math.PI * 0.5);
-        } else if (local < 0.8) {
-          const q = (local - 0.18) / 0.62; // airborne: stretch then round
-          y = -Math.sin(q * Math.PI) * (active.motion === "jump" ? 46 : 30);
-          sy = 1 + 0.1 * Math.cos(q * Math.PI);
-          sx = 1 - 0.06 * Math.cos(q * Math.PI);
-        } else {
-          const q = (local - 0.8) / 0.2; // landing squash
-          sy = 1 - 0.1 * Math.sin(q * Math.PI);
-          sx = 1 + 0.07 * Math.sin(q * Math.PI);
-        }
-        armL = active.motion === "jump" ? 70 : 40;
-        armR = active.motion === "jump" ? -70 : -40;
-        if (active.motion === "hop") legR = -36 * Math.max(0, Math.sin(((p * 2) % 1) * Math.PI)); // a little skip kick
-      } else if (active.motion === "wave") {
-        armR = -95 + Math.sin(w * 13) * 20;
-        armL = 70; // the other hand held out
-        headTilt = 6;
-      } else if (active.motion === "kick") {
-        // Stand on one leg and kick the other up and out, arms out for balance.
-        const e = Math.min(1, w * 4, (active.seconds - w) * 4);
-        legR = -48 * e;
-        armL = 10 + 40 * e;
-        armR = -10 - 60 * e;
-        headTilt = -8 * e;
-        sx = 1 - 0.02 * e;
-      } else if (active.motion === "offer") {
-        // Hold a hand out, palm up, with a little head tilt.
-        const e = Math.min(1, w * 4, (active.seconds - w) * 4);
-        armL = 10 + 72 * e;
-        headTilt = 8 * e;
-      } else {
-        headTilt = 14 * Math.sin(Math.min(1, p * 4) * Math.PI * 0.5);
-        armL = 30;
-      }
-    }
-    set("root", `translate(0 ${n(y)}) translate(200 ${GROUND}) scale(${n(sx)} ${n(sy)}) translate(-200 ${-GROUND})`);
+    const { lift, sx, sy, lean, turn, headDrop, legL, legR } = pose;
+    const y = -lift;
+    const headTilt = pose.head;
+    const armL = pose.armL;
+    const armR = pose.armR;
+    set("root", `translate(0 ${n(y)}) translate(200 ${GROUND}) rotate(${n(lean)}) scale(${n(sx * turn)} ${n(sy)}) translate(-200 ${-GROUND})`);
     // Followers lag on springs: they swing opposite to the head's motion and bounce with the body.
     const neck = springs.neck.step(headTilt, dt);
     const [nx, ny] = J.neck;
-    set("neck", `rotate(${n(neck)} ${nx} ${ny})`);
+    set("neck", `translate(0 ${n(headDrop)}) rotate(${n(neck)} ${nx} ${ny})`);
     const bounce = (sy - 1) * 120 + (y < -1 ? 6 : 0);
     if (t > earTwitch + 4 + Math.random() * 30) earTwitch = t;
     const twitch = still ? 0 : t - earTwitch < 0.25 ? Math.sin(((t - earTwitch) / 0.25) * Math.PI) * 14 : 0;
@@ -949,7 +919,7 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     set("lockR", `rotate(${n(hair)} ${J.lockR[0]} ${J.lockR[1]})`);
     const ah = springs.ahoge.step(-headTilt * 1.5 + bounce, dt);
     set("ahoge", `rotate(${n(ah)} ${J.ahoge[0]} ${J.ahoge[1]})`);
-    const tail = springs.tail.step((still ? 0 : Math.sin(t * 1.6) * 10) + (active?.expression === "joy" ? Math.sin(t * 12) * 14 : 0), dt);
+    const tail = springs.tail.step((still ? 0 : Math.sin(t * 1.6) * 10) + (face.expression === "joy" ? Math.sin(t * 12) * 14 : 0), dt);
     set("tail", `rotate(${n(tail)} ${J.tail[0]} ${J.tail[1]})`);
     set("legL", `rotate(${n(legL)} ${J.hipL[0]} ${J.hipL[1]})`);
     set("legR", `rotate(${n(legR)} ${J.hipR[0]} ${J.hipR[1]})`);
@@ -959,6 +929,19 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     set("cape", `rotate(${n(-headTilt * 0.15 + hair * 0.2)} ${cx} ${cy}) translate(${cx} ${cy}) scale(${n(1 + Math.max(0, capeSwing) * 0.12)} 1) translate(${-cx} ${-cy})`);
     set("armL", `rotate(${n(armL - 10)})`);
     set("armR", `rotate(${n(armR + 10)})`);
+    // A raised or crossing left arm comes in front of the hair and head (the right arm always is).
+    const wrap = svg.querySelector('[data-move="armL"]')?.parentElement;
+    const rootG = svg.querySelector('[data-move="root"]');
+    if (wrap && rootG) {
+      const inFront = pose.front.includes("armL") || armL > 70;
+      if (inFront && !armHome.has(wrap)) {
+        armHome.set(wrap, wrap.nextSibling);
+        rootG.insertBefore(wrap, rootG.querySelector(':scope > [data-move="emote"]'));
+      } else if (!inFront && armHome.has(wrap)) {
+        rootG.insertBefore(wrap, armHome.get(wrap) ?? null);
+        armHome.delete(wrap);
+      }
+    }
     if (face.emote) set("emote", `translate(0 ${n(still ? 0 : -Math.min(1, w * 3) * 10)})`);
   };
   frame = requestAnimationFrame(tick);

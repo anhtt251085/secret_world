@@ -38,7 +38,13 @@
         "nod",
         "shake_head",
         "laugh",
-        "think"
+        "think",
+        "dance",
+        "cheer",
+        "bow",
+        "twirl",
+        "shy",
+        "clap"
       ],
       "title": "Gesture",
       "type": "string"

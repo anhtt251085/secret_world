@@ -140,6 +140,20 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, "e2e_wave.png") });
 
+  // A compliment makes her shy, and a cheer word makes her jump with both arms up (motion clips).
+  for (const [text, gesture] of [
+    ["かわいいね", "shy"],
+    ["すごい！", "cheer"],
+  ]) {
+    await page.waitForTimeout(2_200);
+    await page.locator("textarea").fill(text);
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(`.scene[data-gesture="${gesture}:procedural"]`, { timeout: 15_000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(OUT, `e2e_${gesture}.png`) });
+  }
+  step("compliment and cheer replies played the shy and cheer motion clips");
+
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
   assert.ok(credits.some((c) => c.includes("Kenney")), "the room kit is credited");

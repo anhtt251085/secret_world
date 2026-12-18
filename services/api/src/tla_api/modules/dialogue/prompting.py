@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from tla_contracts import Gesture
+
 from ...ports.llm import ChatMessage
 
 RULES = {
@@ -54,7 +56,9 @@ PRESETS = {
 
 OUTPUT_FORMAT = (
     'Respond with JSON only: {{"speech": string, "lang": "{lang}", "emotion": one of '
-    '[neutral, joy, sadness, surprise, curious, calm], "gesture": one of [none, wave, nod, shake_head, laugh, think], '
+    '[neutral, joy, sadness, surprise, curious, calm], "gesture": one of ['
+    + ", ".join(g.value for g in Gesture)
+    + "], "
     '"action": null or {{"type": one of [{actions}], "target_id": an object id from the room or null}}, '
     '"memory_candidates": up to 3 short facts the user explicitly shared about themselves (no sensitive topics)}}.'
 )

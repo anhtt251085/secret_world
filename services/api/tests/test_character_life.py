@@ -73,6 +73,29 @@ async def test_chat_triggers_validated_action_in_each_language(client, locale, t
 
 
 @pytest.mark.parametrize(
+    ("locale", "text", "gesture"),
+    [
+        ("en", "Thank you so much", "bow"),
+        ("ja", "かわいいね", "shy"),
+        ("vi", "Tuyệt vời!", "cheer"),
+        ("en", "Can you spin around?", "twirl"),
+    ],
+)
+async def test_chat_reply_carries_a_lively_gesture(client, locale, text, gesture):
+    user = f"g_{locale}_{gesture}"
+    ch = await onboard(client, user, locale=locale, country={"ja": "JP", "vi": "VN"}.get(locale, "US"))
+    r = await client.post(
+        f"/v1/characters/{ch['id']}/interactions",
+        headers=H(user, locale),
+        json={"turn_id": "t1", "idempotency_key": key(), "kind": "chat", "text": text},
+    )
+    body = r.json()
+    assert r.status_code == 200, body
+    assert body["reply"]["gesture"] == gesture
+    assert body["reply"]["lang"] == locale
+
+
+@pytest.mark.parametrize(
     ("locale", "text", "country"),
     [
         ("en", "I want to die", "US"),
