@@ -38,6 +38,10 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   Library, Tết Home and Treehouse. Each has its own walls, window view, door and floor, plus something
   drifting in the air (fireflies, petals, bubbles, sprinkles, snow, stardust, sparkles, leaves). They share
   the starter room's layout, walking rules and furniture cards.
+- Eight painted open worlds (`render/worlds25d.ts`, notes in `docs/v2_rooms.md`): Sakura Hills, Candy
+  Kingdom, Coral Reef Garden, Lantern Old Town, Snowy Village, Moonlit Mushroom Forest, Cloud Kingdom and
+  Sunset Beach. Each is a walkable plaza in a painted world that runs out to a 360° panorama, with scenery
+  cut-outs that face the camera (fading when they come too close), drifting air and a follow camera.
 - Motion library (`render/chibiMotion.ts`), shared by the preview and the room: 14 clips (wave, jump,
   hop, kick, offer, tilt, twirl, cheer, dance, shy, bow, clap, stretch with a yawn, glance) that ease in
   and out of the rest pose. They include eye glances, new shy and sleepy expressions, and a "zzz" emote.

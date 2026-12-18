@@ -18,6 +18,7 @@ import { buildCity, type CityPreset } from "./city";
 import { buildCozyRoom, COZY_MOOD } from "./cozyRoom";
 import { buildCozyRoom25D } from "./cozyRoom25d";
 import { ROOM_MOODS, ROOM_THEMES } from "./rooms25d";
+import { buildWorld25D, WORLD_MOODS, WORLD_THEMES } from "./worlds25d";
 
 /** Kit pieces are authored on a 1 m grid; the world uses this many metres per kit metre. */
 export const KIT_SCALE = 1.5;
@@ -173,7 +174,8 @@ export const MOODS = {
 export type EnvironmentDef =
   | { kind: "room"; layout: RoomLayout; mood: Mood }
   | { kind: "cozy"; mood: Mood; /** A painted room theme (rooms25d.ts); the cozy room when absent. */ theme?: string }
-  | { kind: "city"; city: CityPreset; mood: Mood };
+  | { kind: "city"; city: CityPreset; mood: Mood }
+  | { kind: "world"; /** A painted open world (worlds25d.ts). */ world: string; mood: Mood };
 
 /** Catalog environment SKUs (slot "environment") and what they look like. */
 export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
@@ -204,6 +206,18 @@ export const ROOM_SKUS: Record<string, string> = {
   env_treehouse: "treehouse",
 };
 for (const [sku, theme] of Object.entries(ROOM_SKUS)) ENVIRONMENTS[sku] = { kind: "cozy", theme, mood: { ...COZY_MOOD, ...ROOM_MOODS[theme] } };
+/** The painted 2.5D open worlds: environment SKU -> world theme id. */
+export const WORLD_SKUS: Record<string, string> = {
+  env_sakura_hills: "sakura",
+  env_candy_kingdom: "candy",
+  env_coral_reef: "reef",
+  env_lantern_town: "lantern",
+  env_snow_village: "snow",
+  env_mushroom_forest: "mushroom",
+  env_cloud_kingdom: "clouds",
+  env_sunset_beach: "beach",
+};
+for (const [sku, world] of Object.entries(WORLD_SKUS)) ENVIRONMENTS[sku] = { kind: "world", world, mood: { ...COZY_MOOD, ...WORLD_MOODS[world] } };
 export const DEFAULT_ENVIRONMENT = "env_cozy_home";
 
 /**
@@ -212,6 +226,7 @@ export const DEFAULT_ENVIRONMENT = "env_cozy_home";
  */
 export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null, style: "v1" | "v2" = "v2"): Environment {
   if (def.kind === "city") return buildCity(def.city, def.mood);
+  if (def.kind === "world") return buildWorld25D(WORLD_THEMES[def.world], def.mood);
   if (def.kind === "cozy")
     return style === "v2" ? buildCozyRoom25D(width, depth, def.mood, def.theme ? ROOM_THEMES[def.theme] : undefined) : buildCozyRoom(width, depth, def.mood);
   return buildEnvironment(width, depth, kit, def);

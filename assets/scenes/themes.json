@@ -13,7 +13,15 @@
     "env_star_station": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "station.space", "weather": null},
     "env_wizard_library": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "library.night", "weather": null},
     "env_tet_home": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "tet.day", "weather": null},
-    "env_treehouse": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "treehouse.day", "weather": null}
+    "env_treehouse": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "treehouse.day", "weather": null},
+    "env_sakura_hills": {"mode": "district", "camera": "world.follow.v1", "lighting": "sakura.day", "weather": null},
+    "env_candy_kingdom": {"mode": "district", "camera": "world.follow.v1", "lighting": "candy.day", "weather": null},
+    "env_coral_reef": {"mode": "district", "camera": "world.follow.v1", "lighting": "reef.day", "weather": null},
+    "env_lantern_town": {"mode": "district", "camera": "world.follow.v1", "lighting": "lantern.evening", "weather": null},
+    "env_snow_village": {"mode": "district", "camera": "world.follow.v1", "lighting": "snow.day", "weather": "snow"},
+    "env_mushroom_forest": {"mode": "district", "camera": "world.follow.v1", "lighting": "mushroom.night", "weather": null},
+    "env_cloud_kingdom": {"mode": "district", "camera": "world.follow.v1", "lighting": "clouds.day", "weather": null},
+    "env_sunset_beach": {"mode": "district", "camera": "world.follow.v1", "lighting": "beach.sunset", "weather": null}
   },
   "fallback": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "cozy.day", "weather": null}
 }

@@ -145,6 +145,22 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
     await page.screenshot({ path: path.join(OUT, shot) });
   }
   step("bought the Sakura Tea Room and Under the Sea rooms and moved into each");
+  // The painted open worlds: buy two, walk around the plaza in one.
+  for (const [sku, shot] of [["env_sakura_hills", "e2e_world_sakura.png"], ["env_lantern_town", "e2e_world_lantern.png"]]) {
+    await page.locator(`.env[data-sku="${sku}"]`).click();
+    await page.waitForSelector(`.scene[data-environment="${sku}"]`, { timeout: 30_000 });
+    await scene.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await scene.screenshot({ path: path.join(OUT, shot) });
+  }
+  {
+    const wb = await scene.boundingBox();
+    await page.locator(".scene canvas").click({ position: { x: wb.width * 0.7, y: wb.height * 0.8 } });
+    await page.waitForSelector('.scene[data-gesture="walk:tap"]', { timeout: 5_000 });
+    await page.waitForTimeout(1500);
+    await scene.screenshot({ path: path.join(OUT, "e2e_world_walk.png") });
+  }
+  step("bought the Sakura Hills and Lantern Old Town worlds, moved into each and walked the plaza");
   await page.locator('.env[data-sku="env_neon_rain"]').click();
   await page.waitForSelector('.scene[data-environment="env_neon_rain"]', { timeout: 30_000 });
   await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });

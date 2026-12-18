@@ -554,7 +554,7 @@ function buildShell(width: number, depth: number, mood: Mood, theme: RoomTheme, 
 // ---- painted furniture cards ----------------------------------------------------------------------
 
 /** Card art per catalog item: SVG drawn in a view box, shown `w` metres wide, standing on the floor. */
-interface CardArt {
+export interface CardArt {
   w: number;
   h: number;
   box: [number, number];
@@ -646,8 +646,12 @@ export function cardSvg(art: CardArt): string {
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** A painted cut-out that stands at its footprint and turns to face the camera every frame. */
-function cardProp(sku: string, owned: Owned[]): THREE.Object3D {
-  const art = CARD_ART[sku] ?? CARD_ART._generic;
+export function cardProp(sku: string, owned: Owned[]): THREE.Object3D {
+  return billboard(CARD_ART[sku] ?? CARD_ART._generic, sku, owned);
+}
+
+/** A cut-out card of any art, named `prop:<name>` with its card `card:<name>`, standing on a soft shadow. */
+export function billboard(art: CardArt, sku: string, owned: Owned[]): THREE.Object3D {
   const g = new THREE.Group();
   g.name = `prop:${sku}`;
   // Soft painted contact shadow on the floor.
@@ -793,12 +797,12 @@ function particleSprite(kind: ParticleSpec["kind"], color: string, owned: Owned[
 }
 
 /** The room's drifting particles: one point cloud per colour, wrapped round inside their box. */
-function buildParticles(spec: ParticleSpec, width: number, depth: number, owned: Owned[]) {
+export function buildParticles(spec: ParticleSpec, width: number, depth: number, owned: Owned[], height = WALL_H) {
   const group = new THREE.Group();
   group.name = `particles:${spec.kind}`;
   const [x0, x1, y0, y1, z0, z1] = spec.box ?? [-0.5, 0.5, 0, 1, -0.5, 0.5];
-  const lo = new THREE.Vector3(x0 * width, y0 * WALL_H, z0 * depth);
-  const hi = new THREE.Vector3(x1 * width, y1 * WALL_H, z1 * depth);
+  const lo = new THREE.Vector3(x0 * width, y0 * height, z0 * depth);
+  const hi = new THREE.Vector3(x1 * width, y1 * height, z1 * depth);
   let seed = 1234;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const clouds = spec.colors.map((color) => {

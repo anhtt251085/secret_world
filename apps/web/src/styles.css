@@ -100,6 +100,14 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .environments .swatch.env_wizard_library { background: radial-gradient(circle at 50% 40%, #fff3d0 0 12%, #3a2470 13% 26%, transparent 27%), linear-gradient(90deg, #c0283f 0 10%, #3f6fc0 10% 18%, #4a2a5e 18% 82%, #3f8f6a 82% 90%, #d9a23d 90%); }
 .environments .swatch.env_tet_home { background: radial-gradient(circle at 25% 35%, #e8263d 0 12%, transparent 13%), radial-gradient(circle at 75% 35%, #ffd23d 0 10%, transparent 11%), linear-gradient(#fff1c9 0 65%, #b8202e 65%); }
 .environments .swatch.env_treehouse { background: radial-gradient(circle at 50% 45%, #6fcf7f 0 22%, #8a5a32 23% 27%, transparent 28%), repeating-linear-gradient(90deg, #e2b27e 0 10px, #d9a873 10px 12px); }
+.environments .swatch.env_sakura_hills { background: radial-gradient(circle at 30% 40%, #ffc2d6 0 18%, transparent 19%), radial-gradient(circle at 70% 35%, #ffd9e6 0 16%, transparent 17%), linear-gradient(#9fd8ff 0 50%, #a8dca0 50%); }
+.environments .swatch.env_candy_kingdom { background: radial-gradient(circle at 50% 38%, #ff8fb8 0 16%, transparent 17%), repeating-conic-gradient(#ffb3cb 0 25%, #fff6ee 0 50%) 0 60% / 14px 14px, linear-gradient(#c9b8ff, #ffd1ec); }
+.environments .swatch.env_coral_reef { background: radial-gradient(circle at 35% 70%, #ff8fa3 0 12%, transparent 13%), radial-gradient(circle at 70% 65%, #c79bff 0 12%, transparent 13%), linear-gradient(#5fd3f0, #2aa0d0 60%, #e8d4a8 60%); }
+.environments .swatch.env_lantern_town { background: radial-gradient(circle at 30% 40%, #e8263d 0 8%, transparent 9%), radial-gradient(circle at 55% 35%, #ffb13b 0 8%, transparent 9%), radial-gradient(circle at 78% 42%, #b46bff 0 8%, transparent 9%), linear-gradient(#2a2a6e, #ff9a6b 60%, #9a8a7a 60%); }
+.environments .swatch.env_snow_village { background: radial-gradient(circle at 50% 40%, #3f8f6a 0 14%, transparent 15%), radial-gradient(circle at 25% 30%, #fff 0 3%, transparent 4%), radial-gradient(circle at 75% 20%, #fff 0 3%, transparent 4%), linear-gradient(#a8c0e8, #f4f7ff 55%); }
+.environments .swatch.env_mushroom_forest { background: radial-gradient(ellipse 30% 18% at 50% 45%, #c26be0 0 90%, transparent 92%), radial-gradient(circle at 25% 25%, #e8ff8a 0 3%, transparent 4%), linear-gradient(#2a1f5a, #c08ac8 55%, #4f8a5e 55%); }
+.environments .swatch.env_cloud_kingdom { background: radial-gradient(circle at 30% 70%, #fff 0 20%, transparent 21%), radial-gradient(circle at 70% 72%, #fff 0 22%, transparent 23%), linear-gradient(#7fb8ff, #ffe8f4); }
+.environments .swatch.env_sunset_beach { background: radial-gradient(circle at 50% 55%, #fff0b0 0 14%, transparent 15%), linear-gradient(#6a5ab0, #ff8fa3 40%, #ffd08a 55%, #4a6ab8 55% 70%, #f2d9a8 70%); }
 .environments small { opacity: 0.75; }
 .looks { display: grid; gap: 6px; margin: 4px 0 8px; }
 .looks .row { flex-wrap: wrap; gap: 6px; }

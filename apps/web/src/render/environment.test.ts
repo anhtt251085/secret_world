@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import catalog from "../../../../assets/catalog/catalog_v1.json";
 import themes from "../../../../assets/scenes/themes.json";
-import { buildEnvironment, buildWorld, environmentFor, ENVIRONMENTS, KIT_SCALE, ROOM_LAYOUT, ROOM_SKUS, type Kit } from "./environment";
+import { buildEnvironment, buildWorld, environmentFor, ENVIRONMENTS, KIT_SCALE, ROOM_LAYOUT, ROOM_SKUS, WORLD_SKUS, type Kit } from "./environment";
 import { ROOM_THEMES } from "./rooms25d";
+import { PLAZA, SCENERY, WORLD_THEMES } from "./worlds25d";
 import { pickQuality } from "./postfx";
 
 function box(name: string, w: number, h: number, d: number, material = "wood"): THREE.Object3D {
@@ -157,6 +158,54 @@ describe("environments as products", () => {
     }
     // Every environment the catalog sells has a look; none falls back to the starter room by accident.
     for (const sku of skus) expect(ENVIRONMENTS[sku], sku).toBeTruthy();
+  });
+
+  it("builds every painted open world: ground, panorama, scenery, air that follows, a follow camera and a round plaza", () => {
+    const skus = (catalog.items as { sku: string; slot: string }[]).filter((i) => i.slot === "environment").map((i) => i.sku);
+    expect(Object.keys(WORLD_SKUS).length).toBeGreaterThanOrEqual(8);
+    for (const [sku, id] of Object.entries(WORLD_SKUS)) {
+      expect(skus, sku).toContain(sku);
+      const theme = WORLD_THEMES[id];
+      expect(theme, sku).toBeTruthy();
+      expect((themes.themes as Record<string, { mode: string }>)[sku]?.mode, sku).toBe("district");
+      for (const s of theme.scenery) expect(SCENERY[s.art], `${sku} ${s.art}`).toBeTruthy();
+      const world = buildWorld(environmentFor(sku), 6, 6, null);
+      expect(world.object.name).toBe(`world:${id}.v2`);
+      for (const name of ["col_floor", "ground_far", "panorama", "scenery"]) expect(world.object.getObjectByName(name), `${sku} ${name}`).toBeTruthy();
+      expect(world.object.getObjectByName("scenery")!.children.length, sku).toBeGreaterThan(10);
+      expect(world.camera.follow, sku).toBe(true);
+      expect(world.camera.azimuth, sku).toBeNull();
+      expect(world.itemProp!("bed_basic")!.getObjectByName("card:bed_basic"), sku).toBeTruthy();
+      // Walking stays on the plaza and out of the scenery standing on it.
+      for (const [x, z] of [[30, 0], [-3, 50], [0, 0], [6, -6], [0, -3.2]]) {
+        const t = world.clamp(new THREE.Vector3(x, 0, z));
+        expect(Math.hypot(t.x, t.z), `${sku} ${x},${z}`).toBeLessThanOrEqual(PLAZA);
+        for (const o of world.obstacles) expect(Math.hypot(t.x - o.x, t.z - o.z), `${sku} ${x},${z}`).toBeGreaterThanOrEqual(o.r + 0.29);
+      }
+      expect(world.clamp(world.spawnPoint!()).distanceTo(world.spawnPoint!()), sku).toBeLessThan(1e-6);
+      // The air drifts and travels with the character.
+      const air = world.object.children.find((c) => c.name.startsWith("particles:"))!;
+      expect(air, sku).toBeTruthy();
+      const pts = air.children[0] as THREE.Points;
+      const before = Array.from(pts.geometry.attributes.position.array as Float32Array);
+      for (let i = 0; i < 60; i++) world.update!(1 / 30, i / 30, new THREE.Vector3(4, 0, -2));
+      expect(Array.from(pts.geometry.attributes.position.array as Float32Array), sku).not.toEqual(before);
+      expect(air.position.x, sku).toBe(4);
+      // Scenery right in front of the camera fades so it never hides the character.
+      const card = world.object.getObjectByName("scenery")!.children[0].children.find((c) => c.name.startsWith("card:")) as THREE.Mesh;
+      world.object.updateMatrixWorld(true);
+      const cam = new THREE.PerspectiveCamera();
+      const at = card.getWorldPosition(new THREE.Vector3());
+      const render = (x: number) => {
+        cam.position.set(at.x + x, 2, at.z);
+        cam.updateMatrixWorld(true);
+        (card.onBeforeRender as (...a: unknown[]) => void)(null, null, cam, null, null, null);
+        return (card.material as THREE.MeshBasicMaterial).opacity;
+      };
+      expect(render(1), sku).toBeLessThan(0.3);
+      expect(render(12), sku).toBe(1);
+      world.dispose();
+    }
   });
 
   it("builds the neon district: towers, neon, hologram, traffic, a follow camera and haze", () => {
