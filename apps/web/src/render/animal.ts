@@ -508,12 +508,12 @@ function stripeTexture(fur: string): THREE.CanvasTexture | null {
   ctx.fillRect(0, 0, 512, 256);
   ctx.fillStyle = markingColor(fur);
   // On a SphereGeometry u=0.25 faces front: three short forehead stripes, the rest on the sides.
-  for (const u of [0.215, 0.25, 0.285]) {
+  for (const u of [0.205, 0.25, 0.295]) {
     const x = u * 512;
     ctx.beginPath();
-    ctx.moveTo(x - 9, 0);
-    ctx.lineTo(x + 9, 0);
-    ctx.lineTo(x, u === 0.25 ? 70 : 52);
+    ctx.moveTo(x - 13, 0);
+    ctx.lineTo(x + 13, 0);
+    ctx.lineTo(x, u === 0.25 ? 92 : 72);
     ctx.closePath();
     ctx.fill();
   }
@@ -526,11 +526,11 @@ function stripeTexture(fur: string): THREE.CanvasTexture | null {
     const len = 90 + (i % 3) * 18;
     const dir = fromTop ? 1 : -1;
     ctx.beginPath();
-    ctx.moveTo(x - 12, y0);
-    ctx.lineTo(x + 6, y0 + dir * len * 0.45);
-    ctx.lineTo(x - 4, y0 + dir * len * 0.55);
+    ctx.moveTo(x - 16, y0);
+    ctx.lineTo(x + 8, y0 + dir * len * 0.45);
+    ctx.lineTo(x - 5, y0 + dir * len * 0.55);
     ctx.lineTo(x + 2, y0 + dir * len);
-    ctx.lineTo(x + 12, y0);
+    ctx.lineTo(x + 16, y0);
     ctx.closePath();
     ctx.fill();
   }
@@ -795,6 +795,12 @@ function buildRig(look: Required<AnimalLook>): Rig {
     foot.position.set(0, -0.13 - lift, 0.035);
     feet.push(foot);
     g.add(leg, foot);
+    if (look.pattern === "socks") {
+      // A sock cuff above the paw so the pattern reads from every side, not only from the front.
+      const sock = part(new THREE.CylinderGeometry(0.067, 0.069, 0.07, 18), accent, "sock", { outline: 1.06 });
+      sock.position.y = -0.085 - lift;
+      g.add(sock);
+    }
     return pivot(side > 0 ? "legL" : "legR", [side * shape.legX, 0.17 + lift, 0], g);
   };
   const legL = mkLeg(1);
@@ -1090,8 +1096,11 @@ function buildRig(look: Required<AnimalLook>): Rig {
       step = 0.062;
       bend = 0.14;
       if (i === segments - 1) color = accent;
-    } else if (species === "cat" && i === segments - 1 && look.pattern === "stripes") {
-      color = markingColor(fur);
+    }
+    // Coat patterns carry on down the tail: ringed stripes, or a sock-coloured tip.
+    if (species !== "bunny" && species !== "bear") {
+      if (look.pattern === "stripes" && i % 2 === 1) color = markingColor(fur);
+      if (look.pattern === "socks" && i === segments - 1) color = accent;
     }
     const seg = new THREE.Group();
     seg.name = `tail_${i}`;

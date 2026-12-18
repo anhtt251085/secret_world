@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import type { ApiClient, CharacterDNA } from "../api/client";
+import type { ApiClient, CatalogItem, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
+import { WEARABLE_SKUS } from "../render/animal";
 import { createTurntable, type Turntable } from "../render/turntable";
 
 /** Style words the assembler understands (the part library's vocabulary, a friendly subset). */
 export const STYLE_WORDS = ["cute", "sleepy", "sporty", "elegant", "cheeky", "fluffy"] as const;
 
+/** Try-on keeps one item per slot: choosing a second top swaps it for the first. */
+export function toggleTryOn(current: readonly string[], item: CatalogItem, all: readonly CatalogItem[]): string[] {
+  if (current.includes(item.sku)) return current.filter((s) => s !== item.sku);
+  const sameSlot = new Set(all.filter((i) => i.slot === item.slot).map((i) => i.sku));
+  return [...current.filter((s) => !sameSlot.has(s)), item.sku];
+}
+
 /**
  * Three looks assembled from approved parts for the chosen species. A style word steers the choice and
  * "shuffle" asks for three more. Assembly is free and deterministic, so nothing is generated or paid for.
+ * Clothes are catalog items, not part of a look: the try-on row only dresses the preview.
  */
 export function LookPicker({
   api,
@@ -27,6 +36,8 @@ export function LookPicker({
   const [seed, setSeed] = useState<number | undefined>(undefined);
   const [looks, setLooks] = useState<CharacterDNA[]>([]);
   const [thumbs, setThumbs] = useState<(string | null)[]>([]);
+  const [clothes, setClothes] = useState<CatalogItem[]>([]);
+  const [tryOn, setTryOn] = useState<string[]>([]);
   const stage = useRef<HTMLDivElement>(null);
   const table = useRef<Turntable | null>(null);
 
@@ -53,6 +64,21 @@ export function LookPicker({
   useEffect(() => {
     table.current?.show(value);
   }, [value]);
+
+  useEffect(() => {
+    table.current?.wear(tryOn);
+  }, [tryOn]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .catalog()
+      .then((c) => live && setClothes(c.items.filter((i) => (WEARABLE_SKUS as readonly string[]).includes(i.sku))))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [api]);
 
   useEffect(() => {
     let live = true;
@@ -85,6 +111,23 @@ export function LookPicker({
         ))}
       </div>
       <div className="turntable" ref={stage} data-testid="look-preview" title={t("look.drag")} />
+      {clothes.length > 0 && (
+        <div className="row try-on" data-testid="try-on">
+          <span className="hint">{t("look.tryOn")}</span>
+          {clothes.map((i) => (
+            <button
+              key={i.sku}
+              type="button"
+              data-sku={i.sku}
+              aria-pressed={tryOn.includes(i.sku)}
+              className={tryOn.includes(i.sku) ? "chip on" : "chip"}
+              onClick={() => setTryOn((cur) => toggleTryOn(cur, i, clothes))}
+            >
+              {i.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="row">
         {looks.map((dna, i) => (
           <button

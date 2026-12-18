@@ -17,6 +17,9 @@ const THREE_QUARTER = -0.45; // thumbnails face slightly to the side, like a pro
 export interface Turntable {
   /** Show this look in the live preview (null clears it). */
   show(dna: DnaLike | null): void;
+  /** Dress the live preview in these catalog clothes (a try-on: nothing is bought or equipped). */
+  wear(skus: readonly string[]): void;
+  readonly wearing: readonly string[];
   /** A still PNG data URL of a look, for option buttons. */
   snapshot(dna: DnaLike, px?: number): string | null;
   /** Current spin angle (radians), for tests. */
@@ -82,6 +85,7 @@ export function createTurntable(host: HTMLElement, opts: { reducedMotion?: boole
   camera.lookAt(TARGET);
 
   let live: { key: string; avatar: AnimalAvatar } | null = null;
+  let outfit: readonly string[] = [];
   let angle = THREE_QUARTER;
   let dragging: { x: number; angle: number } | null = null;
   let idleFor = 0;
@@ -115,12 +119,18 @@ export function createTurntable(host: HTMLElement, opts: { reducedMotion?: boole
     const avatar = dna ? build(dna) : null;
     if (!dna || !avatar) return;
     spinner.add(avatar.object);
+    avatar.setOutfit(outfit);
     avatar.lookAt(camera);
     avatar.setEmotion("joy");
     avatar.playGesture("wave");
     live = { key: k!, avatar };
     angle = THREE_QUARTER;
     idleFor = 0;
+  };
+
+  const wear = (skus: readonly string[]) => {
+    outfit = [...skus];
+    live?.avatar.setOutfit(outfit);
   };
 
   const snapshot = (dna: DnaLike, px = 96): string | null => {
@@ -193,7 +203,11 @@ export function createTurntable(host: HTMLElement, opts: { reducedMotion?: boole
 
   return {
     show,
+    wear,
     snapshot,
+    get wearing() {
+      return outfit;
+    },
     get angle() {
       return angle;
     },

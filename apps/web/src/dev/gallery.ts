@@ -1,7 +1,7 @@
 /**
  * Dev-only character gallery (open /gallery.html on the dev server). Not part of the app build.
  *
- * Query: ?mode=species (default) | expressions | outfits | concepts&c=<base64url JSON cells>
+ * Query: ?mode=species (default) | expressions | outfits | patterns | concepts&c=<base64url JSON cells>
  * (from research/factory/try_factory.py) | glb&src=a.glb,b.glb (named-parts models)
  * | gen&src=x.glb&concept=c.png&faces=joy:j.png,blink:b.png,… (Factory output with face sprites;
  * add &shot=1 for a plain front render of the raw model) | parts (every ear, eye and tuft style of the
@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { createAnimalAvatar, SPECIES, SPECIES_STYLE, type AnimalLook } from "../render/animal";
+import { createAnimalAvatar, PATTERNS, SPECIES, SPECIES_STYLE, type AnimalLook } from "../render/animal";
 import type { Avatar } from "../render/avatar";
 import { cutSprite, faceLayout, sideMeans, type FaceLayout, type Pixels, type Sides } from "../render/faceSprites";
 import { loadPixels } from "../render/factoryAvatar";
@@ -89,6 +89,11 @@ if (mode === "gen") {
   for (const c of ["none", "blush", "freckle"] as const)
     for (const emotion of ["neutral", "joy"])
       cells.push({ look: { species: "dog", cheeks: c, cheekColor: "#ff8fa8" }, emotion, label: `cheeks: ${c} (${emotion})` });
+} else if (mode === "patterns") {
+  // Every coat pattern on every species, then the back of each pattern on a cat.
+  for (const species of SPECIES)
+    for (const pattern of PATTERNS) cells.push({ look: { species, pattern }, label: `${species}: ${pattern}` });
+  for (const pattern of PATTERNS) cells.push({ look: { species: "cat", pattern }, label: `back: ${pattern}`, back: true });
 } else if (mode === "expressions") {
   for (const e of ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy"])
     cells.push({ look: { species: SPECIES[cells.length % 4] }, emotion: e, label: e });

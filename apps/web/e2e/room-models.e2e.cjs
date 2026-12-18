@@ -47,9 +47,16 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.mouse.down();
   await page.mouse.move(tt.x + tt.width * 0.7, tt.y + tt.height / 2, { steps: 5 });
   await page.mouse.up();
+  // Try on clothes in the preview: a second top swaps out the first, and nothing is bought.
+  await page.waitForSelector("[data-testid=try-on] [data-sku=hoodie_mint]");
+  await page.locator("[data-testid=try-on] [data-sku=tee_white]").click();
+  await page.locator("[data-testid=try-on] [data-sku=hat_straw]").click();
+  await page.locator("[data-testid=try-on] [data-sku=hoodie_mint]").click();
+  const pressed = await page.locator("[data-testid=try-on] [aria-pressed=true]").evaluateAll((els) => els.map((e) => e.dataset.sku).sort());
+  assert.deepEqual(pressed, ["hat_straw", "hoodie_mint"]);
   await page.waitForTimeout(600);
   await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks.png") });
-  step("look picker: turntable preview and 3 rendered thumbnails");
+  step("look picker: turntable preview, 3 rendered thumbnails, clothes try-on");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();
@@ -57,6 +64,8 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   const chars = await (await fetch(`${API}/v1/characters`, { headers: H })).json();
   assert.equal(chars[0].family_id, "chibi_biped_v1");
   assert.ok(chars[0].appearance.dna.parts.ears, "assembled look saved with its parts");
+  const inv = await (await fetch(`${API}/v1/inventory`, { headers: H })).json();
+  assert.ok(!inv.items.some((i) => i.sku === "hoodie_mint"), "try-on does not buy anything");
   step(`assembled look saved (${chars[0].appearance.dna.species}, ${Object.keys(chars[0].appearance.dna.parts).length} parts)`);
 
   step(`character loaded (${Date.now() - t0} ms)`);
