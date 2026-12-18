@@ -3,19 +3,12 @@ import type { ApiClient, CatalogItem, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
 import { WEARABLE_SKUS } from "../render/animal";
 import { createLayeredStage } from "../render/layered2d";
+import { type LookView, saveLookView, savedLookView } from "../state/lookView";
 import { createTurntable, type Turntable } from "../render/turntable";
 
 /** Both previews draw a saved look the same way; the picker can switch between them. */
 type Stage = Pick<Turntable, "show" | "wear" | "snapshot" | "dispose">;
-export type LookView = "2d" | "3d";
-const VIEW_KEY = "tla.lookView";
-function savedView(): LookView {
-  try {
-    return localStorage.getItem(VIEW_KEY) === "3d" ? "3d" : "2d";
-  } catch {
-    return "2d";
-  }
-}
+
 
 /** Style words the assembler understands (the part library's vocabulary, a friendly subset). */
 export const STYLE_WORDS = ["cute", "sleepy", "sporty", "elegant", "cheeky", "fluffy"] as const;
@@ -51,7 +44,7 @@ export function LookPicker({
   const [thumbs, setThumbs] = useState<(string | null)[]>([]);
   const [clothes, setClothes] = useState<CatalogItem[]>([]);
   const [tryOn, setTryOn] = useState<string[]>([]);
-  const [view, setView] = useState<LookView>(savedView);
+  const [view, setView] = useState<LookView>(savedLookView);
   const stage = useRef<HTMLDivElement>(null);
   const table = useRef<Stage | null>(null);
   const current = useRef({ value, tryOn });
@@ -68,11 +61,7 @@ export function LookPicker({
     } catch (e) {
       console.warn("preview unavailable; showing colour swatches", e);
     }
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      /* the choice is just not remembered */
-    }
+    saveLookView(view);
     return () => {
       table.current?.dispose();
       table.current = null;

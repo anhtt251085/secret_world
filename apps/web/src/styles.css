@@ -105,5 +105,8 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .looks .turntable.layered { cursor: pointer; }
 .looks .layered-canvas { width: 100%; height: 100%; display: block; }
 .looks .view-switch { justify-content: center; }
+.room .view-switch { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.room .view-switch .chip { padding: 4px 14px; border-radius: 999px; }
+.room .view-switch .chip.on { background: #fff; color: #e0407f; outline: 2px solid #ff6fae; }
 .looks .look img { width: 64px; height: 64px; display: block; }
 .looks .look:has(img) { padding: 2px; background: #fff; }

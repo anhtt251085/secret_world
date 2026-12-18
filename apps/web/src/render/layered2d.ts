@@ -31,7 +31,11 @@ const SPECIES_FUR: Record<string, { fur: string; belly: string; nose: string; ch
 /** The 2D look for a saved CharacterDNA (null for a species this renderer does not know). */
 export function dnaLook2D(dna: DnaLike): Look2D | null {
   const a = dnaLook(dna);
-  if (!a) return null;
+  return a ? toLook2D(a) : null;
+}
+
+/** Any animal look (assembled, or the older fur/pattern presets) with species defaults filled in. */
+export function toLook2D(a: AnimalLook): Look2D {
   const d = SPECIES_FUR[a.species];
   return {
     species: a.species,
@@ -85,7 +89,13 @@ export function rigOf(look: Look2D) {
   return { bx, by, neck, shoulderL: [200 - 52 * bx, GROUND - 128 * by], shoulderR: [200 + 52 * bx, GROUND - 128 * by] };
 }
 
-export function layers(look: Look2D, p: string, outfit: readonly string[] = [], opts: { happy?: boolean } = {}) {
+export interface FaceOpts {
+  happy?: boolean;
+  blink?: boolean;
+  talk?: boolean;
+}
+
+export function layers(look: Look2D, p: string, outfit: readonly string[] = [], opts: FaceOpts = {}) {
   const f = look.fur;
   const b = look.accent;
   const ck = look.cheekColor;
@@ -221,7 +231,8 @@ export function layers(look: Look2D, p: string, outfit: readonly string[] = [], 
         : look.eyes === "sparkle"
           ? `<circle cx="${x - 6}" cy="${y - 9}" r="10" fill="#fff"/><circle cx="${x + 9}" cy="${y + 9}" r="4.5" fill="#fff"/><circle cx="${x + 10}" cy="${y - 12}" r="2.5" fill="#fff"/><path d="M${x - 14} ${y + 14}Q${x} ${y + 24} ${x + 14} ${y + 14}" fill="none" stroke="#fff" stroke-width="2.5" opacity=".6"/>`
           : `<circle cx="${x - 7}" cy="${y - 10}" r="8.5" fill="#fff"/><circle cx="${x + 8}" cy="${y + 10}" r="3.6" fill="#fff"/>`;
-    return scale(`<g class="eye" data-c="${x},${y}">${ball}${glints}</g>`);
+    const shut = opts.blink ? ` transform="translate(${x} ${y}) scale(1 .1) translate(${-x} ${-y})"` : "";
+    return scale(`<g class="eye" data-c="${x},${y}"${shut}>${ball}${glints}</g>`);
   };
   add("eyes", "head", EYES.map(eye).join(""));
   const nc = look.noseColor;
@@ -237,7 +248,7 @@ export function layers(look: Look2D, p: string, outfit: readonly string[] = [], 
   const my = muzzle ? 4 : 0;
   const w = `<path d="M183 ${251 + my}Q191 ${262 + my} 200 ${252 + my}Q209 ${262 + my} 217 ${251 + my}" fill="none" stroke="${ol}" stroke-width="4" stroke-linecap="round"/>`;
   const grin = `<path d="M182 ${253 + my}Q200 ${280 + my} 218 ${253 + my}Z" fill="#7a2f43" ${Sw(3.5)}/><path d="M190 ${266 + my}Q200 ${258 + my} 210 ${266 + my}Q200 ${274 + my} 190 ${266 + my}Z" fill="#ff7a95"/>`;
-  const mouth = opts.happy
+  const mouth = opts.happy || opts.talk
     ? grin
     : {
         grin,
@@ -265,19 +276,42 @@ export function layers(look: Look2D, p: string, outfit: readonly string[] = [], 
 }
 
 /** The inner markup of a 400x470 SVG: bones in draw order, each holding its layers. */
-export function layeredMarkup(look: Look2D, p: string, outfit: readonly string[] = [], opts: { happy?: boolean; only?: string } = {}): string {
+export function layeredMarkup(
+  look: Look2D,
+  p: string,
+  outfit: readonly string[] = [],
+  opts: FaceOpts & { only?: string; bones?: Layer["bone"][] } = {},
+): string {
   const { defs, layers: all } = layers(look, p, outfit, opts);
-  const pick = opts.only ? all.filter((l) => l.id === opts.only) : all;
+  const pick = all.filter((l) => (!opts.only || l.id === opts.only) && (!opts.bones || opts.bones.includes(l.bone)));
   const rig = rigOf(look);
   const hs = HEAD_SHAPE[look.head];
   const hx = hs[0] * (1 + 0.2 * clamp1(look.morphs.head_width));
   const of = (bone: Layer["bone"]) => pick.filter((l) => l.bone === bone).map((l) => `<g data-layer="${l.id}">${l.svg}</g>`).join("");
   const arm = (bone: "armL" | "armR", [x, y]: number[], r: number) =>
     `<g id="${p}${bone}" transform="translate(${n(x)} ${n(y)}) rotate(${r})">${of(bone)}</g>`;
-  return `${defs}${opts.only ? "" : `<ellipse cx="200" cy="446" rx="118" ry="14" fill="#7a3456" opacity=".14"/>`}
+  return `${defs}${opts.only || opts.bones ? "" : `<ellipse cx="200" cy="446" rx="118" ry="14" fill="#7a3456" opacity=".14"/>`}
 <g id="${p}tail">${of("tail")}</g>
 <g id="${p}bodyMove"><g transform="translate(200 ${GROUND}) scale(${n(rig.bx)} ${n(rig.by)}) translate(-200 ${-GROUND})">${of("body")}</g>${arm("armL", rig.shoulderL, 20)}${arm("armR", rig.shoulderR, -20)}</g>
 <g id="${p}head"><g transform="translate(0 ${n(rig.neck)}) translate(200 200) scale(${n(hx)} ${n(hs[1])}) translate(-200 -200)">${of("head")}</g></g>`;
+}
+
+/** Joints of the cut-out rig, in drawing units (400 x 470, ground at y = 428). */
+export function jointsOf(look: Look2D) {
+  const rig = rigOf(look);
+  return {
+    ground: GROUND,
+    headTop: 86 + rig.neck,
+    neck: [200, 296 + rig.neck] as const,
+    shoulderL: rig.shoulderL,
+    shoulderR: rig.shoulderR,
+    tail: [252, 400] as const,
+  };
+}
+
+/** One bone's layers as a standalone SVG (a cut-out piece for the room's 2D avatar). */
+export function boneSvg(look: Look2D, bone: Layer["bone"], outfit: readonly string[] = [], face: FaceOpts = {}): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="602" viewBox="0 0 400 470">${layeredMarkup(look, "b", outfit, { ...face, bones: [bone] })}</svg>`;
 }
 
 /** A standalone SVG image (for thumbnails and option buttons). */

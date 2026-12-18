@@ -4,7 +4,10 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FactoryJob, RoomOut, SceneDNA, StateSnapshot } from "../api/client";
-import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type Pattern } from "./animal";
+import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type AnimalLook, type Pattern } from "./animal";
+import { create2DAvatar } from "./avatar2d";
+import { toLook2D } from "./layered2d";
+import type { LookView } from "../state/lookView";
 import { type DnaLike, dnaLook } from "./dnaLook";
 import { loadVrmAvatar, placeholderAvatar, type Avatar } from "./avatar";
 import { loadFactoryAvatar } from "./factoryAvatar";
@@ -30,7 +33,9 @@ const ITEM_COLORS: Record<string, number> = {
 type Stamped = { value: string; at: number } | null | undefined;
 
 /** Procedural animals draw wearables and track taps; parts and generated avatars do not. */
-const isOutfitAnimal = (a: Avatar): a is AnimalAvatar => "setOutfit" in a && "faceState" in a;
+/** Animals that wear clothes and can get dizzy: the 3D placeholder and the 2D cut-out. */
+const isOutfitAnimal = (a: Avatar): a is Avatar & Pick<AnimalAvatar, "setOutfit" | "outfit"> & { faceState: { dizzy: boolean } } =>
+  "setOutfit" in a && "faceState" in a;
 
 interface Props {
   room: RoomOut | null;
@@ -54,6 +59,8 @@ interface Props {
   onTap: () => void;
   /** The room's EnvironmentDNA from the server: walking rules follow its placements. */
   scene?: SceneDNA | null;
+  /** Draw an animal character as 2D layered art (default) or as the 3D placeholder. */
+  view?: LookView;
 }
 
 const toon = (color: number) => new THREE.MeshToonMaterial({ color });
@@ -120,6 +127,7 @@ export function RoomScene({
   speech,
   onTap,
   scene,
+  view = "2d",
 }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -289,9 +297,11 @@ export function RoomScene({
         targetRef.current.copy(a.object.position);
       }
       avatarRef.current = a;
-      a.object.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) o.castShadow = true;
-      });
+      // Flat 2D cut-outs would cast card-shaped shadows; they keep the soft blob shadow only.
+      if (a.kind !== "animal2d")
+        a.object.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+        });
       a.lookAt(camera);
       scene.add(a.object);
       setAvatarKind(a.kind);
@@ -301,15 +311,14 @@ export function RoomScene({
     const entry = manifest.avatars[familyId];
     if (species) {
       // Animal characters are built procedurally: no download, ready immediately.
-      const animal = createAnimalAvatar(
-        fromDna ?? {
-          species,
-          fur: appearance?.colors?.fur,
-          accent: appearance?.colors?.accent,
-          pattern: appearance?.presets?.pattern as Pattern | undefined,
-        },
-        { height: 0.95 },
-      );
+      // Drawn as 2D layered art (a cut-out puppet facing the camera) or as the 3D placeholder.
+      const look: AnimalLook = fromDna ?? {
+        species,
+        fur: appearance?.colors?.fur,
+        accent: appearance?.colors?.accent,
+        pattern: appearance?.presets?.pattern as Pattern | undefined,
+      };
+      const animal = view === "3d" ? createAnimalAvatar(look, { height: 0.95 }) : create2DAvatar(toLook2D(look), { height: 0.95 });
       animal.setOutfit(outfitRef.current);
       setWearing(animal.outfit.sort().join(","));
       setAvatar(animal);
@@ -491,7 +500,7 @@ export function RoomScene({
       el.removeChild(renderer.domElement);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, kit === undefined, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+  }, [manifest, kit === undefined, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status, view]);
 
   // The 3D room: rebuilt when its size or the kit changes; the character is put inside it.
   const [roomW, roomD] = room?.size_m ?? [6, 6];

@@ -22,7 +22,7 @@ import { fitObject } from "./models";
 export type GesturePlayback = "clip" | "procedural" | "none";
 
 export interface Avatar {
-  kind: "placeholder" | "vrm" | "animal";
+  kind: "placeholder" | "vrm" | "animal" | "animal2d";
   object: THREE.Object3D;
   update(dt: number): void;
   /** TLA semantic emotion (joy, sadness, …); unknown values fall back to neutral. */

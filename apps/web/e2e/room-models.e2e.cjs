@@ -77,7 +77,7 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".card > button").click();
 
   const t0 = Date.now();
-  await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 60_000 });
+  await page.waitForSelector('.scene[data-avatar="animal2d"]', { timeout: 60_000 });
   const chars = await (await fetch(`${API}/v1/characters`, { headers: H })).json();
   assert.equal(chars[0].family_id, "chibi_biped_v1");
   assert.ok(chars[0].appearance.dna.parts.ears, "assembled look saved with its parts");
@@ -135,6 +135,15 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   step("reply shown in a speech bubble above her head");
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, "e2e_wave.png") });
+
+  // The room draws the character as 2D layered art by default; the switch brings back the 3D placeholder.
+  await page.locator(".room .view-switch [data-view='3d']").click();
+  await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 15_000 });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, "e2e_room_3d.png") });
+  await page.locator(".room .view-switch [data-view='2d']").click();
+  await page.waitForSelector('.scene[data-avatar="animal2d"]', { timeout: 15_000 });
+  step("room switches between the 2D character and the 3D placeholder");
 
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
