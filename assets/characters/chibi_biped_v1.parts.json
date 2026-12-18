@@ -20,7 +20,8 @@
     "accent": "#ff8fb1",
     "eye": "#3b2a3f",
     "cheek": "#ff9bb8",
-    "nose": "#ff6f91"
+    "nose": "#ff6f91",
+    "skin": "#ffe1cf"
    }
   },
   {
@@ -36,7 +37,8 @@
     "accent": "#ff9fcf",
     "eye": "#33284a",
     "cheek": "#ffa3c7",
-    "nose": "#ff7aa8"
+    "nose": "#ff7aa8",
+    "skin": "#ffe1cf"
    }
   },
   {
@@ -52,7 +54,8 @@
     "accent": "#ffb27a",
     "eye": "#2e2226",
     "cheek": "#ff9f9f",
-    "nose": "#3a2a2a"
+    "nose": "#3a2a2a",
+    "skin": "#ffe1cf"
    }
   },
   {
@@ -68,7 +71,8 @@
     "accent": "#7fb8ff",
     "eye": "#2c2430",
     "cheek": "#ffa8a8",
-    "nose": "#2d2326"
+    "nose": "#2d2326",
+    "skin": "#ffe1cf"
    }
   }
  ],
@@ -924,6 +928,137 @@
    "license_provenance": "tla-owned:placeholder",
    "channels": [
     "accent"
+   ]
+  },
+  {
+   "part_id": "hair_bob_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cute",
+    "round",
+    "calm"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "hair_twintails_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "playful",
+    "cute",
+    "cheeky"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "hair_long_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "elegant",
+    "calm",
+    "sleepy"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "hair_short_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sporty",
+    "cool",
+    "curious"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "hair_ponytail_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "sporty",
+    "playful"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
+   ]
+  },
+  {
+   "part_id": "hair_buns_01",
+   "version": 1,
+   "slot": "hair",
+   "species": [
+    "any"
+   ],
+   "tags": [
+    "cute",
+    "sparkly",
+    "cheeky"
+   ],
+   "occupies": [
+    "hair"
+   ],
+   "triangles": 0,
+   "placeholder": true,
+   "license_provenance": "tla-owned:placeholder",
+   "channels": [
+    "fur"
    ]
   }
  ]

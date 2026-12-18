@@ -77,3 +77,18 @@ async def test_create_rejects_dna_for_other_family_and_bad_hints(client):
         },
     )
     assert r.status_code == 422 and r.json()["error"]["code"] == "dna_morph_out_of_range"
+
+
+async def test_v2_looks_have_hair_and_skin_and_v1_looks_still_load(client):
+    await _settings(client)
+    body = {"hints": {"species": "cat", "seed": 11}, "count": 3}
+    looks = (await client.post("/v1/characters/assemble", headers=H("alice"), json=body)).json()["looks"]
+    assert all(lk["parts"]["hair"].startswith("hair_") for lk in looks)
+    assert len({lk["parts"]["hair"] for lk in looks}) > 1, "the three looks show different hair"
+    assert all(lk["palette"]["skin"] for lk in looks)
+
+    # A look saved by v1.0 (no hair part, no skin colour) is still accepted.
+    v1 = {**looks[0], "parts": {k: v for k, v in looks[0]["parts"].items() if k != "hair"}}
+    v1["palette"] = {k: v for k, v in v1["palette"].items() if k != "skin"}
+    ch = await onboard(client, "alice", family_id="chibi_biped_v1", appearance={"dna": v1})
+    assert "hair" not in ch["appearance"]["dna"]["parts"]

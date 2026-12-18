@@ -22,7 +22,8 @@ describe("2D layered renderer", () => {
       // Parts that are the species' own default (e.g. the cat's ears) may draw the same as no part.
       const isDefault = ["ears_cat_01", "ears_bunny_long_01", "ears_bear_round_01", "ears_dog_flop_01", "eyes_round_01",
         "pattern_solid_01", "tail_cat_01", "tail_bunny_puff_01", "tail_bear_nub_01", "head_round_01"].includes(p.part_id);
-      if (!isDefault && p.slot !== "head") expect(withPart, p.part_id).not.toBe(plain);
+      // Hair is a v2 slot: the v1 animal has none.
+      if (!isDefault && p.slot !== "head" && p.slot !== "hair") expect(withPart, p.part_id).not.toBe(plain);
     }
   });
 

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from .rng import rand, seed_from
 
-SLOT_ORDER = ("body", "head", "ears", "eyes", "mouth", "nose", "tail", "tuft", "cheeks", "pattern")
+SLOT_ORDER = ("body", "head", "ears", "eyes", "mouth", "nose", "hair", "tail", "tuft", "cheeks", "pattern")
 REQUIRED_SLOTS = frozenset({"body", "head", "ears", "eyes", "mouth", "nose"})
 ANY = "any"
 
@@ -211,7 +211,7 @@ def _palette_for(
 
 
 # Slots that change a character's silhouette or face the most: later looks should vary these first.
-VISIBLE_SLOTS = frozenset({"ears", "eyes", "nose", "mouth", "cheeks", "tuft", "tail", "pattern"})
+VISIBLE_SLOTS = frozenset({"hair", "ears", "eyes", "nose", "mouth", "cheeks", "tuft", "tail", "pattern"})
 REPEAT_PENALTY_VISIBLE = 2.5  # more than one matching style word, so a fresh visible part wins
 REPEAT_PENALTY = 0.8
 

@@ -1266,13 +1266,13 @@ export interface components {
          * PaletteChannel
          * @enum {string}
          */
-        PaletteChannel: "fur" | "belly" | "accent" | "eye" | "cheek" | "nose";
+        PaletteChannel: "fur" | "belly" | "accent" | "eye" | "cheek" | "nose" | "skin";
         /**
          * PartSlot
          * @description Body parts that make up a character. Clothes are items (equipment), not part of the DNA.
          * @enum {string}
          */
-        PartSlot: "body" | "head" | "ears" | "tail" | "eyes" | "mouth" | "nose" | "cheeks" | "tuft" | "pattern";
+        PartSlot: "body" | "head" | "ears" | "tail" | "eyes" | "mouth" | "nose" | "cheeks" | "tuft" | "pattern" | "hair";
         /** Personality */
         Personality: {
             /**

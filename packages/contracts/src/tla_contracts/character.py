@@ -38,6 +38,7 @@ class PartSlot(StrEnum):
     cheeks = "cheeks"
     tuft = "tuft"
     pattern = "pattern"
+    hair = "hair"  # v2.0; optional, so v1 looks stay valid
 
 
 REQUIRED_PART_SLOTS = frozenset(
@@ -52,6 +53,7 @@ class PaletteChannel(StrEnum):
     eye = "eye"
     cheek = "cheek"
     nose = "nose"
+    skin = "skin"  # v2.0; chosen by the user from curated tones, never inferred
 
 
 class PartDef(_Strict):
