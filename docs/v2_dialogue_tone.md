@@ -23,7 +23,7 @@ stored as a profile: each turn reads it afresh from the recent messages.
   - The reply carries `tone` (with voice `rate` and `pitch`), and so does the stored message.
 - **Web**:
   - **Talking**: a 🎤 button (Web Speech API, hidden where unsupported) sends the transcript with `modality: "voice"`.
-  - **Spoken replies**: replies to spoken turns are read aloud (or every reply, with the "Voice replies" toggle) by speech synthesis in the dialogue language. Rate and pitch follow the tone: calm is slower and lower, lively is quicker and brighter. Emoji are never read.
+  - **Spoken replies**: replies to spoken turns are read aloud (or every reply, with the "Voice replies" toggle) in the character's own cute voice (see `docs/v2_voice.md`). The device's speech synthesis in the dialogue language is the fallback. Rate and pitch follow the tone: calm is slower and lower, lively is quicker and brighter. Emoji are never read.
   - **Motion**: the chibi plays gestures and idle poses quicker for a lively tone and slower for a calm one. In a calm conversation it only strikes the quieter idle poses.
   - **Speech bubble**: soft lilac when calm; it bounces in when lively.
 

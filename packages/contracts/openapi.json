@@ -1261,6 +1261,114 @@
         }
       }
     },
+    "/v1/characters/{character_id}/messages/{turn_id}/voice": {
+      "get": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Reply Voice",
+        "description": "The character's reply for a turn, in the character's own cute voice (WAV).",
+        "operationId": "reply_voice_v1_characters__character_id__messages__turn_id__voice_get",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Character Id"
+            }
+          },
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reply, spoken in the character's voice",
+            "content": {
+              "audio/wav": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/voices/{preset}/sample": {
+      "get": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Voice Sample",
+        "description": "A fixed greeting in one of the voices, so the user can choose how their character sounds. Unmetered.",
+        "operationId": "voice_sample_v1_voices__preset__sample_get",
+        "parameters": [
+          {
+            "name": "preset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sweet",
+                "bright",
+                "soft"
+              ],
+              "type": "string",
+              "title": "Preset"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "ja",
+                "vi"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A short greeting in this voice",
+            "content": {
+              "audio/wav": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/checkout": {
       "post": {
         "tags": [
@@ -3408,6 +3516,23 @@
             },
             "type": "object",
             "title": "Traits"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sweet",
+                  "bright",
+                  "soft"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice",
+            "description": "The character's speaking voice; unset means the personality's default"
           }
         },
         "type": "object",

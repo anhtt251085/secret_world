@@ -31,6 +31,7 @@ from ..characters.service import get_owned
 from .models import DialogueMessage
 from .prompting import build_messages
 from .tone import Tone, compose, read_user_style, shape, vibe_for
+from .voice import router as voice_router
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/characters/{character_id}", tags=["dialogue"])
@@ -377,9 +378,13 @@ def _wire(c: Container) -> None:
     c.services["dialogue"] = DialogueService(c)
 
 
+api = APIRouter()
+api.include_router(router)
+api.include_router(voice_router)
+
 module = Module(
     name="dialogue",
-    router=router,
+    router=api,
     requires=("life", "safety", "memory"),
     wire=_wire,
     export=_export,

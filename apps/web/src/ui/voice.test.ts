@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReplyTone } from "../api/client";
-import { canListen, listen, prosody, speak, speakable, SPEECH_LANG } from "./voice";
+import { canListen, canPlayVoice, listen, prosody, sayReply, speak, speakable, SPEECH_LANG, stopVoice } from "./voice";
 
 const tone = (energy: ReplyTone["energy"], rate: number, pitch: number): ReplyTone => ({
   register: "neutral",
@@ -93,5 +93,71 @@ describe("talking with the character", () => {
     expect(prosody(undefined)).toEqual({ rate: 1, pitch: 1.25 });
     expect(prosody(tone("high", 5, 5))).toEqual({ rate: 1.4, pitch: 1.6 });
     expect(speakable("やったー〜♪ ✨すごい")).toBe("やったー すごい");
+  });
+});
+
+/** A stand-in for the Web Audio API: decodes any clip as `seconds` long and records what was started. */
+function fakeAudio(seconds: number, state = "suspended") {
+  const started: number[] = [];
+  const stopped: number[] = [];
+  const resumed: number[] = [];
+  class Ctx {
+    state = state;
+    destination = {};
+    resume() {
+      resumed.push(1);
+      this.state = "running";
+      return Promise.resolve();
+    }
+    decodeAudioData(data: ArrayBuffer) {
+      return data.byteLength ? Promise.resolve({ duration: seconds }) : Promise.reject(new Error("bad clip"));
+    }
+    createBufferSource() {
+      return { buffer: null, onended: null, connect() {}, start: () => started.push(1), stop: () => stopped.push(1) };
+    }
+  }
+  return { Ctx, started, stopped, resumed };
+}
+
+describe("the character's own voice", () => {
+  afterEach(() => {
+    stopVoice();
+    vi.unstubAllGlobals();
+  });
+  const reply = { speech: "Hi! ✨ Let's play", lang: "en" };
+
+  it("plays the character's clip, for its real length, instead of the device voice", async () => {
+    const audio = fakeAudio(2.4);
+    const synth = { cancel: vi.fn(), speak: vi.fn(), getVoices: () => [] };
+    const win = { AudioContext: audio.Ctx, speechSynthesis: synth } as unknown as Window;
+    expect(canPlayVoice(win)).toBe(true);
+    const fetchClip = vi.fn(() => Promise.resolve(new ArrayBuffer(8)));
+    await expect(sayReply(fetchClip, reply, win)).resolves.toEqual({ via: "character", seconds: 2.4 });
+    expect(audio.started).toHaveLength(1);
+    expect(audio.resumed).toHaveLength(1); // a suspended context is resumed
+    expect(synth.speak).not.toHaveBeenCalled();
+    // A new reply cuts off the one still playing.
+    await sayReply(fetchClip, reply, win);
+    expect(audio.stopped).toHaveLength(1);
+  });
+
+  it("falls back to the device voice when the clip can't be had", async () => {
+    vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
+    const spoken: FakeUtterance[] = [];
+    const synth = { cancel: vi.fn(), speak: (u: FakeUtterance) => spoken.push(u), getVoices: () => [] };
+    const win = { AudioContext: fakeAudio(1).Ctx, speechSynthesis: synth } as unknown as Window;
+    const limited = () => Promise.reject(new Error("voice_daily_limit"));
+    const said = await sayReply(limited, reply, win);
+    expect(said.via).toBe("device");
+    expect(said.seconds).toBeGreaterThan(1);
+    expect(spoken.map((u) => u.text)).toEqual(["Hi! Let's play"]);
+    // An undecodable clip falls back too.
+    expect((await sayReply(() => Promise.resolve(new ArrayBuffer(0)), reply, win)).via).toBe("device");
+  });
+
+  it("stays quiet where neither voice is available", async () => {
+    const fetchClip = vi.fn(() => Promise.resolve(new ArrayBuffer(8)));
+    await expect(sayReply(fetchClip, reply, {} as Window)).resolves.toEqual({ via: "none", seconds: 0 });
+    expect(fetchClip).not.toHaveBeenCalled();
   });
 });

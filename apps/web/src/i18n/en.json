@@ -83,5 +83,11 @@
   "collection.royal": "Royal",
   "look.tap": "Tap me!",
   "look.skin": "Skin tone",
-  "look.skinTone": "Skin tone {n}"
+  "look.skinTone": "Skin tone {n}",
+  "onboarding.voice": "Voice",
+  "onboarding.voiceAuto": "Matches the personality",
+  "onboarding.voiceHear": "Hear it",
+  "voice.sweet": "Sweet",
+  "voice.bright": "Bright",
+  "voice.soft": "Soft"
 }

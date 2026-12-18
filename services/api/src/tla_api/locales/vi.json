@@ -57,7 +57,10 @@
     "dna_unknown_morph": "Thanh chỉnh hình dáng không xác định: {detail}.",
     "dna_morph_out_of_range": "Thanh chỉnh {detail} vượt quá giới hạn cho phép.",
     "dna_over_budget": "Tổ hợp này quá chi tiết để hiển thị mượt ({detail} tam giác).",
-    "style_tag_unknown": "Từ phong cách không xác định: {tag}."
+    "style_tag_unknown": "Từ phong cách không xác định: {tag}.",
+    "voice_unavailable": "Giọng nói của nhân vật hiện chưa dùng được.",
+    "voice_daily_limit": "Hôm nay nhân vật đã nói rất nhiều (giới hạn {limit} ký tự). Ngày mai giọng nói sẽ quay lại nhé.",
+    "nothing_to_say": "Câu trả lời này không có gì để đọc thành tiếng."
   },
   "safety": {
     "disclosure": "Bạn đang trò chuyện với một nhân vật AI. Đây không phải là người thật và không có cảm xúc thật.",
@@ -98,5 +101,8 @@
     "day": "Hôm đó, {name} đã dành thời gian {activities}.",
     "quiet_day": "{name} đã có một ngày yên tĩnh.",
     "list_sep": ", "
+  },
+  "voice": {
+    "sample": "Chào bạn! Mình vui lắm khi được gặp bạn. Mình làm bạn nha!"
   }
 }

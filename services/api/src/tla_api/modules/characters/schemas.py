@@ -39,9 +39,22 @@ class Appearance(BaseModel):
         return v
 
 
+VoicePreset = Literal["sweet", "bright", "soft"]
+# The voice a personality sounds like when the user has not picked one.
+PRESET_VOICE: dict[str, VoicePreset] = {
+    "cheerful": "bright",
+    "playful": "bright",
+    "curious": "sweet",
+    "calm": "soft",
+}
+
+
 class Personality(BaseModel):
     preset: Literal["cheerful", "calm", "curious", "playful"] = "cheerful"
     traits: dict[str, float] = Field(default_factory=dict)
+    voice: VoicePreset | None = Field(
+        default=None, description="The character's speaking voice; unset means the personality's default"
+    )
 
     @field_validator("traits")
     @classmethod
@@ -134,3 +147,9 @@ class AssembleIn(BaseModel):
 
 class AssembleOut(BaseModel):
     looks: list[CharacterDNA]
+
+
+def voice_of(personality: dict | None) -> VoicePreset:
+    """The voice preset a character speaks with: the user's pick, else the personality's default."""
+    p = personality or {}
+    return p.get("voice") or PRESET_VOICE.get(p.get("preset", "cheerful"), "sweet")

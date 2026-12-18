@@ -1,10 +1,15 @@
 import { useState } from "react";
-import type { ApiClient, CharacterDNA, FactoryJob, Locale } from "../api/client";
+import type { ApiClient, CharacterDNA, FactoryJob, Locale, VoicePreset } from "../api/client";
 import { LOCALES, translate } from "../i18n";
 import { SPECIES, SPECIES_FAMILY, type Species } from "../render/animal";
 import { useApp } from "../state/store";
 import { FactoryFlow, fileToBase64 } from "./FactoryFlow";
 import { LookPicker } from "./LookPicker";
+import { canPlayVoice, playClip, unlockAudio } from "./voice";
+
+const VOICES: VoicePreset[] = ["sweet", "bright", "soft"];
+/** The voice each personality has when none is picked (the same defaults as the API's). */
+const PERSONALITY_VOICE: Record<string, VoicePreset> = { cheerful: "bright", playful: "bright", curious: "sweet", calm: "soft" };
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
@@ -19,6 +24,8 @@ export function Onboarding({ api }: { api: ApiClient }) {
   const [country, setCountry] = useState(locale === "ja" ? "JP" : locale === "vi" ? "VN" : "US");
   const [dialogue, setDialogue] = useState<Locale>(locale);
   const [preset, setPreset] = useState("cheerful");
+  const [voice, setVoice] = useState<VoicePreset | "">(""); // "" = the personality's own voice
+  const [hearing, setHearing] = useState(false);
   const [age, setAge] = useState(false);
   const [jaFirst, setJaFirst] = useState("わたし");
   const [viPair, setViPair] = useState(0);
@@ -46,7 +53,7 @@ export function Onboarding({ api }: { api: ApiClient }) {
             ? { family_id: "chibi_biped_v1" as const, appearance: { dna } }
             : { family_id: SPECIES_FAMILY[species] as "pet_cat_v1" }),
         dialogue_locale: dialogue,
-        personality: { preset: preset as "cheerful", traits: {} },
+        personality: { preset: preset as "cheerful", traits: {}, ...(voice ? { voice } : {}) },
         address_forms: {
           ja: { first_person: jaFirst as "わたし", user_suffix: "さん", politeness: "casual" },
           vi: { self_pronoun: self as "mình", user_pronoun: user as "bạn" },
@@ -168,6 +175,33 @@ export function Onboarding({ api }: { api: ApiClient }) {
             <option key={p}>{p}</option>
           ))}
         </select>
+      </label>
+      <label>
+        {t("onboarding.voice")}
+        <select value={voice} onChange={(e) => setVoice(e.target.value as VoicePreset | "")}>
+          <option value="">{t("onboarding.voiceAuto")}</option>
+          {VOICES.map((v) => (
+            <option key={v} value={v}>{t(`voice.${v}`)}</option>
+          ))}
+        </select>
+        {canPlayVoice() && (
+          <button
+            type="button"
+            className="voice-preview"
+            disabled={hearing}
+            onClick={() => {
+              unlockAudio();
+              setHearing(true);
+              api
+                .voiceSample(voice || PERSONALITY_VOICE[preset] || "sweet", dialogue)
+                .then((clip) => playClip(clip))
+                .catch(fail)
+                .finally(() => setHearing(false));
+            }}
+          >
+            ▶ {t("onboarding.voiceHear")}
+          </button>
+        )}
       </label>
       {dialogue === "ja" && (
         <label>

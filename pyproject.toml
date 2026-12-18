@@ -13,6 +13,8 @@ dev = [
   "ruff>=0.7",
   "mypy>=1.13",
 ]
+# The character's neural voice (optional; `make voice-models`). Without it the API uses the procedural voice.
+voice = ["kokoro-onnx>=0.4", "misaki>=0.9", "pyopenjtalk>=0.4"]
 
 [tool.uv]
 package = false

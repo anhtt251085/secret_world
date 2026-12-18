@@ -61,6 +61,22 @@ export class ApiClient {
     return data as T;
   }
 
+  /** GET raw bytes (audio clips) with the same auth and language headers as JSON requests. */
+  async bytes(path: string): Promise<ArrayBuffer> {
+    const res = await fetch(this.base + path, { headers: { "accept-language": this.locale, ...this.auth.headers() } });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({})))?.error ?? {};
+      throw new ApiError(res.status, err.code ?? "unknown", err.message ?? res.statusText);
+    }
+    return res.arrayBuffer();
+  }
+
+  /** The character's reply for a turn, spoken in the character's own voice (WAV). */
+  replyVoice = (id: string, turnId: string) =>
+    this.bytes(`/v1/characters/${id}/messages/${encodeURIComponent(turnId)}/voice`);
+  /** A short greeting in one of the voices, for choosing how the character sounds. */
+  voiceSample = (preset: VoicePreset, lang: Locale) => this.bytes(`/v1/voices/${preset}/sample?lang=${lang}`);
+
   // --- typed helpers for the most used endpoints -----------------------------------------
   account = () => this.request<Json>("GET", "/v1/account");
   putSettings = (body: Json) => this.request<Json>("PUT", "/v1/account/settings", body);
@@ -226,3 +242,5 @@ export interface InteractionOut {
   disclosure: string | null;
   state: StateSnapshot;
 }
+
+export type VoicePreset = NonNullable<components["schemas"]["Personality"]["voice"]>;

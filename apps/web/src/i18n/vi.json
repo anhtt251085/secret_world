@@ -83,5 +83,11 @@
   "collection.royal": "Hoàng gia",
   "look.tap": "Chạm vào mình nhé!",
   "look.skin": "Màu da",
-  "look.skinTone": "Màu da {n}"
+  "look.skinTone": "Màu da {n}",
+  "onboarding.voice": "Giọng nói",
+  "onboarding.voiceAuto": "Theo tính cách",
+  "onboarding.voiceHear": "Nghe thử",
+  "voice.sweet": "Ngọt ngào",
+  "voice.bright": "Trong trẻo",
+  "voice.soft": "Dịu dàng"
 }

@@ -57,7 +57,10 @@
     "dna_unknown_morph": "不明な形のスライダーです：{detail}",
     "dna_morph_out_of_range": "{detail} のスライダーが範囲外です。",
     "dna_over_budget": "この組み合わせは細かすぎて快適に表示できません（{detail} ポリゴン）。",
-    "style_tag_unknown": "不明なスタイルのことばです：{tag}"
+    "style_tag_unknown": "不明なスタイルのことばです：{tag}",
+    "voice_unavailable": "いまはキャラクターの声を使えません。",
+    "voice_daily_limit": "今日はたくさんおしゃべりしました（上限 {limit} 文字）。声はまた明日。",
+    "nothing_to_say": "この返事には声に出す言葉がありません。"
   },
   "safety": {
     "disclosure": "あなたはAIキャラクターと話しています。人間ではなく、本当の感情はありません。",
@@ -98,5 +101,8 @@
     "day": "その日、{name}は{activities}をして過ごしました。",
     "quiet_day": "{name}は静かな一日を過ごしました。",
     "list_sep": "、"
+  },
+  "voice": {
+    "sample": "こんにちは！会えてとってもうれしいな。なかよくしてね！"
   }
 }

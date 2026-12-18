@@ -54,6 +54,15 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.getByRole("button").click();
   await page.locator(".card input").first().fill("ハナ");
   await page.locator("input[type=checkbox]").check();
+  // The character's voice: pick one and hear a sample greeting in it.
+  await page.locator("select").filter({ has: page.locator("option[value=sweet]") }).selectOption("sweet");
+  const [sample] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/v1/voices/sweet/sample")),
+    page.locator(".voice-preview").click(),
+  ]);
+  assert.equal(sample.status(), 200);
+  assert.equal(sample.headers()["content-type"], "audio/wav");
+  step(`voice sample "sweet" (${sample.headers()["x-voice-engine"]}, ${sample.headers()["x-voice-seconds"]} s)`);
   // Assembled looks: three options from approved parts; pick the second, sleepy style.
   await page.locator(".looks .chip").nth(1).click();
   await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option]").length === 3);
@@ -230,22 +239,41 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   // ...and a lively greeting said out loud gets a bouncy reply, read aloud quicker and brighter.
   await page.waitForTimeout(2_200);
   await page.evaluate(() => (window.__heard = "やっほー！こんにちは！！"));
+  const voiceReply = page.waitForResponse((r) => /\/messages\/[^/]+\/voice$/.test(r.url()), { timeout: 20_000 });
   await page.locator(".chat-input .talk").click();
   await page.waitForSelector('.scene[data-tone^="high:neon"]', { timeout: 15_000 });
-  const spoken = await page.waitForFunction(() => window.__spoken.at(-1), null, { timeout: 5_000 }).then((h) => h.jsonValue());
-  assert.match(spoken.text, /こんにちは/);
+  // The reply is said in the character's own cute voice (a clip from the API), not the device's voice.
+  const clip = await voiceReply;
+  assert.equal(clip.status(), 200);
+  assert.equal(clip.headers()["content-type"], "audio/wav");
+  await page.waitForSelector('.scene[data-talk^="character:"]', { timeout: 10_000 });
+  const talked = await scene.getAttribute("data-talk");
+  assert.ok(Number(talked.split(":")[1]) > 0.3, `clip length ${talked}`);
+  assert.equal(await page.evaluate(() => window.__spoken.length), 0, "device voice not used");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, "e2e_talk.png") });
+  step(`talking: "${await page.locator(".chat .line.user").last().innerText()}" -> reply said in the character's voice (${clip.headers()["x-voice-engine"]}, ${talked.split(":")[1]} s)`);
+  // Without the character's voice (e.g. today's voice budget used up) the device voice takes over.
+  await page.route(/\/messages\/[^/]+\/voice$/, (route) => route.fulfill({ status: 429, contentType: "application/json", body: '{"error":{"code":"voice_daily_limit","message":"limit"}}' }));
+  await page.waitForTimeout(2_200);
+  await page.evaluate(() => (window.__heard = "やっほー！またあそぼ！！"));
+  await page.locator(".chat-input .talk").click();
+  const spoken = await page.waitForFunction(() => window.__spoken.at(-1), null, { timeout: 15_000 }).then((h) => h.jsonValue());
   assert.equal(spoken.lang, "ja-JP");
   assert.ok(spoken.rate > 1 && spoken.pitch > 1.2, `lively voice ${JSON.stringify(spoken)}`);
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(spoken.text), "no emoji read aloud");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: path.join(OUT, "e2e_talk.png") });
-  step(`talking: "${await page.locator(".chat .line.user").last().innerText()}" -> spoken reply "${spoken.text}" (rate ${spoken.rate})`);
+  await page.waitForSelector('.scene[data-talk^="device:"]', { timeout: 5_000 });
+  await page.unroute(/\/messages\/[^/]+\/voice$/);
+  // The browser logs the 429 the fallback was tested with; that one is expected.
+  errors.splice(0, errors.length, ...errors.filter((e) => !e.includes("status of 429")));
+  step(`fallback: device voice said "${spoken.text}" (rate ${spoken.rate})`);
 
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
   assert.ok(credits.some((c) => c.includes("Kenney")), "the room kit is credited");
+  assert.ok(credits.some((c) => c.includes("VAIS-1000") && c.includes("CC BY 4.0")), "the Vietnamese voice is credited");
   assert.ok(!credits.some((c) => c.includes("fixture")), "test fixtures are not credited in the app");
-  step(`${credits.length} model credits shown`);
+  step(`${credits.length} credits shown (models and voices)`);
 
   assert.deepEqual(errors, [], "no page errors");
   step(`no page errors; screenshots in ${OUT}`);

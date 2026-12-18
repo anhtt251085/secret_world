@@ -507,6 +507,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/characters/{character_id}/messages/{turn_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reply Voice
+         * @description The character's reply for a turn, in the character's own cute voice (WAV).
+         */
+        get: operations["reply_voice_v1_characters__character_id__messages__turn_id__voice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/voices/{preset}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voice Sample
+         * @description A fixed greeting in one of the voices, so the user can choose how their character sounds. Unmetered.
+         */
+        get: operations["voice_sample_v1_voices__preset__sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/checkout": {
         parameters: {
             query?: never;
@@ -1292,6 +1332,11 @@ export interface components {
             traits?: {
                 [key: string]: number;
             };
+            /**
+             * Voice
+             * @description The character's speaking voice; unset means the personality's default
+             */
+            voice?: ("sweet" | "bright" | "soft") | null;
         };
         /** Placement */
         Placement: {
@@ -2366,6 +2411,71 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_voice_v1_characters__character_id__messages__turn_id__voice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reply, spoken in the character's voice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_sample_v1_voices__preset__sample_get: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ja" | "vi";
+            };
+            header?: never;
+            path: {
+                preset: "sweet" | "bright" | "soft";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A short greeting in this voice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
                 };
             };
             /** @description Validation Error */

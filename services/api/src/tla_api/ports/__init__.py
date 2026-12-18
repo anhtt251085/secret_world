@@ -22,6 +22,7 @@ from .payments import (
     WebhookVerificationError,
 )
 from .storage import ObjectStorage
+from .tts import VOICE_PRESETS, TTSClient, TTSRequest, TTSResult
 
 CORE_PORTS: list[tuple[str, type, bool, str]] = [
     ("llm", LLMClient, False, "Dialogue / planning language model"),
@@ -32,6 +33,7 @@ CORE_PORTS: list[tuple[str, type, bool, str]] = [
     ("image", ImageStylizer, False, "Photo -> stylised portrait + attributes"),
     ("clock", Clock, False, "Time source"),
     ("character_gen", CharacterGenerator, False, "Photo -> automatic 3D character (concept, mesh, faces)"),
+    ("tts", TTSClient, False, "The character's speaking voice (text -> cute voice audio)"),
     ("payments", PaymentProvider, True, "Payment providers (several active, routed per market)"),
 ]
 
@@ -62,6 +64,10 @@ __all__ = [
     "PaymentEvent",
     "PaymentProvider",
     "Principal",
+    "TTSClient",
+    "TTSRequest",
+    "TTSResult",
+    "VOICE_PRESETS",
     "WebhookVerificationError",
     "define_core_ports",
 ]

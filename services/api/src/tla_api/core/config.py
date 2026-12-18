@@ -30,6 +30,7 @@ class AdapterSelection(BaseModel):
     image: str = "fake"
     clock: str = "system"
     character_gen: str = "fake"
+    tts: str = "auto"  # neural voice when installed (`make voice-models`), else the procedural chirp voice
 
 
 class Market(BaseModel):
@@ -73,6 +74,7 @@ class Settings(BaseSettings):
     default_locale: str = "en"
 
     llm_daily_turn_limit: int = 200
+    tts_daily_char_limit: int = 20_000  # characters of spoken replies per account per day
     disclosure_interval_s: int = 3 * 3600
     session_gap_s: int = 30 * 60
     scheduler_active_window_s: int = 15 * 60

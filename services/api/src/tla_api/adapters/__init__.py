@@ -17,6 +17,8 @@ from .notifier import memory as notifier_memory
 from .payments import fake as payments_fake
 from .payments import stripe
 from .storage import local as storage_local
+from .tts import chirp as tts_chirp
+from .tts import neural as tts_neural
 
 BUILTINS = [
     character_gen_fake,
@@ -31,6 +33,8 @@ BUILTINS = [
     payments_fake,
     stripe,
     storage_local,
+    tts_chirp,
+    tts_neural,
 ]
 
 

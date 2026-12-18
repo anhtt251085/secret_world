@@ -83,5 +83,11 @@
   "collection.royal": "おうさま",
   "look.tap": "タップしてね！",
   "look.skin": "はだの色",
-  "look.skinTone": "はだの色 {n}"
+  "look.skinTone": "はだの色 {n}",
+  "onboarding.voice": "声",
+  "onboarding.voiceAuto": "性格に合わせる",
+  "onboarding.voiceHear": "聞いてみる",
+  "voice.sweet": "あまい声",
+  "voice.bright": "元気な声",
+  "voice.soft": "やわらかい声"
 }

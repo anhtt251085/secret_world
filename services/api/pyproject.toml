@@ -17,6 +17,9 @@ dependencies = [
   "httpx>=0.28",
 ]
 
+[project.optional-dependencies]
+voice = ["kokoro-onnx>=0.4", "misaki>=0.9", "pyopenjtalk>=0.4"]  # the neural character voice
+
 [project.scripts]
 tla-api = "tla_api.cli:main"
 

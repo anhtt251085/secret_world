@@ -62,6 +62,12 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   flares. The hood goes up when no hat is worn and leaves openings for the animal ears; with a hat it
   folds down behind the neck. v1 renderers do not draw these items and do not list them.
 - v1 for comparison: `?look=v1-2d` (layered animal) or `?look=v1-3d` (3D placeholder, 3D room).
+- The character's voice (`docs/v2_voice.md`): replies are spoken in a small, cute voice of the character's own
+  (sweet, bright or soft; picked at onboarding with a sample, or following the personality) in EN/JA/VI,
+  instead of the device voice. A new `tts` port: `neural` (Kokoro-82M + Piper vi, on-server, pitch-and-formant
+  "cute" pass), `chirp` (procedural babble) and `auto`. `GET .../messages/{turn}/voice` is metered by a daily
+  character budget; the web plays the clip with lip flaps for its real length and falls back to the device
+  voice. `make voice-models` fetches the pinned models.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 

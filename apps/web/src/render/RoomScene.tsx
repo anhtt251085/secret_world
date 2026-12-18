@@ -58,6 +58,8 @@ interface Props {
   emotion?: Stamped;
   gesture?: Stamped;
   speech?: Stamped;
+  /** The reply being said out loud: the mouth moves for the clip's real length. */
+  talk?: { seconds: number; via: string; at: number } | null;
   /** The latest reply's tone energy and scene vibe: motion tempo follows it. */
   tone?: { energy: string; vibe: string; feeling: string } | null;
   onTap: () => void;
@@ -129,6 +131,7 @@ export function RoomScene({
   emotion,
   gesture,
   speech,
+  talk,
   tone,
   onTap,
   scene,
@@ -695,6 +698,13 @@ export function RoomScene({
   }, [speech]);
 
   useEffect(() => {
+    if (!talk?.seconds) return;
+    // Lip flaps follow the voice; keep the bubble up until the line has been said.
+    avatarRef.current?.speak(talk.seconds);
+    bubbleUntil.current = Math.max(bubbleUntil.current, performance.now() + (talk.seconds + 1.5) * 1000);
+  }, [talk]);
+
+  useEffect(() => {
     avatarRef.current?.setTone?.(tone?.energy ?? "mid");
   }, [tone, avatarKind]);
 
@@ -708,6 +718,7 @@ export function RoomScene({
       data-outfit={wearing}
       data-gesture={lastGesture}
       data-tone={tone ? `${tone.energy}:${tone.vibe}:${tone.feeling}` : ""}
+      data-talk={talk ? `${talk.via}:${talk.seconds.toFixed(2)}` : ""}
       data-effect={lastEffect}
       data-items-models={itemStats.models}
       data-items-placeholders={itemStats.placeholders}

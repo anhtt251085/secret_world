@@ -1,4 +1,4 @@
-.PHONY: install dev test test-pg lint fmt schemas openapi migrate web web-build web-test drift models e2e check
+.PHONY: install dev test test-pg lint fmt schemas openapi migrate web web-build web-test drift models voice-models e2e check
 
 install:            ## install Python + web dependencies
 	uv sync
@@ -33,6 +33,10 @@ migrate:            ## alembic upgrade head (uses TLA_DATABASE_URL)
 
 models:             ## download pinned third-party dev models (VRM avatar, furniture) into apps/web/public/models
 	python3 scripts/fetch_models.py
+
+voice-models:       ## the character's neural voice: Python packages + pinned models into var/models/voice
+	uv sync --group voice
+	python3 scripts/fetch_voice_models.py
 
 web:
 	cd apps/web && npm run dev

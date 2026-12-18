@@ -1,8 +1,8 @@
 /**
- * Talking with the character, on the device: speech-to-text for what the user says, and speech synthesis for
- * the character's reply, with rate and pitch from the reply's tone (calm replies are slower and lower,
- * lively ones quicker and brighter). Uses the browser's Web Speech API, so nothing extra is sent anywhere;
- * where a browser lacks it, the talk button is simply hidden.
+ * Talking with the character. Speech-to-text for what the user says runs on the device (Web Speech API).
+ * The character's reply is spoken in its own cute voice: a clip the API synthesises for that reply line
+ * (see `sayReply`), with the device's speech synthesis (rate and pitch from the reply's tone) as the fallback.
+ * Where a browser can't listen, the talk button is simply hidden.
  */
 import type { ReplyTone } from "../api/client";
 
@@ -92,4 +92,77 @@ export function speak(text: string, lang: string, tone?: ReplyTone, w: Window = 
   synth.cancel(); // a new reply replaces one still being spoken
   synth.speak(u);
   return u;
+}
+
+// --- The character's own voice -----------------------------------------------------------------------------
+// Replies are voiced by the server in the character's cute voice (a WAV clip). Playback goes through one shared
+// AudioContext, which browsers only let start from a user gesture: `unlockAudio()` is called on send / talk.
+
+type AudioCtor = typeof AudioContext;
+const contexts = new WeakMap<Window, AudioContext>();
+let playing: AudioBufferSourceNode | null = null;
+
+function audioCtor(w: Window): AudioCtor | null {
+  const any = w as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
+  return any.AudioContext ?? any.webkitAudioContext ?? null;
+}
+
+export const canPlayVoice = (w: Window = window) => audioCtor(w) !== null;
+
+/** Create or resume the shared audio context. Call it inside a click / key handler. */
+export function unlockAudio(w: Window = window): AudioContext | null {
+  const Ctor = audioCtor(w);
+  if (!Ctor) return null;
+  let ctx = contexts.get(w);
+  if (!ctx) contexts.set(w, (ctx = new Ctor()));
+  if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+  return ctx;
+}
+
+/** Stop the clip that is playing, if any (a new reply replaces it). */
+export function stopVoice(): void {
+  try {
+    playing?.stop();
+  } catch {
+    /* already ended */
+  }
+  playing = null;
+}
+
+/** Play a WAV clip. Resolves with its length in seconds once it has started. */
+export async function playClip(data: ArrayBuffer, w: Window = window): Promise<number> {
+  const ctx = unlockAudio(w);
+  if (!ctx) throw new Error("audio playback unavailable");
+  const buffer = await ctx.decodeAudioData(data);
+  stopVoice();
+  if (w.speechSynthesis) w.speechSynthesis.cancel();
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ctx.destination);
+  src.onended = () => {
+    if (playing === src) playing = null;
+  };
+  src.start();
+  playing = src;
+  return buffer.duration;
+}
+
+/**
+ * Say a reply in the character's own voice; if the clip can't be fetched or played (offline, voice
+ * unavailable, daily limit), fall back to the device voice. Resolves with how it was said and for how long.
+ */
+export async function sayReply(
+  fetchClip: () => Promise<ArrayBuffer>,
+  reply: { speech: string; lang: string; tone?: ReplyTone },
+  w: Window = window,
+): Promise<{ via: "character" | "device" | "none"; seconds: number }> {
+  const estimate = Math.min(6, 1.2 + [...speakable(reply.speech)].length * 0.06);
+  if (canPlayVoice(w)) {
+    try {
+      return { via: "character", seconds: await playClip(await fetchClip(), w) };
+    } catch {
+      /* fall through to the device voice */
+    }
+  }
+  return speak(reply.speech, reply.lang, reply.tone, w) ? { via: "device", seconds: estimate } : { via: "none", seconds: 0 };
 }

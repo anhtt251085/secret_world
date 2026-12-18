@@ -57,7 +57,10 @@
     "dna_unknown_morph": "Unknown shape slider: {detail}.",
     "dna_morph_out_of_range": "The {detail} slider is outside its allowed range.",
     "dna_over_budget": "This combination is too detailed to render smoothly ({detail} triangles).",
-    "style_tag_unknown": "Unknown style word: {tag}."
+    "style_tag_unknown": "Unknown style word: {tag}.",
+    "voice_unavailable": "The character's voice isn't available right now.",
+    "voice_daily_limit": "Your character has talked a lot today (limit {limit} characters). Their voice will be back tomorrow.",
+    "nothing_to_say": "There's nothing to say out loud in this reply."
   },
   "safety": {
     "disclosure": "You're chatting with an AI character. It is not a person and does not have real feelings.",
@@ -98,5 +101,8 @@
     "day": "That day, {name} spent time {activities}.",
     "quiet_day": "{name} had a quiet day.",
     "list_sep": ", "
+  },
+  "voice": {
+    "sample": "Hi there! I'm so happy to meet you. Let's be friends!"
   }
 }

@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from tla_api.adapters.clock.system import FixedClock
-from tla_api.core.config import Settings
+from tla_api.core.config import AdapterSelection, Settings
 from tla_api.core.db import Base
 from tla_api.main import create_app, default_registry
 
@@ -22,7 +22,7 @@ def make_settings(tmp_path, **kw: Any) -> Settings:
         env="test",
         database_url=url,
         adapter_options={"storage_local": {"root": str(tmp_path / "storage")}},
-        **kw,
+        **{"adapters": AdapterSelection(tts="chirp"), **kw},
     )
 
 
