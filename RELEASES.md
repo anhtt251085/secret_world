@@ -76,6 +76,10 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 - Music for every place (`docs/v2_music.md`): each of the 20 rooms and worlds has its own cute tune,
   composed in code and played with Web Audio (music box, koto, steel drum, chiptune...), with rain, waves,
   bubbles, snow and birds. 🎵 toggle; it ducks while the character talks. In the app and the factory demo.
+- Softer cut-outs: prop contact shadows are round soft ellipses (they used to be clipped into a visible
+  box), and the window sunbeam fades at its edges. The walking chibi is never mirrored any more (the flip
+  squashed her to a paper-thin card): her eyes, head, lean, hair and tail show which way she walks, with a
+  small hop when she turns.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 

@@ -118,7 +118,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
 
   const root = new THREE.Group();
   root.name = "avatar";
-  const card = new THREE.Group(); // faces the camera, mirrors to the walking direction
+  const card = new THREE.Group(); // faces the camera (never mirrored)
   card.name = "cardChibi";
   root.add(card);
   const lift = new THREE.Group(); // hops and the walking bounce
@@ -295,7 +295,10 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
   let dizzyUntil = 0;
   let hops: number[] = [];
   let nextBlink = 2;
-  let mirror = 1;
+  // Where she is heading on screen: -1 left .. 1 right, eased. The drawing is never mirrored (that reads as a
+  // card flipping over); eyes, head, lean and trailing hair and tail show the direction instead.
+  let facing = 0;
+  let lastSide = 0;
   let walkPhase = 0;
   let havePos = false;
   let lastLift = 0;
@@ -323,7 +326,6 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
   let hopCount = 0;
   let lastPose: IdlePose | null = null;
   let nextGlance = 4 + Math.random() * 4;
-  let lastMirror = 1;
   let turnHop = -10;
   const springs = {
     earL: new Spring(130, 8),
@@ -415,16 +417,14 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
         const yaw = Math.atan2(cam.x - pos.x, cam.z - pos.z);
         card.rotation.y = yaw - root.rotation.y;
         const side = Math.sin(root.rotation.y - yaw); // > 0: heading to the right of the screen
-        if (walking && side > 0.35) mirror = -1;
-        if (walking && side < -0.35) mirror = 1;
+        const target = walking ? Math.max(-1, Math.min(1, side * 1.6)) : 0;
+        facing += (target - facing) * Math.min(1, dt * (walking ? 7 : 3));
+        // Changing direction gets a little hop (no flip).
+        const sideNow = target > 0.4 ? 1 : target < -0.4 ? -1 : 0;
+        if (sideNow && lastSide && sideNow !== lastSide) turnHop = t;
+        if (sideNow) lastSide = sideNow;
       }
-      // Turning around: the card flips with a little hop.
-      if (mirror !== lastMirror) {
-        lastMirror = mirror;
-        turnHop = t;
-      }
-      card.scale.x += (mirror - card.scale.x) * Math.min(1, dt * 14);
-      if (Math.abs(card.scale.x) < 0.05) card.scale.x = 0.05 * Math.sign(mirror);
+      card.scale.x = 1;
 
       // Rest pose: breathing, a head bob; walking: a bouncy step with swinging arms and legs.
       const s = Math.sin(t * 2.2);
@@ -452,7 +452,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       // Turning around hops a little; standing, the weight shifts slowly from foot to foot.
       const th = t - turnHop;
       if (th < 0.28) up += Math.sin((th / 0.28) * Math.PI) * 0.035;
-      lift.rotation.z = walking ? Math.sin(walkPhase) * 0.045 : Math.sin(t * 0.6) * 0.012;
+      lift.rotation.z = (walking ? Math.sin(walkPhase) * 0.045 : Math.sin(t * 0.6) * 0.012) - facing * 0.07; // lean into the walk
 
       // Now and then, standing still, strike a cute pose (wink, leg kick, hand held out).
       const idle = !walking && !gesture && !emotion && !state.dizzy && t >= talkUntil;
@@ -581,6 +581,8 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
         wink = !!cue.wink;
         look = cue.look ?? 0;
         blinkCue = cue.blink;
+      } else if (Math.abs(facing) > 0.3) {
+        look = facing > 0 ? 1 : -1; // eyes look where she is going
       } else if (idle && !pose) {
         // Now and then the eyes glance to one side.
         if (t > nextGlance + 1.2) nextGlance = t + 4 + Math.random() * 5;
@@ -598,8 +600,11 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
 
       lift.position.y = up;
       squash.scale.set(sx * turn, sy, 1);
-      neck.rotation.z = headTilt;
+      neck.rotation.z = headTilt - facing * 0.05;
       neck.position.y = neckAt.y - headDrop;
+      // A three-quarter turn of the head: it leads a little toward the walk and narrows slightly.
+      neck.position.x = neckAt.x + facing * 7 * k;
+      neck.scale.x = 1 - 0.05 * Math.abs(facing);
       P("armL")!.pivot.rotation.z = armL;
       P("armR")!.pivot.rotation.z = armR;
       P("legL")!.pivot.rotation.z = legL;
@@ -620,7 +625,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       };
       rot("earL", springs.earL.step(-headTilt * 0.5 + flap + tw, dt));
       rot("earR", springs.earR.step(-headTilt * 0.5 - flap, dt));
-      const sway = springs.lock.step(-headTilt * 1.4 - lift.rotation.z * 1.5 + flap * 0.4 + Math.sin(t * 1.3) * 0.02, dt);
+      const sway = springs.lock.step(-headTilt * 1.4 - lift.rotation.z * 1.5 + flap * 0.4 + Math.sin(t * 1.3) * 0.02 - facing * 0.12, dt);
       rot("lockL", sway);
       rot("lockR", sway);
       // The cape swings with the hair and flares out when the body bounces or walks.
@@ -636,7 +641,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       rot("wingR", wing);
       rot("ahoge", springs.ahoge.step(-headTilt * 2 - flap * 1.4, dt));
       const happyTail = (gestureFace?.[0] ?? emotion?.expression) === "joy";
-      rot("tail", springs.tail.step(Math.sin(t * (walking || happyTail ? 7 : 1.7)) * (walking || happyTail ? 0.3 : 0.15), dt));
+      rot("tail", springs.tail.step(Math.sin(t * (walking || happyTail ? 7 : 1.7)) * (walking || happyTail ? 0.3 : 0.15) - facing * 0.3, dt)); // trails behind
 
       // Face and emote: dizzy > gesture > emotion > neutral; blink now and then; open-close while talking.
       const [expr, emote]: [Expression, Emote | null] = state.dizzy

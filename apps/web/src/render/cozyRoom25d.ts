@@ -398,16 +398,21 @@ function paintFloor(g: Ctx, w: number, h: number) {
   // sunlight from the window (back wall, centre)
   g.save();
   g.globalCompositeOperation = "lighter";
-  const sun = g.createLinearGradient(0, 0, 0, h * 0.55);
-  sun.addColorStop(0, "rgba(255,240,200,0.35)");
-  sun.addColorStop(1, "rgba(255,240,200,0)");
-  g.fillStyle = sun;
-  g.beginPath();
-  g.moveTo(w / 2 - 0.9 * PX, 0);
-  g.lineTo(w / 2 + 0.9 * PX, 0);
-  g.lineTo(w / 2 + 1.6 * PX, h * 0.55);
-  g.lineTo(w / 2 - 0.2 * PX, h * 0.55);
-  g.fill();
+  // Stacked, narrowing layers: the beam is brightest in its middle and its sides fade out (no hard edges).
+  const LAYERS = 7;
+  for (let i = 0; i < LAYERS; i++) {
+    const inset = (i / LAYERS) * 0.55 * PX;
+    const sun = g.createLinearGradient(0, 0, 0, h * 0.55);
+    sun.addColorStop(0, `rgba(255,240,200,${0.35 / LAYERS})`);
+    sun.addColorStop(1, "rgba(255,240,200,0)");
+    g.fillStyle = sun;
+    g.beginPath();
+    g.moveTo(w / 2 - 0.9 * PX + inset, 0);
+    g.lineTo(w / 2 + 0.9 * PX - inset, 0);
+    g.lineTo(w / 2 + 1.6 * PX - inset * 1.4, h * 0.55);
+    g.lineTo(w / 2 - 0.2 * PX + inset * 1.4, h * 0.55);
+    g.fill();
+  }
   g.restore();
   // round rug
   const cx = w / 2 + 0.1 * PX;
@@ -655,9 +660,12 @@ export function billboard(art: CardArt, sku: string, owned: Owned[]): THREE.Obje
   const g = new THREE.Group();
   g.name = `prop:${sku}`;
   // Soft painted contact shadow on the floor.
-  const shadowTex = painted(128, 64, (c, w, h) => {
-    const r = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-    r.addColorStop(0, "rgba(120,60,80,0.35)");
+  // Painted round on a square texture and fading to nothing before every edge, so no edge of the texture
+  // ever shows; the flat ellipse comes from the plane's shape.
+  const shadowTex = painted(128, 128, (c, w, h) => {
+    const r = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2 - 2);
+    r.addColorStop(0, "rgba(120,60,80,0.32)");
+    r.addColorStop(0.55, "rgba(120,60,80,0.18)");
     r.addColorStop(1, "rgba(120,60,80,0)");
     c.fillStyle = r;
     c.fillRect(0, 0, w, h);
