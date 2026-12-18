@@ -7,6 +7,8 @@ import { RoomScene } from "../render/RoomScene";
 import { savedLookView } from "../state/lookView";
 import { useApp } from "../state/store";
 import { ChatInput } from "./ChatInput";
+import { GameHud } from "./GameHud";
+import { worldRules } from "../game/rules";
 import { EnvironmentPicker } from "./EnvironmentPicker";
 import { duckMusic, MusicToggle } from "./MusicToggle";
 import { canPlayVoice, canSpeak, sayReply, stopVoice, unlockAudio } from "./voice";
@@ -120,6 +122,8 @@ export function RoomView({ api }: { api: ApiClient }) {
         onTap={onTap}
         scene={scene}
         view={view}
+        game={view === "chibi"}
+        overlay={view === "chibi" ? <GameHud t={t} world={!!worldRules(room?.environment)} /> : undefined}
       />
       <p className="hint">{t("room.tap")}</p>
       {room && <EnvironmentPicker api={api} room={room} locale={locale} t={t} onChanged={(r) => {

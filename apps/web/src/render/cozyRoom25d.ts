@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import type { CameraSpec, Environment, Mood } from "./environment";
 import { COZY_MOOD, cozyWalking, WALL_H } from "./cozyRoom";
+import { shadeCanvas, type VolumeOptions } from "./volume";
 
 export const PX = 256; // texture pixels per metre
 export const WINDOW = { x: 0, w: 1.7, bottom: 0.8, top: 2.0 };
@@ -650,6 +651,74 @@ export function cardSvg(art: CardArt): string {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/**
+ * One texture per card art and environment (scenery repeats the same tree many times): the SVG is drawn
+ * once, given volume (soft cel-shaded rounding, see volume.ts) and shared by every card that uses it.
+ */
+const cardTextures = new WeakMap<Owned[], Map<string, Promise<THREE.CanvasTexture>>>();
+export function cardTexture(art: CardArt, owned: Owned[], volume: VolumeOptions | false = {}): Promise<THREE.CanvasTexture> {
+  let cache = cardTextures.get(owned);
+  if (!cache) cardTextures.set(owned, (cache = new Map()));
+  const key = `${volume ? JSON.stringify(volume) : "flat"}|${art.box.join("x")}|${art.svg}`;
+  let tex = cache.get(key);
+  if (!tex) {
+    tex = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = art.box[0] * 2;
+        c.height = art.box[1] * 2;
+        c.getContext("2d", { willReadFrequently: true })?.drawImage(img, 0, 0, c.width, c.height);
+        if (volume) shadeCanvas(c, volume);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        owned.push(t);
+        resolve(t);
+      };
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(art))}`;
+    });
+    cache.set(key, tex);
+  }
+  return tex;
+}
+
+/** Whether a card is painted (not see-through) where a ray hit it, so taps go through its empty corners. */
+export function opaqueAt(mesh: THREE.Mesh, uv: THREE.Vector2 | undefined): boolean {
+  const map = (mesh.material as THREE.MeshBasicMaterial).map;
+  const c = map?.image as HTMLCanvasElement | undefined;
+  if (!uv || !c?.getContext) return true;
+  const x = Math.min(c.width - 1, Math.max(0, Math.floor(uv.x * c.width)));
+  const y = Math.min(c.height - 1, Math.max(0, Math.floor((1 - uv.y) * c.height)));
+  const a = c.getContext("2d", { willReadFrequently: true })?.getImageData(x, y, 1, 1).data[3];
+  return a === undefined || a > 40;
+}
+
+const TILT_AXIS = new THREE.Vector3(0, 0, 1);
+/**
+ * Billboard around the vertical axis: the card faces the camera whatever its parents' rotation is. A card can
+ * still lean in its own plane (`card.userData.tilt`, radians), which is how props wobble when touched by magic.
+ */
+export function faceCamera(card: THREE.Object3D): void {
+  const q = new THREE.Quaternion();
+  const lean = new THREE.Quaternion();
+  const camPos = new THREE.Vector3();
+  const here = new THREE.Vector3();
+  card.onBeforeRender = (_r, _s, camera) => {
+    const parent = card.parent;
+    if (!parent) return;
+    camera.getWorldPosition(camPos);
+    card.getWorldPosition(here);
+    const yaw = Math.atan2(camPos.x - here.x, camPos.z - here.z);
+    parent.getWorldQuaternion(q).invert();
+    card.quaternion.setFromAxisAngle(UP, yaw).premultiply(q);
+    const tilt = card.userData.tilt as number | undefined;
+    if (tilt) card.quaternion.multiply(lean.setFromAxisAngle(TILT_AXIS, tilt));
+    card.updateMatrixWorld();
+    card.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, card.matrixWorld);
+  };
+}
+
 /** A painted cut-out that stands at its footprint and turns to face the camera every frame. */
 export function cardProp(sku: string, owned: Owned[]): THREE.Object3D {
   return billboard(CARD_ART[sku] ?? CARD_ART._generic, sku, owned);
@@ -681,36 +750,12 @@ export function billboard(art: CardArt, sku: string, owned: Owned[]): THREE.Obje
   const card = plane(art.w, art.h, mat, owned);
   card.name = `card:${sku}`;
   card.geometry.translate(0, art.h / 2, 0);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = art.box[0] * 2;
-    c.height = art.box[1] * 2;
-    c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    owned.push(tex);
+  cardTexture(art, owned).then((tex) => {
     mat.map = tex;
     mat.visible = true;
     mat.needsUpdate = true;
-  };
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(art))}`;
-  // Billboard around the vertical axis: face the camera whatever the item's own rotation is.
-  const q = new THREE.Quaternion();
-  const camPos = new THREE.Vector3();
-  const here = new THREE.Vector3();
-  card.onBeforeRender = (_r, _s, camera) => {
-    const parent = card.parent;
-    if (!parent) return;
-    camera.getWorldPosition(camPos);
-    card.getWorldPosition(here);
-    const yaw = Math.atan2(camPos.x - here.x, camPos.z - here.z);
-    parent.getWorldQuaternion(q).invert();
-    card.quaternion.setFromAxisAngle(UP, yaw).premultiply(q);
-    card.updateMatrixWorld();
-    card.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, card.matrixWorld);
-  };
+  });
+  faceCamera(card);
   g.add(card);
   return g;
 }

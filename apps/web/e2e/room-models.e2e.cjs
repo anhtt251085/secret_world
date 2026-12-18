@@ -189,6 +189,21 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
     await scene.screenshot({ path: path.join(OUT, "e2e_world_walk.png") });
   }
   step("bought the Sakura Hills and Lantern Old Town worlds, moved into each and walked the plaza");
+  {
+    // Sparkle Quest: Grumbles roam the open world; the space bar casts at the nearest one and calming
+    // one scores. (Lantern Old Town is the world we are in.)
+    const hud = page.locator("[data-testid=game-hud]");
+    await page.waitForFunction(() => Number(document.querySelector("[data-testid=game-hud]")?.getAttribute("data-monsters")) > 0, null, { timeout: 15_000 });
+    const before = Number(await hud.getAttribute("data-score"));
+    for (let i = 0; i < 60 && Number(await hud.getAttribute("data-score")) <= before; i++) {
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(400);
+    }
+    const after = Number(await hud.getAttribute("data-score"));
+    assert.ok(after > before, `casting spells calmed a Grumble and scored (${before} -> ${after})`);
+    await scene.screenshot({ path: path.join(OUT, "e2e_game.png") });
+    step(`Sparkle Quest: Grumbles in the world, spells cast with the space bar, score ${before} -> ${after}`);
+  }
   await page.locator('.env[data-sku="env_neon_rain"]').click();
   await page.waitForSelector('.scene[data-environment="env_neon_rain"]', { timeout: 30_000 });
   await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });

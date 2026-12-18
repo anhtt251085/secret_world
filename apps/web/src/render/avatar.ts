@@ -112,6 +112,8 @@ export const GESTURE_SECONDS: Record<string, number> = {
   laugh: 0.9,
   shake_head: 1.0,
   think: 1.6,
+  /** Casting a spell: a quick hand thrust (the game, see game/). */
+  cast: 0.7,
 };
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));

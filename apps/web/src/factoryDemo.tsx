@@ -12,6 +12,8 @@ import { RoomScene } from "./render/RoomScene";
 import { savedLookView } from "./state/lookView";
 import { LookPicker } from "./ui/LookPicker";
 import { MusicToggle } from "./ui/MusicToggle";
+import { GameHud } from "./ui/GameHud";
+import { worldRules } from "./game/rules";
 import "./styles.css";
 
 type Api = Pick<ApiClient, "catalog" | "assembleLooks">;
@@ -119,6 +121,7 @@ function FactoryDemo() {
           <h2>
             {t("demo.room")} <MusicToggle sku={envSku} label={t("music.label")} />
           </h2>
+          <p className="hint">✨ {t("demo.game")}</p>
           <div className="row" role="radiogroup" aria-label={t("room.environments")}>
             {Object.keys(rooms.rooms).map((sku) => (
               <button
@@ -145,6 +148,8 @@ function FactoryDemo() {
             emotion={emotion}
             onTap={react}
             view={view}
+            game
+            overlay={<GameHud t={t} world={!!worldRules(envSku)} />}
           />
           <p className="hint">{t("demo.roomHint")}</p>
         </section>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -25,6 +25,7 @@ import {
 } from "./environment";
 import { createPostFx, pickQuality, type PostFx } from "./postfx";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
+import { GameLayer } from "../game/layer";
 
 /** Pastel palette for placeholder props. */
 const ITEM_COLORS: Record<string, number> = {
@@ -67,6 +68,10 @@ interface Props {
   scene?: SceneDNA | null;
   /** Draw an animal character as 2D layered art (default) or as the 3D placeholder. */
   view?: LookView;
+  /** Play Sparkle Quest here: the pet, magic on furniture, and Grumbles in the open worlds (game/). */
+  game?: boolean;
+  /** Drawn over the scene (the game's HUD). */
+  overlay?: ReactNode;
 }
 
 const toon = (color: number) => new THREE.MeshToonMaterial({ color });
@@ -136,6 +141,8 @@ export function RoomScene({
   onTap,
   scene,
   view = "chibi",
+  game = false,
+  overlay,
 }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -143,6 +150,8 @@ export function RoomScene({
   /** Remaining waypoints after the current target (rooms route around furniture). */
   const pathRef = useRef<THREE.Vector3[]>([]);
   const itemsRef = useRef<THREE.Group | null>(null);
+  const gameRef = useRef<GameLayer | null>(null);
+  const envSkuRef = useRef<string | undefined>(undefined);
   const envGroupRef = useRef<THREE.Group | null>(null);
   const rigRef = useRef<{
     scene: THREE.Scene;
@@ -290,6 +299,21 @@ export function RoomScene({
     const effects = new Effects();
     effectsRef.current = effects;
     scene.add(effects.group);
+    /** Send the character somewhere: around furniture in rooms, straight across open worlds. */
+    const walkTo = (to: THREE.Vector3) => {
+      const a = avatarRef.current;
+      const e = envRef.current;
+      if (!a || !e) return;
+      if (e.route) {
+        const path = e.route(a.object.position, to);
+        if (!path.length) return;
+        targetRef.current.copy(path.shift()!);
+        pathRef.current = path;
+      } else {
+        targetRef.current.copy(e.clamp(to.clone()));
+        pathRef.current = [];
+      }
+    };
 
     let disposed = false;
     const setAvatar = (a: Avatar) => {
@@ -365,6 +389,7 @@ export function RoomScene({
         camera,
       );
       if (moved > 6) return; // that was a drag to look around
+      if (gameRef.current?.tap(raycaster)) return; // a monster, the pet, a reward or a prop
       if (!raycaster.intersectObject(a.object, true).length) {
         const e = envRef.current;
         const hit = new THREE.Vector3();
@@ -486,11 +511,37 @@ export function RoomScene({
       const ring = marker.material as THREE.MeshBasicMaterial;
       if (ring.opacity > 0) ring.opacity = Math.max(0, ring.opacity - dt * 0.9);
       effects.update(dt);
+      gameRef.current?.update(dt);
       controls.update();
       fx.render();
     });
+    if (game) {
+      gameRef.current = new GameLayer({
+        scene,
+        camera,
+        effects,
+        avatar: () => avatarRef.current,
+        env: () => envRef.current,
+        items: () => itemsRef.current,
+        walkTo,
+        stop: () => {
+          const a = avatarRef.current;
+          if (a) targetRef.current.copy(a.object.position);
+          pathRef.current = [];
+        },
+        teleport: (p) => {
+          const a = avatarRef.current;
+          if (a) a.object.position.copy(p);
+          targetRef.current.copy(p);
+          pathRef.current = [];
+        },
+      });
+      if (envRef.current) gameRef.current.setEnvironment(envSkuRef.current);
+    }
     return () => {
       disposed = true;
+      gameRef.current?.dispose();
+      gameRef.current = null;
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("click", onClick);
@@ -513,11 +564,12 @@ export function RoomScene({
       el.removeChild(renderer.domElement);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, kit === undefined, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status, view]);
+  }, [manifest, kit === undefined, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status, view, game]);
 
   // The 3D room: rebuilt when its size or the kit changes; the character is put inside it.
   const [roomW, roomD] = room?.size_m ?? [6, 6];
   const envSku = room?.environment;
+  envSkuRef.current = envSku ?? undefined;
   useEffect(() => {
     const group = envGroupRef.current;
     if (!group || kit === undefined) return;
@@ -584,6 +636,7 @@ export function RoomScene({
       pathRef.current = [];
     }
     setEnv(e);
+    gameRef.current?.setEnvironment(envSku);
     return () => {
       group.remove(e.object);
       e.dispose();
@@ -722,10 +775,12 @@ export function RoomScene({
       data-effect={lastEffect}
       data-items-models={itemStats.models}
       data-items-placeholders={itemStats.placeholders}
+      data-game={game ? "on" : "off"}
     >
       <div ref={bubbleRef} className={`speech-bubble tone-${tone?.energy ?? "mid"}`} data-visible="false" aria-live="polite">
         {bubble}
       </div>
+      {overlay}
     </div>
   );
 }

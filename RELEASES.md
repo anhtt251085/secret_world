@@ -80,6 +80,15 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   box), and the window sunbeam fades at its edges. The walking chibi is never mirrored any more (the flip
   squashed her to a paper-thin card): her eyes, head, lean, hair and tail show which way she walks, with a
   small hop when she turns.
+- Rounder furniture: every painted part is shaded like a soft cushion (a cel shadow, a gloss highlight and
+  floor shade, baked once per picture in `render/volume.ts`), and taps pass through a card's empty corners.
+- Sparkle Quest, a complete little game (`docs/v2_game.md`, rules in `game/rules.ts`): in the open worlds,
+  grumpy Grumbles wander about and the character casts four spells (Star Spark, Bubble Trap, Bloom Burst,
+  Rainbow Beam) to cheer them up. Calmed Grumbles poof into coins, gems, hearts and mana. Score, combos,
+  levels, Kings with slam rings and helpers, a star per world (all 10 to win), a pet that follows, collects,
+  sparkles and shields (Puffbun, Kitsune, Dragonling, Chick), a shop with upgrades, home magic on the
+  furniture, sound effects, and a HUD in English, Japanese and Vietnamese. Saved on the device. Walk with
+  WASD or arrows, spells 1 to 4, Space to cast, or tap. In the app and the factory demo.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 

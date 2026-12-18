@@ -138,3 +138,98 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .looks .swatch.on { box-shadow: 0 0 0 3px #ff7aa8; }
 .looks .look img { width: 64px; height: 64px; display: block; }
 .looks .look:has(img) { padding: 2px; background: #fff; }
+
+/* ---- Sparkle Quest HUD (ui/GameHud.tsx) ---------------------------------------------------------------- */
+.demo-room .scene { height: min(78vh, 680px); }
+.game-hud { position: absolute; inset: 0; pointer-events: none; font-size: 14px; color: #5b4150; user-select: none; }
+.game-hud > * { pointer-events: auto; }
+.game-hud.hurt { box-shadow: inset 0 0 60px 10px #ff3b6b88; }
+.game-hud .hud-tl, .game-hud .hud-tr {
+  position: absolute; top: 10px; display: flex; gap: 6px; background: #ffffffd9; border-radius: 16px;
+  padding: 6px 10px; box-shadow: 0 3px 0 #ffd1e3; backdrop-filter: blur(4px);
+}
+.hud-tl { left: 10px; flex-direction: column; min-width: 150px; }
+.hud-tr { right: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 62%; font-weight: 700; }
+.hud-tr .score b { color: #e0407f; font-size: 1.15em; }
+.hud-buttons { display: flex; gap: 4px; }
+.hud-buttons button { padding: 2px 8px; font-size: 16px; background: #fff; box-shadow: 0 2px 0 #ffd1e3; color: inherit; }
+.hud-hearts { font-size: 20px; line-height: 1; letter-spacing: 1px; }
+.hud-hearts .heart { color: #ffc2d1; }
+.hud-hearts .heart.on { color: #ff4f7e; text-shadow: 0 1px 0 #fff; }
+.hud-hearts .shield { font-size: 15px; margin-left: 4px; }
+.hud-mana, .hud-level .xp, .hud-boss .bar, .hud-wave .bar {
+  position: relative; height: 12px; border-radius: 999px; background: #e9e4fb; overflow: hidden;
+}
+.hud-mana .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #6fc3ff, #a78bff); transition: width 0.2s; }
+.hud-mana span { position: relative; font-size: 10px; font-weight: 800; color: #fff; padding-left: 6px; line-height: 12px; text-shadow: 0 0 3px #5a6fd0; }
+.hud-level { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.hud-level .xp { flex: 1; height: 7px; }
+.hud-level .xp .fill { height: 100%; background: #ffd84f; }
+.hud-boss, .hud-wave {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: min(40%, 320px); text-align: center;
+  background: #ffffffd9; border-radius: 14px; padding: 4px 10px 6px; font-weight: 700; font-size: 12px; box-shadow: 0 3px 0 #ffd1e3;
+}
+.hud-wave.home { font-weight: 600; font-size: 11px; }
+.hud-boss .bar .fill { height: 100%; background: linear-gradient(90deg, #ff6f9a, #ffb13b); transition: width 0.2s; }
+.hud-wave .bar { height: 6px; margin-top: 3px; }
+.hud-wave .bar .fill { height: 100%; background: #b99bff; }
+.hud-combo {
+  position: absolute; top: 110px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; color: #ff4f8b;
+  text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff; animation: hud-pop 0.3s ease-out; pointer-events: none;
+}
+.hud-toasts { position: absolute; top: 146px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.hud-toasts .toast { background: #fffffff0; border-radius: 999px; padding: 4px 14px; font-weight: 700; box-shadow: 0 3px 0 #ffd1e3; animation: hud-pop 0.25s ease-out; white-space: nowrap; }
+.hud-toasts .toast.good { color: #2f9d6a; }
+.hud-toasts .toast.bad { color: #d0406a; }
+.hud-toasts .toast.big { font-size: 18px; color: #8a3fc2; background: linear-gradient(90deg, #fff3fb, #f1ecff); }
+@keyframes hud-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.hud-combo { animation-name: hud-combo; }
+@keyframes hud-combo { from { transform: translateX(-50%) scale(0.5); } to { transform: translateX(-50%) scale(1); } }
+.hud-danger {
+  position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); background: #ff4f7e; color: #fff; font-weight: 900;
+  border-radius: 999px; padding: 4px 16px; box-shadow: 0 3px 0 #c22f5a; animation: hud-blink 0.4s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes hud-blink { from { opacity: 0.65; } to { opacity: 1; } }
+.hud-spells { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.hud-spells .spell {
+  position: relative; width: 58px; height: 58px; padding: 0; border-radius: 18px; background: #fff; color: #5b4150;
+  box-shadow: 0 4px 0 #ffd1e3; overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.hud-spells .spell.on { outline: 3px solid #ff6fae; background: #fff3fa; }
+.hud-spells .spell.locked { opacity: 0.6; }
+.hud-spells .spell.dry .icon { filter: grayscale(0.7); }
+.hud-spells .spell .icon { font-size: 28px; }
+.hud-spells .spell .key { position: absolute; top: 3px; left: 7px; font-size: 10px; color: #b48aa0; }
+.hud-spells .spell .cost { position: absolute; bottom: 3px; right: 6px; font-size: 10px; color: #fff; background: #8f7bff; border-radius: 999px; padding: 0 5px; }
+.hud-spells .spell .lv { position: absolute; bottom: 3px; left: 0; right: 0; font-size: 9px; }
+.hud-spells .spell .cool { position: absolute; left: 0; right: 0; bottom: 0; background: #5b415055; }
+.hud-spells .spell.cast { width: 76px; background: linear-gradient(135deg, #ff8fc0, #b99bff); color: #fff; flex-direction: column; box-shadow: 0 4px 0 #c27ad8; }
+.hud-spells .spell.cast .label { font-size: 11px; font-weight: 800; }
+.hud-overlay, .hud-panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fffffff2; border-radius: 22px;
+  padding: 16px 22px; box-shadow: 0 6px 0 #ffd1e3, 0 12px 40px #8a3fc244; text-align: center; max-width: min(92%, 440px);
+}
+.hud-overlay h3 { margin: 4px 0; color: #e0407f; }
+.hud-overlay.win .confetti { font-size: 28px; animation: hud-pop 0.6s ease-out; }
+.hud-panel { text-align: left; max-height: 86%; overflow: auto; width: min(92%, 420px); }
+.hud-panel h3 { margin: 0 0 8px; display: flex; justify-content: space-between; }
+.hud-panel h4 { margin: 12px 0 2px; }
+.hud-panel .shop { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.hud-panel .shop li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hud-panel .shop small { color: #ff6fae; letter-spacing: 2px; }
+.hud-panel .shop button { padding: 4px 12px; font-size: 13px; min-width: 76px; }
+.hud-panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.hud-panel .row.end { justify-content: flex-end; margin-top: 12px; }
+.hud-panel .chip { padding: 4px 12px; font-size: 13px; background: #fff; color: #5b4150; box-shadow: 0 2px 0 #ffd1e3; }
+.hud-panel .chip.on { background: #ff8fb8; color: #fff; }
+.hud-panel ol { padding-left: 20px; margin: 0; display: grid; gap: 6px; line-height: 1.4; }
+@media (max-width: 640px) {
+  .game-hud { font-size: 12px; }
+  .hud-tl { min-width: 110px; }
+  .hud-tr { max-width: 58%; gap: 4px; }
+  .hud-boss, .hud-wave { top: auto; bottom: 84px; width: 70%; }
+  .hud-wave.home { display: none; }
+  .hud-spells .spell { width: 48px; height: 48px; }
+  .hud-spells .spell .icon { font-size: 22px; }
+  .hud-spells .spell.cast { width: 60px; }
+}

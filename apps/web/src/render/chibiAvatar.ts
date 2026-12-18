@@ -37,7 +37,7 @@ const DIZZY_TAPS = 4;
 const DIZZY_WINDOW_S = 2.5;
 const DIZZY_SECONDS = 2.4;
 const EMOTION_SECONDS = 2.6;
-const GESTURES = new Set<string>(["wave", "hop", "nod", "laugh", "shake_head", "think", "dizzy", ...GESTURE_CLIPS]);
+const GESTURES = new Set<string>(["wave", "hop", "nod", "laugh", "shake_head", "think", "dizzy", "cast", ...GESTURE_CLIPS]);
 const isClip = (name: string): name is ClipName => name in CLIPS;
 const DEG = Math.PI / 180;
 const EMOTION_EMOTE: Record<string, Emote> = { joy: "sparkle", surprise: "exclaim", sadness: "sweat", curious: "question", calm: "note" };
@@ -48,6 +48,7 @@ const GESTURE_FACE: Record<string, [Expression, Emote | null]> = {
   think: ["curious", "question"],
   shake_head: ["sadness", "sweat"],
   nod: ["calm", null],
+  cast: ["joy", null],
 };
 
 /** Cute poses and little routines the character plays now and then while standing still. */
@@ -526,6 +527,20 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
             up = Math.abs(Math.sin(g * 16)) * 0.025 * e;
             sy *= 1 - Math.abs(Math.sin(g * 16)) * 0.03 * e;
             break;
+          case "cast": {
+            // A spell: wind up (hand back, small crouch), then thrust the hand up and out with a hop.
+            const k = g / total;
+            const thrust = k < 0.25 ? -0.4 * smooth(k / 0.25) : smooth((k - 0.25) / 0.15);
+            armR = (0.3 + 1.6 * Math.max(0, thrust)) * e;
+            armL = -0.5 * e;
+            handOut = true;
+            up = Math.max(0, Math.sin(Math.min(1, Math.max(0, (k - 0.25) / 0.5)) * Math.PI)) * 0.05;
+            sy *= k < 0.25 ? 1 - 0.06 * smooth(k / 0.25) : 1 + 0.04 * e;
+            headTilt = -0.08 * e;
+            wink = k > 0.3;
+            front("armR", true);
+            break;
+          }
           case "think":
             armL = -2.4 * e; // hand to the chin
             headTilt = -0.16 * e;
