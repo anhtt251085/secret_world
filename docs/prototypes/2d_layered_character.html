@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D layered character</title>
+<meta name="claude:search" content="A prototype of a kawaii animal character drawn as stacked 2D layers. Pick species, ears, eyes, mouth, cheeks, coat pattern, tail, outfit, hat and colours and watch the character breathe, blink and wave. A sheet below shows every layer on its own, like a sticker sheet or paper-doll part kit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe6ee,#2a1730);--panel:light-dark(#fff7fa,#3a2242);--ink:light-dark(#3b1d2c,#ffe9f1);--soft:light-dark(#8a5a6e,#d9b3c6);--acc:#ff4f8b;--line:light-dark(#f6c6d6,#5a3763);--spot:light-dark(#fff,#4a2c52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,44px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px;font-weight:800}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:14px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.stagebox{background:radial-gradient(circle at 50% 42%,var(--spot) 0 38%,transparent 70%);border-radius:28px;position:relative}
+#stage{width:100%;max-width:520px;display:block;margin:0 auto;cursor:pointer;touch-action:manipulation}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:800;box-shadow:0 4px 0 #d93a73}
+.btn.alt{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d93a73}
+.panel{background:var(--panel);border-radius:24px;padding:16px 18px}
+.grp{margin-bottom:10px}
+.grp b{display:block;font-size:14px;color:var(--soft);font-weight:800;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 13px;border-radius:999px;border:2px solid var(--line);background:transparent;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.looks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.looks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.looks button{background:var(--panel);border:2px solid transparent;border-radius:20px;padding:4px}
+.looks button:hover{border-color:var(--acc)}
+.looks svg{width:100%;display:block}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.tile{background:var(--panel);border-radius:18px;padding:6px 6px 8px;text-align:center;font-size:13px;color:var(--soft)}
+.tile svg{width:100%;display:block;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:12px;opacity:.98}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.notes{grid-template-columns:minmax(0,1fr)}}
+.notes div{background:var(--panel);border-radius:20px;padding:14px 16px}
+.notes h3{margin:0 0 4px;font-size:18px}
+.small{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>2D layered character</h1>
+  <p class="lede">One animal, drawn as a stack of separate layers. Each choice swaps one layer, the same way a look swaps parts in the app. Tap the character to make it wave.</p>
+  <div class="top">
+    <div>
+      <div class="stagebox"><svg id="stage" viewBox="0 0 400 470" role="img" aria-label="The character"></svg></div>
+      <div class="acts">
+        <button class="btn" id="shuffle" type="button">Shuffle</button>
+        <button class="btn alt" id="wave" type="button">Wave</button>
+      </div>
+    </div>
+    <div class="panel" id="controls"></div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Six looks from the same part kit</h2>
+  <p class="lede">Different parts and colours on one template. Tap a look to load it.</p>
+  <div class="looks" id="looks"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The layers, one by one</h2>
+  <p class="lede">What an illustrator would deliver for this look, from back to front. Each layer is painted on the same template, so any ear fits any head.</p>
+  <div class="sheet" id="sheet"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How this would ship</h2>
+  <div class="notes">
+    <div><h3>Same data as today</h3><p>Each look slot (ears, eyes, mouth, cheeks, pattern, tail, tuft) becomes a set of drawn layers. The saved look and the assembler stay as they are.</p></div>
+    <div><h3>Motion by rigging</h3><p>Here the layers only move, turn and squash. A production rig in a tool such as Live2D or Spine bends the layers as meshes, for head turns, ear bounce and lip-sync.</p></div>
+    <div><h3>Art by an illustrator</h3><p>One artist paints every part to a shared template and style guide. Clothes are layers too, so shop items stay one drawing per item.</p></div>
+  </div>
+  <p class="small" style="margin-top:14px">Drawn in code as a demonstration of the layer structure; shipping art would be painted by an illustrator to the same structure.</p>
+</div></section>
+
+<script>
+{
+const PALETTES = [
+  {fur:"#ffb36b",belly:"#fff3e4",accent:"#ff8fb1",cheek:"#ff9bb8"},
+  {fur:"#cdb8ff",belly:"#fff4fa",accent:"#7fd3ff",cheek:"#ffa3c7"},
+  {fur:"#8fd9c8",belly:"#f4fffb",accent:"#ffcf6b",cheek:"#ff9fb0"},
+  {fur:"#f7f1ea",belly:"#ffffff",accent:"#ff9fcf",cheek:"#ffb0c0"},
+  {fur:"#5b5a6e",belly:"#e9e6f2",accent:"#ffd36b",cheek:"#ff9fb4"},
+  {fur:"#ff9fc4",belly:"#fff1f7",accent:"#b39dff",cheek:"#ff7fa8"},
+  {fur:"#c98d5f",belly:"#f7e2c6",accent:"#8fd18f",cheek:"#ff9f9f"},
+  {fur:"#f2c27b",belly:"#fff6e8",accent:"#7fb8ff",cheek:"#ffa8a8"},
+];
+const SPECIES = {
+  cat:  {ears:"pointy", tail:"long", nose:"pink", muzzle:false, pal:0},
+  bunny:{ears:"long",   tail:"puff", nose:"pink", muzzle:false, pal:1},
+  bear: {ears:"round",  tail:"nub",  nose:"dark", muzzle:true,  pal:6},
+  dog:  {ears:"floppy", tail:"curl", nose:"dark", muzzle:true,  pal:7},
+};
+const OPTIONS = [
+  ["species","Species",Object.keys(SPECIES)],
+  ["ears","Ears",["pointy","round","long","lop","floppy"]],
+  ["eyes","Eyes",["sparkle","star","dot","happy","sleepy"]],
+  ["mouth","Mouth",["w","smile","o","fang"]],
+  ["cheeks","Cheeks",["blush","lines","freckles","none"]],
+  ["pattern","Coat",["plain","stripes","patch","spots","socks"]],
+  ["tail","Tail",["long","curl","puff","nub"]],
+  ["tuft","Tuft",["none","sprout","curl","spikes"]],
+  ["outfit","Outfit",["none","hoodie","sailor","overalls","dress"]],
+  ["hat","Hat",["none","beret","bow","flower","bucket"]],
+  ["glasses","Glasses",["none","round"]],
+];
+let look = {species:"cat",ears:"pointy",eyes:"sparkle",mouth:"w",cheeks:"blush",pattern:"plain",tail:"long",tuft:"none",outfit:"hoodie",hat:"none",glasses:"none",nose:"pink",muzzle:false,pal:0};
+const PRESETS = [
+  {species:"cat",ears:"pointy",eyes:"sparkle",mouth:"w",cheeks:"blush",pattern:"stripes",tail:"long",tuft:"none",outfit:"none",hat:"none",glasses:"none",nose:"pink",muzzle:false,pal:0},
+  {species:"bunny",ears:"long",eyes:"star",mouth:"smile",cheeks:"blush",pattern:"plain",tail:"puff",tuft:"none",outfit:"dress",hat:"flower",glasses:"none",nose:"pink",muzzle:false,pal:5},
+  {species:"bear",ears:"round",eyes:"happy",mouth:"smile",cheeks:"blush",pattern:"plain",tail:"nub",tuft:"sprout",outfit:"overalls",hat:"none",glasses:"none",nose:"dark",muzzle:true,pal:6},
+  {species:"dog",ears:"floppy",eyes:"sparkle",mouth:"fang",cheeks:"freckles",pattern:"patch",tail:"curl",tuft:"none",outfit:"sailor",hat:"none",glasses:"none",nose:"dark",muzzle:true,pal:7},
+  {species:"bunny",ears:"lop",eyes:"sleepy",mouth:"o",cheeks:"blush",pattern:"socks",tail:"puff",tuft:"curl",outfit:"hoodie",hat:"none",glasses:"round",nose:"pink",muzzle:false,pal:3},
+  {species:"cat",ears:"pointy",eyes:"dot",mouth:"w",cheeks:"lines",pattern:"spots",tail:"long",tuft:"none",outfit:"none",hat:"beret",glasses:"none",nose:"pink",muzzle:false,pal:4},
+];
+
+const hex = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
+const mix = (a,b,t) => { const x=hex(a), y=hex(b); return "#"+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
+const shade = (c,t) => t<0 ? mix(c,"#2b1420",-t) : mix(c,"#ffffff",t);
+const mirror = s => s + `<g transform="translate(400 0) scale(-1 1)">${s}</g>`;
+
+const HEAD = "M200 86C294 86 334 140 334 200C334 264 280 300 200 300C120 300 66 264 66 200C66 140 106 86 200 86Z";
+const BODY = "M200 268C254 268 272 326 270 368C268 410 246 428 200 428C154 428 132 410 130 368C128 326 146 268 200 268Z";
+const TOP  = "M200 270C254 270 271 326 270 362Q268 390 262 396L138 396Q132 390 130 362C129 326 146 270 200 270Z";
+const EYES = [[150,204],[250,204]];
+
+function layers(L, p) {
+  const P = PALETTES[L.pal], f = P.fur, b = P.belly, a = P.accent, ck = P.cheek;
+  const ol = mix(f, "#3b1d2c", .68), dk = shade(f, -.3);
+  const S = `stroke="${ol}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+  const F = `fill="url(#${p}fur)"`;
+  const socks = L.pattern === "socks";
+  const out = [];
+  const add = (id, name, bone, svg) => { if (svg) out.push({id, name, bone, svg}); };
+  const defs = `<defs>
+    <linearGradient id="${p}fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(f,.16)}"/><stop offset="1" stop-color="${shade(f,-.07)}"/></linearGradient>
+    <linearGradient id="${p}eye" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2f2036"/><stop offset="1" stop-color="${mix("#2f2036",a,.7)}"/></linearGradient>
+    <clipPath id="${p}hc"><path d="${HEAD}"/></clipPath><clipPath id="${p}bc"><path d="${BODY}"/></clipPath></defs>`;
+
+  // Tail
+  const tailPath = {long:"M250 400C322 412 340 336 306 296", curl:"M250 392C302 398 320 350 302 324C288 306 262 320 272 340C280 354 298 346 294 334"}[L.tail];
+  if (tailPath) {
+    const w = L.tail === "long" ? 20 : 17;
+    let tip = "";
+    if (L.tail === "long" && socks) tip = `<circle cx="306" cy="298" r="${w/2}" fill="${b}"/>`;
+    if (L.tail === "long" && L.pattern === "stripes") tip = `<path d="M318 340l-20 4M322 318l-20 2" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`;
+    add("tail","Tail","tail",`<path d="${tailPath}" fill="none" stroke="${ol}" stroke-width="${w+10}" stroke-linecap="round"/><path d="${tailPath}" fill="none" stroke="${shade(f,.05)}" stroke-width="${w}" stroke-linecap="round"/>${tip}`);
+  } else if (L.tail === "puff") {
+    add("tail","Tail","tail",`<g ${S} fill="${b}"><circle cx="290" cy="392" r="25"/></g><circle cx="283" cy="384" r="7" fill="#fff" opacity=".7"/>`);
+  } else {
+    add("tail","Tail","tail",`<circle cx="258" cy="402" r="17" ${F} ${S}/>`);
+  }
+
+  // Body
+  add("feet","Feet","body", [164,236].map(x => `<ellipse cx="${x}" cy="430" rx="32" ry="19" fill="${socks ? b : `url(#${p}fur)`}" ${S}/><path d="M${x-8} 438v-6M${x+8} 438v-6" stroke="${ol}" stroke-width="3" stroke-linecap="round" opacity=".5"/>`).join(""));
+  add("body","Body","body", `<path d="${BODY}" ${F} ${S}/><g clip-path="url(#${p}bc)"><ellipse cx="200" cy="280" rx="80" ry="20" fill="${dk}" opacity=".28"/></g>`);
+  add("belly","Belly","body", `<ellipse cx="200" cy="372" rx="47" ry="41" fill="${b}"/>`);
+  const bodyPat = {
+    stripes: mirror(`<path d="M128 322L166 330L130 340Z M128 356L162 362L132 372Z" fill="${dk}"/>`),
+    spots: `<circle cx="150" cy="318" r="10" fill="${dk}"/><circle cx="252" cy="338" r="13" fill="${dk}"/><circle cx="244" cy="300" r="7" fill="${dk}"/>`,
+  }[L.pattern];
+  if (bodyPat) add("bodyPattern","Coat (body)","body", `<g clip-path="url(#${p}bc)">${bodyPat}</g>`);
+
+  const OUT = {
+    hoodie: () => { const c="#6fe0c0", d=shade(c,-.18);
+      return `<ellipse cx="200" cy="284" rx="80" ry="26" fill="${d}" ${S}/><path d="${TOP}" fill="${c}" ${S}/>
+        <path d="M134 384H266" stroke="${d}" stroke-width="12"/><path d="M168 350h64q7 0 6 8l-5 22h-66l-5-22q-1-8 6-8z" fill="${d}"/>
+        <path d="M190 294v30M210 294v30" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="190" cy="326" r="4" fill="#fff"/><circle cx="210" cy="326" r="4" fill="#fff"/>`; },
+    sailor: () => `<path d="${TOP}" fill="#ffffff" ${S}/><path d="M134 384H266" stroke="#2f4e9c" stroke-width="10"/>
+        <path d="M146 284L200 336L254 284Q246 304 240 314L200 348L160 314Q154 304 146 284Z" fill="#2f4e9c" ${S}/>
+        <path d="M156 298L200 338L244 298" fill="none" stroke="#fff" stroke-width="3"/>
+        <path d="M200 342L176 330L178 356Z M200 342L224 330L222 356Z" fill="#ff4f6b" ${S}/><circle cx="200" cy="343" r="7" fill="#ff4f6b" ${S}/>`,
+    overalls: () => { const c="#7fb2ff", d=shade(c,-.2);
+      return `<path d="M148 296L160 352M252 296L240 352" stroke="${c}" stroke-width="16" stroke-linecap="round"/>
+        <path d="M136 352Q200 340 264 352L268 382C266 412 246 428 200 428C154 428 134 412 132 382Z" fill="${c}" ${S}/>
+        <rect x="178" y="364" width="44" height="30" rx="8" fill="${d}"/><circle cx="160" cy="350" r="6" fill="#ffd36b" ${S}/><circle cx="240" cy="350" r="6" fill="#ffd36b" ${S}/>`; },
+    dress: () => { const c="#ffb3c9";
+      return `<path d="M200 272C250 272 266 314 266 342L134 342C134 314 150 272 200 272Z" fill="${c}" ${S}/>
+        <path d="M136 338L264 338L294 414Q200 440 106 414Z" fill="${c}" ${S}/>
+        ${[[150,372],[200,362],[250,372],[176,404],[226,404],[128,404],[272,404]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`).join("")}
+        <path d="M136 338H264" stroke="${shade(c,-.18)}" stroke-width="8"/>`; },
+  };
+  if (OUT[L.outfit]) add("outfit","Outfit","body", OUT[L.outfit]());
+
+  const sleeve = {hoodie:"#6fe0c0", sailor:"#ffffff", dress:"#ffb3c9"}[L.outfit];
+  const arm = `<rect x="-17" y="-6" width="34" height="62" rx="17" ${F} ${S}/>${sleeve ? `<path d="M-17 11a17 17 0 0 1 34 0v20h-34z" fill="${sleeve}" ${S}/>` : ""}<circle cx="0" cy="52" r="17" fill="${socks ? b : `url(#${p}fur)`}" ${S}/>`;
+  add("armL","Left arm","armL", arm);
+  add("armR","Right arm","armR", arm);
+
+  // Head
+  const EAR = {
+    pointy: {back: mirror(`<path d="M106 142Q90 66 112 46Q148 58 180 100Z" ${F} ${S}/><path d="M116 124Q108 80 120 68Q142 78 162 102Z" fill="${ck}" opacity=".85"/>`)},
+    round:  {back: mirror(`<circle cx="104" cy="112" r="38" ${F} ${S}/><circle cx="108" cy="116" r="21" fill="${ck}" opacity=".75"/>`)},
+    long:   {back: mirror(`<g transform="rotate(-10 158 118)"><ellipse cx="158" cy="40" rx="26" ry="74" ${F} ${S}/><ellipse cx="158" cy="48" rx="12" ry="54" fill="${ck}" opacity=".8"/></g>`)},
+    lop:    {front: mirror(`<g transform="rotate(18 98 140)"><ellipse cx="96" cy="206" rx="26" ry="66" ${F} ${S}/><ellipse cx="98" cy="214" rx="12" ry="48" fill="${ck}" opacity=".7"/></g>`)},
+    floppy: {front: mirror(`<path d="M106 116C60 120 44 204 68 240C86 264 114 228 124 170C128 146 122 120 106 116Z" fill="${shade(f,-.14)}" ${S}/>`)},
+  }[L.ears];
+  if (EAR.back) add("earsBack","Ears","head", EAR.back);
+  add("head","Head","head", `<path d="${HEAD}" ${F} ${S}/><path d="M118 142Q148 106 196 102" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".45"/>`);
+  const headPat = {
+    stripes: [176,200,224].map(x => `<path d="M${x-10} 86L${x+10} 86L${x} ${x===200?140:124}Z" fill="${dk}"/>`).join("") + mirror(`<path d="M64 186L106 196L64 208Z M68 226L102 230L74 244Z" fill="${dk}"/>`),
+    patch: `<ellipse cx="256" cy="198" rx="50" ry="44" fill="${dk}" opacity=".85"/>`,
+    spots: `<circle cx="132" cy="134" r="15" fill="${dk}"/><circle cx="268" cy="122" r="10" fill="${dk}"/><circle cx="298" cy="160" r="8" fill="${dk}"/>`,
+  }[L.pattern];
+  if (headPat) add("headPattern","Coat (head)","head", `<g clip-path="url(#${p}hc)">${headPat}</g>`);
+  if (L.muzzle) add("muzzle","Muzzle","head", `<ellipse cx="200" cy="248" rx="40" ry="27" fill="${b}"/>`);
+  const CHEEK = {
+    blush: mirror(`<ellipse cx="114" cy="242" rx="22" ry="13" fill="${ck}" opacity=".8"/><circle cx="108" cy="238" r="3" fill="#fff" opacity=".8"/>`),
+    lines: mirror(`<path d="M104 236l-6 10M115 236l-6 10M126 236l-6 10" stroke="${mix(ck,"#c0306a",.35)}" stroke-width="3.5" stroke-linecap="round"/>`),
+    freckles: mirror(`<g fill="${mix(f,"#6a3a2a",.5)}"><circle cx="106" cy="238" r="3"/><circle cx="118" cy="244" r="3"/><circle cx="128" cy="236" r="3"/></g>`),
+  }[L.cheeks];
+  if (CHEEK) add("cheeks","Cheeks","head", CHEEK);
+  const eye = ([x,y], i) => {
+    const sparkle = `<circle cx="${x-7}" cy="${y-10}" r="8.5" fill="#fff"/><circle cx="${x+8}" cy="${y+10}" r="3.6" fill="#fff"/>`;
+    const star = `<path d="M${x-7} ${y-21}l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/><circle cx="${x+8}" cy="${y+10}" r="3.6" fill="#fff"/>`;
+    switch (L.eyes) {
+      case "happy": return `<path d="M${x-18} ${y+6}Q${x} ${y-16} ${x+18} ${y+6}" fill="none" stroke="${ol}" stroke-width="6.5" stroke-linecap="round"/>`;
+      case "sleepy": return `<path d="M${x-18} ${y}Q${x} ${y+13} ${x+18} ${y}" fill="none" stroke="${ol}" stroke-width="6" stroke-linecap="round"/><path d="M${x+(i?18:-18)} ${y}l${i?6:-6} -5" stroke="${ol}" stroke-width="4" stroke-linecap="round"/>`;
+      case "dot": return `<g class="eye" data-c="${x},${y}"><ellipse cx="${x}" cy="${y+4}" rx="11" ry="13" fill="#2f2036"/><circle cx="${x-4}" cy="${y-1}" r="3.6" fill="#fff"/></g>`;
+      default: return `<g class="eye" data-c="${x},${y}"><ellipse cx="${x}" cy="${y}" rx="22" ry="27" fill="url(#${p}eye)"/>${L.eyes === "star" ? star : sparkle}</g>`;
+    }
+  };
+  add("eyes","Eyes","head", EYES.map(eye).join(""));
+  add("nose","Nose","head", L.nose === "dark"
+    ? `<path d="M185 232Q200 222 215 232Q212 246 200 249Q188 246 185 232Z" fill="#3a2830" ${S} stroke-width="3"/><ellipse cx="195" cy="231" rx="5" ry="2.5" fill="#fff" opacity=".6"/>`
+    : `<path d="M190 234Q200 228 210 234Q207 242 200 245Q193 242 190 234Z" fill="#ff6f91" ${S} stroke-width="2.5"/>`);
+  const my = L.nose === "dark" ? 4 : 0;
+  const w = `<path d="M183 ${251+my}Q191 ${262+my} 200 ${252+my}Q209 ${262+my} 217 ${251+my}" fill="none" stroke="${ol}" stroke-width="4" stroke-linecap="round"/>`;
+  add("mouth","Mouth","head", {
+    w,
+    smile: `<path d="M182 ${253+my}Q200 ${280+my} 218 ${253+my}Z" fill="#7a2f43" ${S} stroke-width="3.5"/><path d="M190 ${266+my}Q200 ${258+my} 210 ${266+my}Q200 ${274+my} 190 ${266+my}Z" fill="#ff7a95"/>`,
+    o: `<ellipse cx="200" cy="${262+my}" rx="7" ry="8" fill="#7a2f43" ${S} stroke-width="3"/>`,
+    fang: w + `<path d="M204 ${255+my}L208 ${265+my}L212 ${255+my}Z" fill="#fff" stroke="${ol}" stroke-width="1.5" stroke-linejoin="round"/>`,
+  }[L.mouth]);
+  if (EAR.front) add("earsFront","Ears (front)","head", EAR.front);
+  const covered = L.hat === "bucket" || L.hat === "beret";
+  if (!covered) add("tuft","Tuft","head", {
+    sprout: `<path d="M200 90C198 72 200 62 204 54" fill="none" stroke="#3f8a55" stroke-width="5" stroke-linecap="round"/><path d="M203 58C190 40 170 44 168 52C178 62 194 62 203 58Z" fill="#7fd38f" stroke="#3f8a55" stroke-width="3"/><path d="M205 58C218 40 238 44 240 52C230 62 214 62 205 58Z" fill="#7fd38f" stroke="#3f8a55" stroke-width="3"/>`,
+    curl: `<path d="M194 92C182 66 216 56 214 76C212 88 196 84 200 74" fill="none" stroke="${ol}" stroke-width="13" stroke-linecap="round"/><path d="M194 92C182 66 216 56 214 76C212 88 196 84 200 74" fill="none" stroke="${shade(f,.12)}" stroke-width="7" stroke-linecap="round"/>`,
+    spikes: `<path d="M172 96L180 66L192 92L200 60L208 92L220 66L228 96Z" ${F} ${S}/>`,
+  }[L.tuft]);
+  add("hat","Hat","head", {
+    beret: `<g transform="rotate(-12 200 96)"><ellipse cx="200" cy="94" rx="96" ry="30" fill="#ff6b8b" ${S}/><path d="M200 66v-12" stroke="${ol}" stroke-width="7" stroke-linecap="round"/></g>`,
+    bow: `<g transform="translate(262 104) rotate(14)"><path d="M0 0L-36 -22Q-44 0 -36 22Z M0 0L36 -22Q44 0 36 22Z" fill="#ff5d8f" ${S}/><circle r="10" fill="#ff5d8f" ${S}/></g>`,
+    flower: `<g transform="translate(124 118)">${[0,72,144,216,288].map(r => `<ellipse rx="11" ry="17" cy="-15" transform="rotate(${r})" fill="#fff" ${S} stroke-width="3"/>`).join("")}<circle r="9" fill="#ffd36b" ${S} stroke-width="3"/></g>`,
+    bucket: `<path d="M126 112Q132 46 200 44Q268 46 274 112Z" fill="#f2cf6b" ${S}/><path d="M130 100H270" stroke="#ff6b8b" stroke-width="12"/><ellipse cx="200" cy="114" rx="108" ry="20" fill="#f2cf6b" ${S}/>`,
+  }[L.hat]);
+  if (L.glasses === "round") add("glasses","Glasses","head", `<g fill="#fff" fill-opacity=".18" stroke="#ff3b5c" stroke-width="5">${EYES.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="33"/>`).join("")}</g><path d="M183 196Q200 186 217 196" fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round"/>`);
+  return {defs, out};
+}
+
+const ARM = {armL: [148, 300, 20], armR: [252, 300, -20]};
+function svgFor(L, p, only) {
+  const {defs, out} = layers(L, p);
+  const pick = only ? out.filter(l => l.id === only) : out;
+  const bone = (name, extra = "") => `<g id="${p}${name}" ${extra}>${pick.filter(l => l.bone === name).map(l => `<g data-layer="${l.id}">${l.svg}</g>`).join("")}</g>`;
+  const arm = n => { const [x, y, r] = ARM[n]; return bone(n, `transform="translate(${x} ${y}) rotate(${r})"`); };
+  return `${defs}${only ? "" : `<ellipse cx="200" cy="446" rx="118" ry="14" fill="#7a3456" opacity=".14"/>`}
+    ${bone("tail")}<g id="${p}bodyMove">${bone("body")}${arm("armL")}${arm("armR")}</g>${bone("head")}`;
+}
+
+const stage = document.getElementById("stage");
+const controls = document.getElementById("controls");
+function renderControls() {
+  controls.innerHTML = OPTIONS.map(([k, label, vals]) => `<div class="grp"><b>${label}</b><div class="chips">${vals.map(v =>
+    `<button type="button" class="chip" data-k="${k}" data-v="${v}" aria-pressed="${look[k] === v}">${v}</button>`).join("")}</div></div>`).join("")
+    + `<div class="grp"><b>Colours</b><div class="chips">${PALETTES.map((P, i) =>
+    `<button type="button" class="sw" data-k="pal" data-v="${i}" aria-label="Colours ${i + 1}" aria-pressed="${look.pal === i}" style="background:linear-gradient(135deg,${P.fur} 55%,${P.belly} 55% 75%,${P.accent} 75%)"></button>`).join("")}</div></div>`;
+}
+function renderAll() {
+  stage.innerHTML = svgFor(look, "s");
+  renderControls();
+  const {out} = layers(look, "x");
+  document.getElementById("sheet").innerHTML = out.map((l, i) =>
+    `<div class="tile"><svg viewBox="0 0 400 470">${svgFor(look, "L" + i, l.id)}</svg>${i + 1}. ${l.name}</div>`).join("");
+  // Crop each tile to its layer, so small parts like the nose are readable.
+  for (const svg of document.querySelectorAll("#sheet svg")) {
+    try {
+      const bb = svg.getBBox(), pad = 14, side = Math.max(bb.width, bb.height * 400 / 470) + pad * 2;
+      const h = side * 470 / 400;
+      svg.setAttribute("viewBox", `${(bb.x + bb.width / 2 - side / 2).toFixed(1)} ${(bb.y + bb.height / 2 - h / 2).toFixed(1)} ${side.toFixed(1)} ${h.toFixed(1)}`);
+    } catch (e) { /* keep the full template view */ }
+  }
+}
+function setLook(next) { look = {...look, ...next}; renderAll(); }
+
+controls.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-k]");
+  if (!btn) return;
+  const k = btn.dataset.k, v = k === "pal" ? Number(btn.dataset.v) : btn.dataset.v;
+  if (k === "species") { const s = SPECIES[v]; setLook({species: v, ears: s.ears, tail: s.tail, nose: s.nose, muzzle: s.muzzle, pal: s.pal}); }
+  else setLook({[k]: v});
+});
+document.getElementById("looks").innerHTML = PRESETS.map((P, i) =>
+  `<button type="button" data-i="${i}" aria-label="Look ${i + 1}"><svg viewBox="0 0 400 470">${svgFor(P, "p" + i)}</svg></button>`).join("");
+document.getElementById("looks").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (b) { look = {...PRESETS[Number(b.dataset.i)]}; renderAll(); wave(); }
+});
+const pickRand = a => a[Math.floor(Math.random() * a.length)];
+document.getElementById("shuffle").addEventListener("click", () => {
+  const sp = pickRand(Object.keys(SPECIES)), s = SPECIES[sp];
+  const next = {species: sp, ears: s.ears, tail: s.tail, nose: s.nose, muzzle: s.muzzle, pal: Math.floor(Math.random() * PALETTES.length)};
+  for (const [k, , vals] of OPTIONS) if (!(k in next)) next[k] = pickRand(vals);
+  if (Math.random() < .6) next.ears = s.ears;
+  setLook(next); wave();
+});
+
+let waveStart = -10, nextBlink = 2, t0 = performance.now();
+function wave() { waveStart = (performance.now() - t0) / 1000; }
+document.getElementById("wave").addEventListener("click", wave);
+stage.addEventListener("click", wave);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function frame(now) {
+  const t = (now - t0) / 1000, $ = id => document.getElementById("s" + id);
+  const s = Math.sin(t * 2.1);
+  const head = $("head"), body = $("bodyMove"), tail = $("tail"), armL = $("armL"), armR = $("armR");
+  if (head && !still) {
+    head.setAttribute("transform", `translate(0 ${(s * 2.4).toFixed(2)}) rotate(${(Math.sin(t * 1.1) * 1.8).toFixed(2)} 200 296)`);
+    body.setAttribute("transform", `translate(200 448) scale(${(1 + s * .01).toFixed(4)} ${(1 - s * .013).toFixed(4)}) translate(-200 -448)`);
+    tail.setAttribute("transform", `rotate(${(Math.sin(t * 1.7) * 8).toFixed(2)} 252 400)`);
+    armL.setAttribute("transform", `translate(148 300) rotate(${(20 + Math.sin(t * 2.1) * 3).toFixed(2)})`);
+  }
+  if (armR) {
+    const w = t - waveStart, waving = w < 1.8;
+    // A raised arm is drawn in front of the head, then goes back behind it.
+    if (waving && armR.parentNode !== stage) stage.appendChild(armR);
+    if (!waving && armR.parentNode === stage) body.appendChild(armR);
+    const r = waving ? -128 + Math.sin(w * 14) * 20 * (still ? 0 : 1) : -20 - (still ? 0 : Math.sin(t * 2.1) * 3);
+    armR.setAttribute("transform", `translate(252 300) rotate(${r.toFixed(2)})`);
+  }
+  const blink = t > nextBlink && t < nextBlink + .14;
+  if (t > nextBlink + .14) nextBlink = t + 2 + Math.random() * 3;
+  for (const e of stage.querySelectorAll(".eye")) {
+    const [x, y] = e.dataset.c.split(",");
+    e.setAttribute("transform", blink ? `translate(${x} ${y}) scale(1 .1) translate(${-x} ${-y})` : "");
+  }
+  requestAnimationFrame(frame);
+}
+renderAll();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
