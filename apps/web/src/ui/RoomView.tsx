@@ -4,7 +4,7 @@ import type { ApiClient, FactoryJob, InteractionOut, SceneDNA } from "../api/cli
 import { connectEvents } from "../api/events";
 import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
-import { type LookView, saveLookView, savedLookView } from "../state/lookView";
+import { savedLookView } from "../state/lookView";
 import { useApp } from "../state/store";
 import { ChatInput } from "./ChatInput";
 import { EnvironmentPicker } from "./EnvironmentPicker";
@@ -19,11 +19,7 @@ export function RoomView({ api }: { api: ApiClient }) {
   const [speech, setSpeech] = useState<{ value: string; at: number } | null>(null);
   const [outfit, setOutfit] = useState<string[]>([]);
   const [generated, setGenerated] = useState<FactoryJob | null>(null);
-  const [view, setView] = useState<LookView>(savedLookView);
-  const pickView = (v: LookView) => {
-    saveLookView(v);
-    setView(v);
-  };
+  const [view] = useState(savedLookView);
   const id = character!.id;
   const factoryJobId = character!.appearance?.factory_job_id;
 
@@ -103,13 +99,6 @@ export function RoomView({ api }: { api: ApiClient }) {
         scene={scene}
         view={view}
       />
-      <div className="row view-switch" role="group" aria-label={t("look.view")}>
-        {(["2d", "3d"] as const).map((v) => (
-          <button key={v} type="button" data-view={v} aria-pressed={view === v} className={view === v ? "chip on" : "chip"} onClick={() => pickView(v)}>
-            {t(v === "2d" ? "look.view2d" : "look.view3d")}
-          </button>
-        ))}
-      </div>
       <p className="hint">{t("room.tap")}</p>
       {room && <EnvironmentPicker api={api} room={room} locale={locale} t={t} onChanged={(r) => {
             set({ room: r });

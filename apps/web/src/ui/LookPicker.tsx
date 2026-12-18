@@ -3,11 +3,12 @@ import type { ApiClient, CatalogItem, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
 import { WEARABLE_SKUS } from "../render/animal";
 import { createLayeredStage } from "../render/layered2d";
-import { type LookView, saveLookView, savedLookView } from "../state/lookView";
+import { createChibiStage, SKIN_TONES } from "../render/chibi2d";
+import { savedLookView } from "../state/lookView";
 import { createTurntable, type Turntable } from "../render/turntable";
 
-/** Both previews draw a saved look the same way; the picker can switch between them. */
-type Stage = Pick<Turntable, "show" | "wear" | "snapshot" | "dispose">;
+/** Every preview draws a saved look the same way: v2 chibi by default, v1 renderers for comparison (?look=). */
+type Stage = Pick<Turntable, "show" | "wear" | "snapshot" | "dispose"> & { setSkin?(skin: string | null): void };
 
 
 /** Style words the assembler understands (the part library's vocabulary, a friendly subset). */
@@ -44,24 +45,29 @@ export function LookPicker({
   const [thumbs, setThumbs] = useState<(string | null)[]>([]);
   const [clothes, setClothes] = useState<CatalogItem[]>([]);
   const [tryOn, setTryOn] = useState<string[]>([]);
-  const [view, setView] = useState<LookView>(savedLookView);
+  const [view] = useState(savedLookView);
+  const [skin, setSkin] = useState<string>(SKIN_TONES[0]);
   const stage = useRef<HTMLDivElement>(null);
   const table = useRef<Stage | null>(null);
-  const current = useRef({ value, tryOn });
-  current.current = { value, tryOn };
+  const current = useRef({ value, tryOn, skin });
+  current.current = { value, tryOn, skin };
 
   // One preview for the live look and the thumbnails: 2D layers, or a 3D turntable (one WebGL context).
   useEffect(() => {
     if (!stage.current) return;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     try {
-      table.current = view === "2d" ? createLayeredStage(stage.current, { reducedMotion }) : createTurntable(stage.current, { reducedMotion });
+      table.current =
+        view === "chibi"
+          ? createChibiStage(stage.current, { reducedMotion })
+          : view === "2d"
+            ? createLayeredStage(stage.current, { reducedMotion })
+            : createTurntable(stage.current, { reducedMotion });
       table.current.wear(current.current.tryOn);
       table.current.show(current.current.value);
     } catch (e) {
       console.warn("preview unavailable; showing colour swatches", e);
     }
-    saveLookView(view);
     return () => {
       table.current?.dispose();
       table.current = null;
@@ -76,6 +82,13 @@ export function LookPicker({
   useEffect(() => {
     table.current?.show(value);
   }, [value]);
+
+  /** Skin tone is the user's choice from a curated set; it is saved with the look (palette.skin). */
+  const pickSkin = (tone: string) => {
+    setSkin(tone);
+    setLooks((ls) => ls.map((dna) => ({ ...dna, palette: { ...dna.palette, skin: tone } })));
+    if (value) onChange({ ...value, palette: { ...value.palette, skin: tone } });
+  };
 
   useEffect(() => {
     table.current?.wear(tryOn);
@@ -98,8 +111,9 @@ export function LookPicker({
       .assembleLooks({ family_id: "chibi_biped_v1", hints: { species, tags: [style], seed }, count: 3 })
       .then((r) => {
         if (!live) return;
-        setLooks(r.looks);
-        onChange(r.looks[0] ?? null);
+        const withSkin = r.looks.map((dna) => ({ ...dna, palette: { ...dna.palette, skin: current.current.skin } }));
+        setLooks(withSkin);
+        onChange(withSkin[0] ?? null);
       })
       .catch(() => live && (setLooks([]), onChange(null)));
     return () => {
@@ -122,27 +136,30 @@ export function LookPicker({
           </button>
         ))}
       </div>
-      <div className="row view-switch" role="group" aria-label={t("look.view")}>
-        {(["2d", "3d"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            data-view={v}
-            aria-pressed={view === v}
-            className={view === v ? "chip on" : "chip"}
-            onClick={() => setView(v)}
-          >
-            {t(v === "2d" ? "look.view2d" : "look.view3d")}
-          </button>
-        ))}
-      </div>
+      {view === "chibi" && (
+        <div className="row skin-tones" role="radiogroup" aria-label={t("look.skin")} data-testid="skin-tones">
+          {SKIN_TONES.map((tone, i) => (
+            <button
+              key={tone}
+              type="button"
+              role="radio"
+              aria-checked={skin === tone}
+              aria-label={t("look.skinTone", { n: String(i + 1) })}
+              data-skin={tone}
+              className={skin === tone ? "swatch on" : "swatch"}
+              style={{ background: tone }}
+              onClick={() => pickSkin(tone)}
+            />
+          ))}
+        </div>
+      )}
       <div
         key={view}
-        className={view === "2d" ? "turntable layered" : "turntable"}
+        className={view === "3d" ? "turntable" : "turntable layered"}
         ref={stage}
         data-testid="look-preview"
         data-view={view}
-        title={t(view === "2d" ? "look.tap" : "look.drag")}
+        title={t(view === "3d" ? "look.drag" : "look.tap")}
       />
       {clothes.length > 0 && (
         <div className="row try-on" data-testid="try-on">

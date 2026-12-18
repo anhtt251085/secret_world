@@ -39,24 +39,21 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".looks .chip").nth(1).click();
   await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option]").length === 3);
   await page.locator("[data-testid=look-option]").nth(1).click();
-  // 2D layered preview (the default) of the chosen look, with drawn thumbnails on the three options.
+  // v2 chibi preview (the default) of the chosen look, with drawn thumbnails on the three options.
   await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option] img").length === 3);
-  await page.waitForSelector("[data-testid=look-preview][data-view='2d'] svg [data-layer=eyes]");
+  await page.waitForSelector("[data-testid=look-preview][data-view='chibi'] svg [data-layer=face]");
   const layerCount = await page.locator("[data-testid=look-preview] svg [data-layer]").count();
-  assert.ok(layerCount >= 10, `2D look drawn as layers (${layerCount})`);
+  assert.ok(layerCount >= 12, `chibi drawn as layers (${layerCount})`);
+  // Skin tone is the user's pick from curated swatches.
+  const tone = await page.locator("[data-testid=skin-tones] [data-skin]").nth(3).getAttribute("data-skin");
+  await page.locator("[data-testid=skin-tones] [data-skin]").nth(3).click();
+  await page.waitForFunction((c) => document.querySelector("[data-testid=look-preview] svg").innerHTML.includes(c), tone);
+  // A tap plays a reaction: expression and a manga emote.
   await page.locator("[data-testid=look-preview] svg").click();
-  await page.waitForTimeout(400);
-  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-2d.png") });
-  step(`look picker: 2D preview with ${layerCount} layers, waves on tap`);
-  // Switch to the 3D turntable.
-  await page.locator(".view-switch [data-view='3d']").click();
-  await page.waitForSelector("[data-testid=look-preview][data-view='3d'] canvas");
-  await page.waitForFunction(() => document.querySelectorAll("[data-testid=look-option] img").length === 3);
-  const tt = await page.locator("[data-testid=look-preview]").boundingBox();
-  await page.mouse.move(tt.x + tt.width * 0.3, tt.y + tt.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(tt.x + tt.width * 0.7, tt.y + tt.height / 2, { steps: 5 });
-  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector("[data-testid=look-preview] svg").dataset.emote);
+  await page.waitForTimeout(300);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-chibi.png") });
+  step(`look picker: chibi preview with ${layerCount} layers, skin tone picked, reacts on tap`);
   // Try on clothes in the preview: a second top swaps out the first, and nothing is bought.
   await page.waitForSelector("[data-testid=try-on] [data-sku=hoodie_mint]");
   await page.locator("[data-testid=try-on] [data-sku=tee_white]").click();
@@ -64,16 +61,11 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator("[data-testid=try-on] [data-sku=hoodie_mint]").click();
   const pressed = await page.locator("[data-testid=try-on] [aria-pressed=true]").evaluateAll((els) => els.map((e) => e.dataset.sku).sort());
   assert.deepEqual(pressed, ["hat_straw", "hoodie_mint"]);
-  await page.waitForTimeout(600);
-  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks.png") });
-  step("look picker: 3D turntable preview, 3 rendered thumbnails, clothes try-on");
-  // Try-on carries over to the 2D preview, drawn as its own layers.
-  await page.locator(".view-switch [data-view='2d']").click();
   await page.waitForSelector("[data-testid=look-preview] svg [data-layer=hat]");
   assert.equal(await page.locator("[data-testid=look-preview] svg").getAttribute("data-wearing"), "hat_straw,hoodie_mint");
-  await page.waitForTimeout(2000);
-  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-2d-tryon.png") });
-  step("2D preview wears the tried-on hat and hoodie");
+  await page.waitForTimeout(1500);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-chibi-tryon.png") });
+  step("chibi preview wears the tried-on hat and hoodie");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();
@@ -81,6 +73,8 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   const chars = await (await fetch(`${API}/v1/characters`, { headers: H })).json();
   assert.equal(chars[0].family_id, "chibi_biped_v1");
   assert.ok(chars[0].appearance.dna.parts.ears, "assembled look saved with its parts");
+  assert.ok(chars[0].appearance.dna.parts.hair, "v2 look has hair");
+  assert.equal(chars[0].appearance.dna.palette.skin, tone, "the chosen skin tone is saved with the look");
   const inv = await (await fetch(`${API}/v1/inventory`, { headers: H })).json();
   assert.ok(!inv.items.some((i) => i.sku === "hoodie_mint"), "try-on does not buy anything");
   step(`assembled look saved (${chars[0].appearance.dna.species}, ${Object.keys(chars[0].appearance.dna.parts).length} parts)`);
@@ -135,15 +129,6 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   step("reply shown in a speech bubble above her head");
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, "e2e_wave.png") });
-
-  // The room draws the character as 2D layered art by default; the switch brings back the 3D placeholder.
-  await page.locator(".room .view-switch [data-view='3d']").click();
-  await page.waitForSelector('.scene[data-avatar="animal"]', { timeout: 15_000 });
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: path.join(OUT, "e2e_room_3d.png") });
-  await page.locator(".room .view-switch [data-view='2d']").click();
-  await page.waitForSelector('.scene[data-avatar="animal2d"]', { timeout: 15_000 });
-  step("room switches between the 2D character and the 3D placeholder");
 
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
