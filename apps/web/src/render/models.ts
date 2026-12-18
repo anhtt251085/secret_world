@@ -56,7 +56,7 @@ async function fetchManifest(url: string, fetchFn: typeof fetch): Promise<Partia
  * models (e.g. ones whose licence forbids redistribution) that are never committed.
  */
 export async function loadManifest(
-  url = "/models/manifest.json",
+  url = `${import.meta.env.BASE_URL}models/manifest.json`,
   fetchFn: typeof fetch = fetch,
 ): Promise<ModelManifest> {
   const [base, local] = await Promise.all([

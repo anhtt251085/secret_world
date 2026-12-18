@@ -93,5 +93,7 @@
   "demo.title": "Xưởng nhân vật",
   "demo.intro": "Chọn một con vật và một phong cách, chọn một trong ba ngoại hình, màu da, rồi thử quần áo. Chạm vào nhân vật nhé!",
   "demo.note": "Bản demo: ngoại hình được ghép từ các bộ phận đã duyệt, ghi lại từ bộ ghép thật. Trò chuyện, giọng nói và tạo nhân vật từ ảnh cần máy chủ.",
-  "demo.made": "Nhân vật của bạn"
+  "demo.made": "Nhân vật của bạn",
+  "demo.room": "Đưa nhân vật vào phòng",
+  "demo.roomHint": "Chạm vào sàn để nhân vật đi tới đó, chạm vào nhân vật để xem phản ứng. Trong bản demo, mọi phòng và thế giới đều được ghé thăm miễn phí."
 }

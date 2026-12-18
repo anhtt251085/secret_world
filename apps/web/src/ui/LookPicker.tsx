@@ -52,6 +52,7 @@ export function LookPicker({
   t,
   value,
   onChange,
+  onTryOn,
 }: {
   /** Only these two calls are used, so a static demo can stand in for the API. */
   api: Pick<ApiClient, "catalog" | "assembleLooks">;
@@ -59,6 +60,8 @@ export function LookPicker({
   t: (k: MessageKey, p?: Record<string, string>) => string;
   value: CharacterDNA | null;
   onChange: (dna: CharacterDNA | null) => void;
+  /** Called with the clothes being tried on (catalog SKUs), e.g. to dress the character elsewhere too. */
+  onTryOn?: (skus: string[]) => void;
 }) {
   const [style, setStyle] = useState<string>("cute");
   const [seed, setSeed] = useState<number | undefined>(undefined);
@@ -113,6 +116,8 @@ export function LookPicker({
 
   useEffect(() => {
     table.current?.wear(tryOn);
+    onTryOn?.(tryOn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tryOn]);
 
   useEffect(() => {

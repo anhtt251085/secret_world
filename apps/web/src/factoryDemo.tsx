@@ -5,14 +5,22 @@
  */
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { ApiClient, CatalogItem, CharacterDNA, Locale } from "./api/client";
+import type { ApiClient, CatalogItem, CharacterDNA, Locale, RoomOut, SceneDNA, StateSnapshot } from "./api/client";
 import { detectLocale, LOCALES, translate } from "./i18n";
 import { SPECIES, type Species } from "./render/animal";
+import { RoomScene } from "./render/RoomScene";
+import { savedLookView } from "./state/lookView";
 import { LookPicker } from "./ui/LookPicker";
 import "./styles.css";
 
 type Api = Pick<ApiClient, "catalog" | "assembleLooks">;
 type Bank = Record<string, CharacterDNA[][]>;
+/** Every room and world as the API returned it with the character moved in (room + EnvironmentDNA). */
+type Rooms = { state: StateSnapshot; rooms: Record<string, { room: RoomOut; scene: SceneDNA }> };
+type Stamp = { value: string; at: number } | null;
+const REACTIONS: [gesture: string, emotion: string][] = [
+  ["wave", "happy"], ["cheer", "excited"], ["twirl", "happy"], ["shy", "shy"], ["dance", "excited"], ["clap", "happy"],
+];
 
 const json = <T,>(path: string): Promise<T> =>
   fetch(new URL(path, document.baseURI)).then((r) => {
@@ -42,8 +50,29 @@ function FactoryDemo() {
   const [locale, setLocale] = useState<Locale>(detectLocale());
   const [species, setSpecies] = useState<Species>("cat");
   const [dna, setDna] = useState<CharacterDNA | null>(null);
+  const [outfit, setOutfit] = useState<string[]>([]);
+  const [rooms, setRooms] = useState<Rooms | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [envSku, setEnvSku] = useState("env_cozy_home");
+  const [gesture, setGesture] = useState<Stamp>(null);
+  const [emotion, setEmotion] = useState<Stamp>(null);
+  const [taps, setTaps] = useState(0);
+  const [view] = useState(savedLookView);
   const bank = useMemo(() => json<Bank>("demo/looks.json"), []);
+  useEffect(() => {
+    json<Rooms>("demo/rooms.json").then(setRooms).catch((e) => console.warn("rooms unavailable", e));
+  }, []);
   const api = useMemo(() => demoApi(locale, bank), [locale, bank]);
+  useEffect(() => {
+    api.catalog().then((c) => setNames(Object.fromEntries(c.items.filter((i) => i.slot === "environment").map((i) => [i.sku, i.name]))));
+  }, [api]);
+  const here = rooms?.rooms[envSku];
+  const react = () => {
+    const [g, e] = REACTIONS[taps % REACTIONS.length];
+    setTaps((n) => n + 1);
+    setGesture({ value: g, at: Date.now() });
+    setEmotion({ value: e, at: Date.now() });
+  };
   const t = (k: Parameters<typeof translate>[1], p?: Record<string, string>) => translate(locale, k, p);
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -77,13 +106,46 @@ function FactoryDemo() {
             </button>
           ))}
         </div>
-        <LookPicker key={locale} api={api} species={species} t={t} value={dna} onChange={setDna} />
+        <LookPicker key={locale} api={api} species={species} t={t} value={dna} onChange={setDna} onTryOn={setOutfit} />
         {dna && (
           <p className="hint" data-testid="made">
             {t("demo.made")}: {t(`species.${species}`)} · {Object.keys(dna.parts).length} parts
           </p>
         )}
       </div>
+      {rooms && here && dna && (
+        <section className="card room demo-room" data-testid="demo-room">
+          <h2>{t("demo.room")}</h2>
+          <div className="row" role="radiogroup" aria-label={t("room.environments")}>
+            {Object.keys(rooms.rooms).map((sku) => (
+              <button
+                key={sku}
+                type="button"
+                role="radio"
+                aria-checked={sku === envSku}
+                data-env={sku}
+                className={sku === envSku ? "chip on" : "chip"}
+                onClick={() => setEnvSku(sku)}
+              >
+                {names[sku] ?? sku}
+              </button>
+            ))}
+          </div>
+          <RoomScene
+            room={here.room}
+            scene={here.scene}
+            snapshot={rooms.state}
+            familyId="chibi_biped_v1"
+            appearance={{ dna }}
+            outfit={outfit}
+            gesture={gesture}
+            emotion={emotion}
+            onTap={react}
+            view={view}
+          />
+          <p className="hint">{t("demo.roomHint")}</p>
+        </section>
+      )}
       <p className="hint demo-note">{t("demo.note")}</p>
     </main>
   );

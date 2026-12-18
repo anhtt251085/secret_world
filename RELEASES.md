@@ -71,6 +71,8 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 - A static Character Factory demo (`apps/web/factory.html`, `npm run build:factory`): the real look picker,
   wardrobe try-on and chibi preview with no server. `scripts/build_factory_demo.py` records the assembled looks
   (every species x style, 12 shuffle batches) and the catalogue from the real API into `var/factory-demo`.
+  The demo also takes the character into all 20 rooms and open worlds (recorded rooms and EnvironmentDNA),
+  wearing the clothes being tried on: walk by tapping the floor, tap the character for a reaction.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 
