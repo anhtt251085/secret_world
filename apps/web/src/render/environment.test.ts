@@ -73,8 +73,8 @@ describe("environments as products", () => {
     expect(environmentFor("env_cozy_room")).toBe(ENVIRONMENTS.env_cozy_home); // retired SKUs fall back
   });
 
-  it("builds the cozy room placeholder: shell, window view, door, own props and routing", () => {
-    const room = buildWorld(environmentFor("env_cozy_home"), 6, 6, null);
+  it("builds the v1 3D cozy room: shell, window view, door, own props and routing", () => {
+    const room = buildWorld(environmentFor("env_cozy_home"), 6, 6, null, "v1");
     expect(room.kind).toBe("room");
     expect(room.camera.follow).toBe(false);
     for (const name of ["room.cozy.v1:shell", "window_backdrop", "door", "fairy_lights", "col_floor"]) {
@@ -101,6 +101,28 @@ describe("environments as products", () => {
     const c = room.clamp(new THREE.Vector3(0, 0, 0));
     expect(Math.abs(c.x) >= 1.1 || Math.abs(c.z) >= 1.1).toBe(true);
     room.update?.(0.016, 1, new THREE.Vector3(1, 0, 0));
+    room.dispose();
+  });
+
+  it("builds the v2 painted 2.5D cozy room: painted planes, card props, a fixed view and the same walking", () => {
+    const room = buildWorld(environmentFor("env_cozy_home"), 6, 6, null);
+    expect(room.object.name).toBe("environment:room.cozy.v2");
+    for (const name of ["room.cozy.v2:shell", "wall_back", "wall_left", "col_floor"]) expect(room.object.getObjectByName(name), name).toBeTruthy();
+    // Fixed three-quarter view: no orbiting.
+    expect(room.camera.azimuth![0]).toBe(room.camera.azimuth![1]);
+    for (const sku of ["bed_basic", "chair_wood", "book_picture", "ball_red", "lamp_moon", "sofa_cloud", "novel_stars", "unknown"]) {
+      const prop = room.itemProp!(sku)!;
+      expect(prop.name, sku).toBe(`prop:${sku}`);
+      expect(prop.getObjectByName(`card:${sku}`), sku).toBeTruthy();
+    }
+    room.setScene?.({
+      schema: "tla.environment.v1", template: "room.cozy.v1@1.0.0", theme: "env_cozy_home", mode: "room3d",
+      camera: "room.fixed.v1", lighting: "cozy.day", weather: null, bounds_m: [6, 6], grid_m: 0.25,
+      spawn: [0, 2], door: [-2.6, 1.5], agent_radius_m: 0.2, colliders: [], anchors: [], revision: 1,
+      placements: [{ instance_id: "b", sku: "bed_basic", entitlement_id: null, position_m: [0, 0, 0], yaw_deg: 0, anchor: null, footprint_m: [1.8, 1.8] }],
+    });
+    const path = room.route!(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 0, -2));
+    for (const p of path) expect(Math.abs(p.x) < 1.1 && Math.abs(p.z) < 1.1).toBe(false);
     room.dispose();
   });
 

@@ -395,7 +395,8 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
   const brow = ([x, y]: [number, number], i: number) => {
     const side = i ? 1 : -1;
     const by = y - 40 - (expr === "surprise" ? 8 : 0);
-    const tilt = expr === "sadness" ? -side * 6 : expr === "curious" && i === 1 ? -6 : expr === "calm" ? 0 : expr === "surprise" ? 0 : 2 * -side;
+    // Positive tilt lowers the outer end: soft, raised inner brows read as gentle (sad when strong).
+    const tilt = expr === "sadness" ? side * 6 : expr === "curious" && i === 1 ? -6 : expr === "calm" || expr === "surprise" ? 0 : side * 1.5;
     return `<path d="M${x - 12} ${by - tilt}Q${x} ${by - 5} ${x + 12} ${by + tilt}" fill="none" stroke="${mix(look.fur, "#2b1420", 0.55)}" stroke-width="3.5" stroke-linecap="round"/>`;
   };
   // Cheeks: blush, blush lines, freckles; rounder cheeks make the blush larger.

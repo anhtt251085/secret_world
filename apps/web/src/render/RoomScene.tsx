@@ -515,7 +515,7 @@ export function RoomScene({
   useEffect(() => {
     const group = envGroupRef.current;
     if (!group || kit === undefined) return;
-    const e = buildWorld(environmentFor(envSku), roomW, roomD, kit);
+    const e = buildWorld(environmentFor(envSku), roomW, roomD, kit, view === "chibi" ? "v2" : "v1");
     group.add(e.object);
     envRef.current = e;
     // The environment's mood sets the lights, the backdrop and how much things glow.
@@ -585,7 +585,7 @@ export function RoomScene({
       setEnv(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kit, roomW, roomD, envSku, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
+  }, [kit, roomW, roomD, envSku, view, manifest, familyId, JSON.stringify(appearance ?? null), generated?.id, generated?.status]);
 
   // Walking rules follow the server's view of the room (placements and colliders).
   useEffect(() => {

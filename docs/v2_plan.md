@@ -38,4 +38,13 @@ is painted by an illustrator to the same layers and replaces the drawings withou
 
 ## Comparing with v1
 
-`?look=v1-2d` and `?look=v1-3d` show the v1 animal renderers.
+`?look=v1-2d` and `?look=v1-3d` show the v1 animal renderers and the v1 3D cozy room.
+
+## Progress
+
+1. Data: optional `hair` slot and `skin` palette channel (done).
+2. Chibi renderer and look picker with skin tones (done).
+3. Chibi cut-out puppet in the room with spring physics and anime motion (done).
+4. Painted 2.5D cozy room (done).
+5. Next: the neon districts as painted 2.5D layers; illustrator art replacing the code drawings layer
+   by layer; more hair and outfit parts.

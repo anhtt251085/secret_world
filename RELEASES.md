@@ -4,6 +4,19 @@
 
 Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 
+- Characters (`render/chibi2d.ts`): chibi anime kids with the species' animal ears and tail, drawn as
+  layered SVG: six hair styles, anime eyes, seven expressions with blink and talking, manga emotes.
+  Skin tone is the user's pick from curated swatches and is saved with the look (`palette.skin`).
+- Look picker: live chibi preview whose hair, ears, tail and ahoge follow on springs; a tap plays a
+  reaction (wave, surprise jump, curious tilt, happy hop).
+- Room (`render/chibiAvatar.ts`): the chibi as a cut-out puppet with a card per bone, squash and
+  stretch, anticipation hops, a bouncy walk, face swaps per expression and emotes for emotions and
+  gestures.
+- World (`render/cozyRoom25d.ts`): the cozy starter room painted in 2.5D, with illustrated walls and
+  floor, furniture and toys as painted cut-out cards, and one fixed three-quarter view (zoom only).
+  Walking rules are the same as v1. The neon districts are still the v1 3D city.
+- v1 for comparison: `?look=v1-2d` (layered animal) or `?look=v1-3d` (3D placeholder, 3D room).
+
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 
 The first complete loop, kept as a reference point while v2.0 is built.

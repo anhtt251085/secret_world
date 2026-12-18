@@ -16,6 +16,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { SceneDNA } from "../api/client";
 import { buildCity, type CityPreset } from "./city";
 import { buildCozyRoom, COZY_MOOD } from "./cozyRoom";
+import { buildCozyRoom25D } from "./cozyRoom25d";
 
 /** Kit pieces are authored on a 1 m grid; the world uses this many metres per kit metre. */
 export const KIT_SCALE = 1.5;
@@ -190,10 +191,13 @@ export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
 };
 export const DEFAULT_ENVIRONMENT = "env_cozy_home";
 
-/** Builds whichever kind of environment a catalog entry describes. */
-export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null): Environment {
+/**
+ * Builds whichever kind of environment a catalog entry describes. The cozy room is painted 2.5D in v2.0;
+ * `style: "v1"` builds the v1.0 3D room (for comparison).
+ */
+export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null, style: "v1" | "v2" = "v2"): Environment {
   if (def.kind === "city") return buildCity(def.city, def.mood);
-  if (def.kind === "cozy") return buildCozyRoom(width, depth, def.mood);
+  if (def.kind === "cozy") return style === "v2" ? buildCozyRoom25D(width, depth, def.mood) : buildCozyRoom(width, depth, def.mood);
   return buildEnvironment(width, depth, kit, def);
 }
 

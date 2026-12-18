@@ -552,33 +552,17 @@ function genericProp(owned: Owned[]): THREE.Object3D {
 
 // ---- the environment ----------------------------------------------------------------------------
 
-export function buildCozyRoom(width: number, depth: number, mood: Mood = COZY_MOOD): Environment {
-  const owned: Owned[] = [];
-  const object = new THREE.Group();
-  object.name = "environment:room.cozy.v1";
-  const { shell, layers } = buildShell(width, depth, mood, owned);
-  object.add(shell);
-
-  const lamp = new THREE.PointLight(0xffe2b8, 1.4 * mood.lamp, 7, 2);
-  lamp.position.set(-1.2, 2.1, 0.4);
-  object.add(lamp);
-  const windowLight = new THREE.SpotLight(0xfff3dc, 6, 8, 0.7, 0.8, 1.5);
-  windowLight.position.set(WINDOW.x, 2.2, -depth / 2 - 0.6);
-  windowLight.target.position.set(0.2, 0, 0.4);
-  object.add(windowLight, windowLight.target);
-
+/**
+ * Walking rules of the cozy room, shared by the 3D (v1) and the painted 2.5D (v2) rooms: the server's grid
+ * (EnvironmentDNA placements and colliders) with A* routes around furniture.
+ */
+export function cozyWalking(width: number, depth: number) {
   let nav = new NavGrid({ width, depth, grid: 0.25, agentRadius: 0.2, rects: [] });
   let spawn: Point = [0, 2];
-  const layerBase = layers.map((l) => l.position.x);
-
   const toV = ([x, z]: Point) => new THREE.Vector3(x, 0, z);
-
   return {
-    kind: "room",
-    object,
     walk: new THREE.Box2(new THREE.Vector2(-width / 2 + 0.2, -depth / 2 + 0.2), new THREE.Vector2(width / 2 - 0.2, depth / 2 - 0.2)),
-    obstacles: [],
-    piece: () => null,
+    obstacles: [] as { x: number; z: number; r: number }[],
     clamp(target: THREE.Vector3) {
       const c = nav.nearestFree(target.x, target.z);
       if (c && !nav.free(nav.cell(target.x, target.z))) {
@@ -609,6 +593,31 @@ export function buildCozyRoom(width: number, depth: number, mood: Mood = COZY_MO
       });
     },
     spawnPoint: () => toV(spawn),
+  };
+}
+
+export function buildCozyRoom(width: number, depth: number, mood: Mood = COZY_MOOD): Environment {
+  const owned: Owned[] = [];
+  const object = new THREE.Group();
+  object.name = "environment:room.cozy.v1";
+  const { shell, layers } = buildShell(width, depth, mood, owned);
+  object.add(shell);
+
+  const lamp = new THREE.PointLight(0xffe2b8, 1.4 * mood.lamp, 7, 2);
+  lamp.position.set(-1.2, 2.1, 0.4);
+  object.add(lamp);
+  const windowLight = new THREE.SpotLight(0xfff3dc, 6, 8, 0.7, 0.8, 1.5);
+  windowLight.position.set(WINDOW.x, 2.2, -depth / 2 - 0.6);
+  windowLight.target.position.set(0.2, 0, 0.4);
+  object.add(windowLight, windowLight.target);
+
+  const layerBase = layers.map((l) => l.position.x);
+
+  return {
+    kind: "room",
+    object,
+    ...cozyWalking(width, depth),
+    piece: () => null,
     lights: [lamp, windowLight],
     kit: false,
     mood,
