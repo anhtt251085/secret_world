@@ -2,11 +2,23 @@
  * CharacterDNA (`tla.character.v1`) -> what the current renderer can draw.
  *
  * Until the commissioned chibi parts arrive, an assembled look is drawn with the procedural animal as a
- * placeholder: species, ears, eyes, mouth, cheeks, hair tuft, fur/belly/eye/cheek colours and the coat
- * pattern. The DNA itself keeps every chosen part, so nothing has to change on the server when the real
+ * placeholder: species, body shape, ears, eyes, nose, mouth, cheeks, hair tuft, tail, the palette and
+ * the coat pattern. The DNA itself keeps every chosen part, so nothing has to change on the server when the real
  * parts replace the placeholder.
  */
-import type { AnimalLook, CheekStyle, EarStyle, EyeStyle, MouthStyle, Pattern, Species, TuftStyle } from "./animal";
+import type {
+  AnimalLook,
+  BodyShape,
+  CheekStyle,
+  EarStyle,
+  EyeStyle,
+  MouthStyle,
+  NoseStyle,
+  Pattern,
+  Species,
+  TailStyle,
+  TuftStyle,
+} from "./animal";
 import { SPECIES } from "./animal";
 
 export interface DnaLike {
@@ -58,6 +70,25 @@ const CHEEKS_BY_PART: Record<string, CheekStyle> = {
   cheeks_freckle_01: "freckle",
 };
 
+const NOSE_BY_PART: Record<string, NoseStyle> = {
+  nose_button_01: "button",
+  nose_triangle_01: "triangle",
+};
+
+/** Cat, bunny and bear have one tail each: their species tail. Dogs choose between two. */
+const TAIL_BY_PART: Record<string, TailStyle> = {
+  tail_cat_01: "default",
+  tail_bunny_puff_01: "default",
+  tail_bear_nub_01: "default",
+  tail_dog_curl_01: "curl",
+  tail_dog_plume_01: "plume",
+};
+
+const BODY_BY_PART: Record<string, BodyShape> = {
+  body_soft_01: "round",
+  body_slim_01: "slim",
+};
+
 export function partId(ref: string | undefined): string | undefined {
   return ref?.split("@")[0];
 }
@@ -76,5 +107,9 @@ export function dnaLook(dna: DnaLike): AnimalLook | null {
     mouth: MOUTH_BY_PART[partId(dna.parts.mouth) ?? ""] ?? "grin",
     cheeks: CHEEKS_BY_PART[partId(dna.parts.cheeks) ?? ""] ?? "none",
     cheekColor: dna.palette.cheek,
+    nose: NOSE_BY_PART[partId(dna.parts.nose) ?? ""] ?? "default",
+    noseColor: dna.palette.nose,
+    tail: TAIL_BY_PART[partId(dna.parts.tail) ?? ""] ?? "default",
+    body: BODY_BY_PART[partId(dna.parts.body) ?? ""] ?? "default",
   };
 }

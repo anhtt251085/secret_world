@@ -28,6 +28,8 @@ type Cell = {
   gesture?: string;
   outfit?: string[];
   label: string;
+  /** Turn to a three-quarter back view (to show tails). */
+  back?: boolean;
 };
 const cells: Cell[] = [];
 const shot = mode === "gen" && q.get("shot") === "1";
@@ -61,6 +63,14 @@ if (mode === "gen") {
   for (const m of ["grin", "smile", "w", "fang", "tiny"] as const)
     for (const emotion of ["neutral", "joy"])
       cells.push({ look: { species: "bunny", mouth: m }, emotion, label: `mouth: ${m} (${emotion})` });
+  for (const n of ["default", "button", "triangle"] as const)
+    cells.push({ look: { species: "cat", nose: n }, label: `nose: ${n}` });
+  for (const b of ["default", "round", "slim"] as const)
+    cells.push({ look: { species: "bear", body: b }, label: `body: ${b}` });
+  for (const b of ["round", "slim"] as const)
+    cells.push({ look: { species: "bear", body: b }, outfit: ["tee_white", "skirt_pleated"], label: `body: ${b} + clothes` });
+  for (const t of ["default", "curl", "plume"] as const)
+    cells.push({ look: { species: "dog", tail: t }, label: `tail: ${t}`, back: true });
   for (const c of ["none", "blush", "freckle"] as const)
     for (const emotion of ["neutral", "joy"])
       cells.push({ look: { species: "dog", cheeks: c, cheekColor: "#ff8fa8" }, emotion, label: `cheeks: ${c} (${emotion})` });
@@ -166,6 +176,7 @@ for (const c of cells) {
   if (c.emotion === "dizzy") a.playGesture("dizzy");
   else if (c.emotion) a.setEmotion(c.emotion);
   a.lookAt(camera);
+  if (c.back) a.object.rotation.y = Math.PI * 0.72;
   scene.add(a.object);
   avatars.push({ scene, camera, a });
   const label = document.createElement("div");
