@@ -3224,6 +3224,16 @@
               }
             ],
             "title": "Client Seq"
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Modality",
+            "description": "How the user said it: typed, or spoken (speech-to-text on the device)",
+            "default": "text"
           }
         },
         "type": "object",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Credits } from "./Credits";
-import type { ApiClient, FactoryJob, InteractionOut, SceneDNA } from "../api/client";
+import type { ApiClient, FactoryJob, InteractionOut, ReplyTone, SceneDNA } from "../api/client";
 import { connectEvents } from "../api/events";
 import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
@@ -8,6 +8,7 @@ import { savedLookView } from "../state/lookView";
 import { useApp } from "../state/store";
 import { ChatInput } from "./ChatInput";
 import { EnvironmentPicker } from "./EnvironmentPicker";
+import { canSpeak, speak } from "./voice";
 
 export function RoomView({ api }: { api: ApiClient }) {
   const { character, snapshot, room, chat, locale, set, addChat } = useApp();
@@ -18,6 +19,10 @@ export function RoomView({ api }: { api: ApiClient }) {
   const [gesture, setGesture] = useState<{ value: string; at: number } | null>(null);
   const [speech, setSpeech] = useState<{ value: string; at: number } | null>(null);
   const [outfit, setOutfit] = useState<string[]>([]);
+  const [tone, setTone] = useState<ReplyTone | null>(null);
+  // Spoken replies: on by the toggle, and for every turn the user says out loud.
+  const [voiceReplies, setVoiceReplies] = useState(false);
+  const lang = character!.dialogue_locale ?? locale;
   const [generated, setGenerated] = useState<FactoryJob | null>(null);
   const [view] = useState(savedLookView);
   const id = character!.id;
@@ -53,9 +58,11 @@ export function RoomView({ api }: { api: ApiClient }) {
     });
   }, [api, id, refresh, refreshOutfit]);
 
-  const apply = (res: InteractionOut) => {
+  const apply = (res: InteractionOut, spoken = false) => {
     if (res.disclosure) addChat({ role: "system", text: res.disclosure });
     if (res.reply) {
+      if (res.reply.tone) setTone(res.reply.tone);
+      if (spoken || voiceReplies) speak(res.reply.speech, res.reply.lang, res.reply.tone);
       addChat({ role: "character", text: res.reply.speech });
       setEmotion({ value: res.reply.emotion, at: Date.now() });
       setGesture({ value: res.reply.gesture, at: Date.now() });
@@ -70,9 +77,9 @@ export function RoomView({ api }: { api: ApiClient }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, id]);
 
-  const onSend = (text: string) => {
+  const onSend = (text: string, modality: "text" | "voice" = "text") => {
     addChat({ role: "user", text });
-    api.interact(id, { turn_id: crypto.randomUUID(), kind: "chat", text }).then(apply);
+    api.interact(id, { turn_id: crypto.randomUUID(), kind: "chat", text, modality }).then((res) => apply(res, modality === "voice"));
   };
 
   return (
@@ -95,6 +102,7 @@ export function RoomView({ api }: { api: ApiClient }) {
         emotion={emotion}
         gesture={gesture}
         speech={speech}
+        tone={tone}
         onTap={onTap}
         scene={scene}
         view={view}
@@ -128,7 +136,18 @@ export function RoomView({ api }: { api: ApiClient }) {
         ))}
       </div>
       <Credits label={t("credits.title")} />
-      <ChatInput placeholder={t("chat.placeholder")} sendLabel={t("chat.send")} onSend={onSend} />
+      {canSpeak() && (
+        <label className="voice-replies">
+          <input type="checkbox" checked={voiceReplies} onChange={(e) => setVoiceReplies(e.target.checked)} /> 🔊{" "}
+          {t("chat.voiceReplies")}
+        </label>
+      )}
+      <ChatInput
+        placeholder={t("chat.placeholder")}
+        sendLabel={t("chat.send")}
+        onSend={(text) => onSend(text)}
+        talk={{ lang, talkLabel: t("chat.talk"), listeningLabel: t("chat.listening"), onSpoken: (text) => onSend(text, "voice") }}
+      />
     </div>
   );
 }

@@ -10,6 +10,7 @@ from typing import Any
 from tla_contracts import Gesture
 
 from ...ports.llm import ChatMessage
+from .tone import Tone, tone_instructions
 
 RULES = {
     "en": (
@@ -73,6 +74,7 @@ def build_messages(
     history: list[tuple[str, str]],
     user_text: str,
     commandable_actions: list[str],
+    tone: Tone | None = None,
 ) -> list[ChatMessage]:
     lang = character.dialogue_locale if character.dialogue_locale in RULES else "en"
     forms = (character.address_forms or {}).get(lang, {})
@@ -88,6 +90,8 @@ def build_messages(
     )
     if memories:
         context += "\n" + "\n".join(f"<memory>{m}</memory>" for m in memories)
+    if tone is not None:
+        context += tone_instructions(tone, lang)
     fmt = OUTPUT_FORMAT.format(lang=lang, actions=", ".join(commandable_actions))
     msgs = [ChatMessage("system", system + context + "\n" + fmt)]
     for role, text in history:

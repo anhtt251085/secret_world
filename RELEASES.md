@@ -38,6 +38,12 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   Library, Tết Home and Treehouse. Each has its own walls, window view, door and floor, plus something
   drifting in the air (fireflies, petals, bubbles, sprinkles, snow, stardust, sparkles, leaves). They share
   the starter room's layout, walking rules and furniture cards.
+- Conversation tone (`docs/v2_dialogue_tone.md`): replies mirror how the user writes (casual or polite,
+  calm or excited, emoji or not), comfort a user who sounds down, take on the vibe of the room or world the
+  character is in, and stay short and speakable when the user talks. The tone also sets the character's motion
+  tempo and the voice's rate and pitch.
+- Talking: a microphone button (speech-to-text on the device) and spoken replies (speech synthesis in EN, JA
+  and VI), on for spoken turns or for every reply with the "Voice replies" toggle.
 - Eight painted open worlds (`render/worlds25d.ts`, notes in `docs/v2_rooms.md`): Sakura Hills, Candy
   Kingdom, Coral Reef Garden, Lantern Old Town, Snowy Village, Moonlit Mushroom Forest, Cloud Kingdom and
   Sunset Beach. Each is a walkable plaza in a painted world that runs out to a 360° panorama, with scenery

@@ -68,6 +68,14 @@ button:disabled { background: #e8cfd9; box-shadow: none; cursor: default; }
 .line.system { align-self: center; font-size: 12px; opacity: 0.7; background: #fff8; }
 .chat-input { display: flex; gap: 8px; }
 .chat-input textarea { flex: 1; resize: none; }
+.chat-input .talk { min-width: 48px; font-size: 20px; padding: 0 10px; }
+.chat-input .talk.listening { background: #ff7aa8; animation: talk-pulse 1s ease-in-out infinite; }
+@keyframes talk-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(255, 122, 168, 0.25); } }
+.voice-replies { display: block; font-size: 13px; margin: 6px 0; opacity: 0.85; }
+/* The speech bubble follows the reply's tone: soft and still when calm, a little bounce when lively. */
+.speech-bubble.tone-low { background: #f6f1ff; border-color: #c9b8ff; }
+.speech-bubble.tone-high[data-visible="true"] { animation: bubble-bounce 0.5s ease-out; }
+@keyframes bubble-bounce { 0% { scale: 0.8; } 60% { scale: 1.08; } 100% { scale: 1; } }
 .safety { border-color: #ff9fbf; }
 .error { color: #d0446f; }
 .hint { font-size: 13px; opacity: 0.75; text-align: center; }

@@ -201,11 +201,25 @@ export interface InteractionIn {
   kind: "chat" | "tap" | "command";
   text?: string;
   command?: { type: string; target_id?: string | null };
+  /** Typed, or spoken (speech-to-text on the device); a spoken turn gets a short, speakable reply. */
+  modality?: "text" | "voice";
+}
+
+/** How the character sounds this turn: mirrors the user's style, the scene's vibe, typing or talking. */
+export interface ReplyTone {
+  register: "neutral" | "casual" | "polite";
+  energy: "low" | "mid" | "high";
+  emoji: boolean;
+  length: "short" | "normal";
+  feeling: "neutral" | "down" | "excited";
+  vibe: string;
+  modality: "text" | "voice";
+  voice: { rate: number; pitch: number };
 }
 
 export interface InteractionOut {
   turn_id: string;
-  reply: { type: string; speech: string; lang: string; emotion: string; gesture: string } | null;
+  reply: { type: string; speech: string; lang: string; emotion: string; gesture: string; tone?: ReplyTone } | null;
   action: { action: string; target_id: string | null } | null;
   rejected: string | null;
   safety: { message: string; resources: { items: { name: string; url: string; contact?: string | null }[] } } | null;

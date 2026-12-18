@@ -27,6 +27,28 @@ describe("chibi room avatar", () => {
     a.dispose();
   });
 
+  it("plays motion quicker in a lively conversation and slower in a calm one", () => {
+    const thinkingAfter = (energy: string | null, seconds: number) => {
+      const a = make();
+      if (energy) a.setTone!(energy);
+      a.playGesture("think"); // 1.6 s at normal tempo
+      for (let t = 0; t < seconds; t += 0.05) a.update(0.05);
+      const still = a.faceState.expression === "curious";
+      a.dispose();
+      return still;
+    };
+    expect(thinkingAfter(null, 1.45)).toBe(true);
+    expect(thinkingAfter("mid", 1.45)).toBe(true);
+    expect(thinkingAfter("high", 1.45)).toBe(false);
+    expect(thinkingAfter("low", 1.8)).toBe(true);
+    const a = make();
+    a.setTone!("high");
+    expect(a.tempo).toBeGreaterThan(1);
+    a.setTone!("whatever");
+    expect(a.tempo).toBe(1);
+    a.dispose();
+  });
+
   it("shows emotions for a while, then goes back to neutral", () => {
     const a = make();
     a.setEmotion("joy");

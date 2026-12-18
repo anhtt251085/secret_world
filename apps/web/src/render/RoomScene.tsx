@@ -58,6 +58,8 @@ interface Props {
   emotion?: Stamped;
   gesture?: Stamped;
   speech?: Stamped;
+  /** The latest reply's tone energy and scene vibe: motion tempo follows it. */
+  tone?: { energy: string; vibe: string; feeling: string } | null;
   onTap: () => void;
   /** The room's EnvironmentDNA from the server: walking rules follow its placements. */
   scene?: SceneDNA | null;
@@ -127,6 +129,7 @@ export function RoomScene({
   emotion,
   gesture,
   speech,
+  tone,
   onTap,
   scene,
   view = "chibi",
@@ -691,6 +694,10 @@ export function RoomScene({
     avatarRef.current?.speak(seconds);
   }, [speech]);
 
+  useEffect(() => {
+    avatarRef.current?.setTone?.(tone?.energy ?? "mid");
+  }, [tone, avatarKind]);
+
   return (
     <div
       ref={mount}
@@ -700,11 +707,12 @@ export function RoomScene({
       data-fx={fxQuality}
       data-outfit={wearing}
       data-gesture={lastGesture}
+      data-tone={tone ? `${tone.energy}:${tone.vibe}:${tone.feeling}` : ""}
       data-effect={lastEffect}
       data-items-models={itemStats.models}
       data-items-placeholders={itemStats.placeholders}
     >
-      <div ref={bubbleRef} className="speech-bubble" data-visible="false" aria-live="polite">
+      <div ref={bubbleRef} className={`speech-bubble tone-${tone?.energy ?? "mid"}`} data-visible="false" aria-live="polite">
         {bubble}
       </div>
     </div>

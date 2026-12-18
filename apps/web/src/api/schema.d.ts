@@ -1212,6 +1212,13 @@ export interface components {
             command?: components["schemas"]["ProposedAction"] | null;
             /** Client Seq */
             client_seq?: number | null;
+            /**
+             * Modality
+             * @description How the user said it: typed, or spoken (speech-to-text on the device)
+             * @default text
+             * @enum {string}
+             */
+            modality: "text" | "voice";
         };
         /** JaAddress */
         JaAddress: {

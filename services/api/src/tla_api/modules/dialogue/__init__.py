@@ -30,6 +30,7 @@ from ..characters.models import Character
 from ..characters.service import get_owned
 from .models import DialogueMessage
 from .prompting import build_messages
+from .tone import Tone, compose, read_user_style, shape, vibe_for
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/characters/{character_id}", tags=["dialogue"])
@@ -43,6 +44,9 @@ class InteractionIn(BaseModel):
     text: str | None = Field(default=None, max_length=1000)
     command: ProposedAction | None = None
     client_seq: int | None = None
+    modality: Literal["text", "voice"] = Field(
+        default="text", description="How the user said it: typed, or spoken (speech-to-text on the device)"
+    )
 
 
 def _action_outcome(result: tb.AdvanceResult) -> tuple[dict[str, Any] | None, str | None]:
@@ -169,6 +173,13 @@ class DialogueService:
         ]
         mems = [m.text for m in await memory.recent(uow, ch.id, 8)]
         history = await self._history(uow, ch.id, 6)
+        room = await rooms.get_or_create(uow, ch.id, acc.id)
+        tone = compose(
+            read_user_style(text, [t for role, t in history if role == "user"], lang),
+            vibe_for(room.environment_sku),
+            body.modality,
+            (ch.personality or {}).get("preset", "cheerful"),
+        )
         commandable = [a.id for a in life.catalog if a.commandable]
         messages = build_messages(
             character=ch,
@@ -178,12 +189,14 @@ class DialogueService:
             history=history,
             user_text=text,
             commandable_actions=commandable,
+            tone=tone,
         )
-        proposal = await self._generate(uow, acc, messages, lang)
+        proposal = await self._generate(uow, acc, messages, lang, tone)
         reply_type = "dialogue"
         if proposal is None or not await safety.screen_output(uow, acc.id, proposal.speech, lang):
             proposal = ActionProposal(speech=t("dialogue.fallback", lang), lang=lang)  # type: ignore[arg-type]
             reply_type = "fallback"
+        proposal = shape(proposal, tone, body.turn_id)
         events = [tb.SimEvent("dialogue", now, seq=0)]
         if proposal.action is not None and proposal.action.type.value != "talk":
             events.append(
@@ -201,7 +214,7 @@ class DialogueService:
         await memory.propose(
             uow, character_id=ch.id, owner_id=acc.id, candidates=candidates, lang=lang, turn_id=body.turn_id
         )
-        await self._store(uow, ch, acc, body.turn_id, "user", lang, text, {})
+        await self._store(uow, ch, acc, body.turn_id, "user", lang, text, {"modality": body.modality})
         await self._store(
             uow,
             ch,
@@ -210,7 +223,12 @@ class DialogueService:
             "character",
             proposal.lang.value,
             proposal.speech,
-            {"emotion": proposal.emotion.value, "gesture": proposal.gesture.value, "type": reply_type},
+            {
+                "emotion": proposal.emotion.value,
+                "gesture": proposal.gesture.value,
+                "type": reply_type,
+                "tone": tone.public(),
+            },
         )
         resp["reply"] = {
             "type": reply_type,
@@ -218,6 +236,7 @@ class DialogueService:
             "lang": proposal.lang.value,
             "emotion": proposal.emotion.value,
             "gesture": proposal.gesture.value,
+            "tone": tone.public(),
         }
         await uow.publish(
             DomainEvent(
@@ -231,7 +250,7 @@ class DialogueService:
         return row, result
 
     async def _generate(
-        self, uow: UnitOfWork, acc: Account, messages: list, lang: str
+        self, uow: UnitOfWork, acc: Account, messages: list, lang: str, tone: Tone | None = None
     ) -> ActionProposal | None:
         try:
             result = await self.c.llm.generate(
@@ -240,6 +259,7 @@ class DialogueService:
                     response_schema=PROPOSAL_SCHEMA,
                     schema_name="action_proposal",
                     locale=lang,
+                    metadata=tone.metadata(lang) if tone else {},
                 )
             )
         except Exception:

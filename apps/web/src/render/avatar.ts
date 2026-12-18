@@ -31,6 +31,8 @@ export interface Avatar {
   playGesture(gesture: string): GesturePlayback;
   /** Mouth movement while a line of speech is on screen. */
   speak(seconds: number): void;
+  /** The conversation's energy (low, mid, high): livelier tones play motion quicker. Optional. */
+  setTone?(energy: string): void;
   /** World position just above the head (speech bubble / effects anchor). */
   headTop(target: THREE.Vector3): THREE.Vector3;
   lookAt(target: THREE.Object3D | null): void;

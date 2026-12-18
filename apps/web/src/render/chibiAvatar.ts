@@ -54,10 +54,16 @@ const GESTURE_FACE: Record<string, [Expression, Emote | null]> = {
 export type IdlePose = "wink" | "kick" | "offer" | (typeof IDLE_CLIPS)[number];
 export const IDLE_POSES: IdlePose[] = ["wink", "kick", "offer", ...IDLE_CLIPS];
 const POSE_SECONDS = 1.9;
+/** Gesture and pose tempo for the reply tone's energy (see modules/dialogue/tone.py on the server). */
+export const TONE_TEMPO: Record<string, number> = { low: 0.8, mid: 1, high: 1.25 };
+/** In a calm conversation the character only strikes the quieter idle poses. */
+const CALM_POSES: IdlePose[] = ["wink", "stretch", "glance", "shy"];
 const poseSeconds = (name: IdlePose) => (isClip(name) && name !== "kick" && name !== "offer" ? CLIPS[name].seconds : POSE_SECONDS);
 
 export interface ChibiAvatar extends Avatar {
   readonly outfit: string[];
+  /** Motion tempo set by the conversation's tone (1 = normal). */
+  readonly tempo: number;
   setOutfit(skus: readonly string[]): void;
   readonly faceState: {
     dizzy: boolean;
@@ -312,6 +318,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     clip: null,
   };
   let pose: { name: IdlePose; t: number } | null = null;
+  let tempo = 1; // how lively the conversation is: motion plays quicker, idle poses come more often
   let nextPose = 6 + Math.random() * 4;
   let hopCount = 0;
   let lastPose: IdlePose | null = null;
@@ -347,6 +354,12 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       const expression = (EXPRESSIONS as string[]).includes(e) ? (e as Expression) : "neutral";
       emotion = expression === "neutral" ? null : { expression, emote: EMOTION_EMOTE[e] ?? null, until: t + EMOTION_SECONDS };
       if (expression === "surprise" && !gesture) gesture = { name: "startle", t: 0 };
+    },
+    get tempo() {
+      return tempo;
+    },
+    setTone(energy) {
+      tempo = TONE_TEMPO[energy] ?? 1;
     },
     playGesture(name): GesturePlayback {
       if (!GESTURES.has(name)) return "none";
@@ -385,7 +398,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
             : (GESTURE_SECONDS[gesture.name] ?? 1)
         : 0;
       if (gesture) {
-        gesture.t += dt;
+        gesture.t += dt * tempo;
         if (gesture.t > total) gesture = null;
       }
       if (emotion && t > emotion.until) emotion = null;
@@ -444,15 +457,15 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       // Now and then, standing still, strike a cute pose (wink, leg kick, hand held out).
       const idle = !walking && !gesture && !emotion && !state.dizzy && t >= talkUntil;
       if (pose) {
-        pose.t += dt;
+        pose.t += dt * tempo;
         if (pose.t > poseSeconds(pose.name) || !idle) pose = null;
       } else if (idle && t > nextPose) {
         // Never the same pose twice in a row.
-        const options = IDLE_POSES.filter((x) => x !== lastPose);
+        const options = (tempo < 1 ? CALM_POSES : IDLE_POSES).filter((x) => x !== lastPose);
         lastPose = options[Math.floor(Math.random() * options.length)];
         pose = { name: lastPose, t: 0 };
       }
-      if (!idle || pose) nextPose = Math.max(nextPose, t + 7 + Math.random() * 6);
+      if (!idle || pose) nextPose = Math.max(nextPose, t + (7 + Math.random() * 6) / tempo ** 2);
       let wink = false;
       let kick: "legL" | "legR" | null = null;
       let handOut = false;

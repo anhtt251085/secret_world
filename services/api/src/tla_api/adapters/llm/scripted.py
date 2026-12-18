@@ -73,6 +73,85 @@ LINES = {
 }
 
 
+# Tone variants (see modules/dialogue/tone.py). "neutral" lines are LINES above; these replace some of them.
+STYLED = {
+    "en": {
+        "casual": {
+            "greet": "Heyyy! So good to see ya!",
+            "default": "Ooh, tell me more!",
+            "action": "Ooh okay, I'll {verb}!",
+            "bow": "Aww, anytime!",
+            "shy": "Hehe, stop it... thank you!",
+        },
+        "polite": {
+            "greet": "Hello! It's lovely to see you.",
+            "default": "I'm listening. Please tell me more.",
+            "action": "Of course. I'll {verb} now.",
+            "bow": "You're very welcome. Thank you as well.",
+            "shy": "Oh, thank you very much...",
+        },
+    },
+    "ja": {
+        "casual": {
+            "greet": "こんにちは〜！やっほー、会えてうれしい！",
+            "default": "えー、なになに？もっと聞かせて！",
+            "action": "おっけー、{verb}ね！",
+            "bow": "いえいえ〜！こっちこそありがと！",
+            "shy": "えへへ、てれるなぁ…ありがと！",
+        },
+        "polite": {
+            "greet": "こんにちは！お会いできてうれしいです。",
+            "default": "はい、聞いています。もっと教えてください。",
+            "action": "はい、{verb}ことにしますね。",
+            "bow": "どういたしまして。こちらこそありがとうございます。",
+            "shy": "まあ…ありがとうございます。",
+        },
+    },
+    "vi": {
+        "casual": {
+            "greet": "Hí lô! Gặp bạn vui ghê á!",
+            "default": "Ủa gì nữa, kể tiếp đi nè!",
+            "action": "Oke luôn, mình {verb} nha!",
+            "bow": "Hông có chi nè!",
+            "shy": "Hihi, ngại ghê... cảm ơn nha!",
+        },
+        "polite": {
+            "greet": "Dạ, chào bạn ạ! Rất vui được gặp bạn.",
+            "default": "Dạ, mình đang lắng nghe. Bạn kể thêm nhé.",
+            "action": "Dạ vâng, mình sẽ {verb} ạ.",
+            "bow": "Dạ không có gì ạ. Mình cũng cảm ơn bạn.",
+            "shy": "Dạ... cảm ơn bạn nhiều ạ.",
+        },
+    },
+}
+# When the user sounds down: listen first, gently.
+COMFORT = {
+    "en": "Oh... that sounds hard. I'm right here. Want to tell me about it?",
+    "ja": "そっか…それはつらかったね。ここにいるよ。よかったら話してね。",
+    "vi": "Ôi... nghe vất vả quá. Mình ở đây nè. Bạn muốn kể cho mình nghe không?",
+}
+INTERJECTION = {"en": "Ooh! ", "ja": "わぁ！", "vi": "Ui! "}
+
+
+def _line(lang: str, key: str, tone: dict[str, str]) -> str:
+    return STYLED[lang].get(tone.get("tone.register", "neutral"), {}).get(key) or LINES[lang][key]
+
+
+def _styled(speech: str, key: str, lang: str, tone: dict[str, str]) -> str:
+    """Energy, the scene's flavour line and emoji (from the tone metadata) on top of the chosen line."""
+    energy = tone.get("tone.energy", "mid")
+    if energy == "low":
+        speech = speech.replace("！", "。").replace("!", ".")
+    elif energy == "high" and key in ("greet", "default", "action"):
+        speech = INTERJECTION[lang] + speech
+    flavour = tone.get("tone.flavour")
+    if key in ("greet", "default") and energy != "low" and flavour and tone.get("tone.modality") != "voice":
+        speech += ("" if lang == "ja" else " ") + flavour
+    if tone.get("tone.emoji") == "true" and tone.get("tone.emoji_char"):
+        speech += " " + tone["tone.emoji_char"]
+    return speech
+
+
 def _fold(text: str) -> str:
     """Lower-case and strip Vietnamese diacritics so 'doc sach' matches 'đọc sách'."""
     text = unicodedata.normalize("NFC", text.lower())
@@ -87,6 +166,7 @@ class ScriptedLLM:
         user_text = next((m.content for m in reversed(request.messages) if m.role == "user"), "")
         user_text = user_text.replace("<user_message>", "").replace("</user_message>", "")
         lang = request.locale if request.locale in LINES else "en"
+        tone = request.metadata
         folded = _fold(user_text)
         proposal: dict = {
             "lang": lang,
@@ -95,9 +175,11 @@ class ScriptedLLM:
             "action": None,
             "memory_candidates": [],
         }
+        key = "default"
         for pattern in NAME_PATTERNS:
             m = pattern.search(user_text)
             if m:
+                key = "name"
                 proposal["speech"] = LINES[lang]["name"].format(name=m.group(1))
                 proposal["memory_candidates"] = [f"The user's name is {m.group(1)}."]
                 break
@@ -105,19 +187,29 @@ class ScriptedLLM:
             intent = next((a for a, words in INTENTS if any(w in folded for w in words)), None)
             reaction = next((g for g, words in REACTIONS if any(w in folded for w in words)), None)
             if intent:
-                proposal["speech"] = LINES[lang]["action"].format(verb=VERBS[lang][intent])
+                key = "action"
+                proposal["speech"] = _line(lang, "action", tone).format(verb=VERBS[lang][intent])
                 proposal["action"] = {"type": intent}
                 if intent == "dance":
                     proposal["gesture"] = "dance"
+            elif tone.get("tone.feeling") == "down":
+                key = "comfort"
+                proposal["speech"] = COMFORT[lang]
+                proposal["emotion"] = "calm"
+                proposal["gesture"] = "nod"
             elif reaction:
-                proposal["speech"] = LINES[lang][reaction]
+                key = reaction
+                proposal["speech"] = _line(lang, reaction, tone)
                 proposal["gesture"] = reaction
             elif any(re.search(rf"(^|\W){re.escape(g)}(\W|$)", folded) for g in GREETINGS):
-                proposal["speech"] = LINES[lang]["greet"]
+                key = "greet"
+                proposal["speech"] = _line(lang, "greet", tone)
                 proposal["gesture"] = "wave"
             else:
-                proposal["speech"] = LINES[lang]["default"]
+                proposal["speech"] = _line(lang, "default", tone)
                 proposal["emotion"] = "curious"
+        if key != "comfort":
+            proposal["speech"] = _styled(proposal["speech"], key, lang, tone)
         text = json.dumps(proposal, ensure_ascii=False)
         tokens_in = sum(len(m.content) for m in request.messages) // 4
         return LLMResult(

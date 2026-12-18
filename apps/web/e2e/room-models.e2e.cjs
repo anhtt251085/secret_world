@@ -24,6 +24,25 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   const H = { "x-dev-user": user, "content-type": "application/json" };
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ locale: "ja-JP", viewport: { width: 1100, height: 900 } });
+  // Talking: a stand-in for the microphone (headless Chromium has none) and a recorder for spoken replies.
+  await page.addInitScript(() => {
+    window.__heard = "";
+    window.__spoken = [];
+    window.SpeechRecognition = class {
+      start() {
+        setTimeout(() => {
+          this.onresult?.({ results: [[{ transcript: window.__heard }]] });
+          this.onend?.();
+        }, 300);
+      }
+      stop() {}
+      abort() {}
+    };
+    if (window.speechSynthesis) {
+      window.speechSynthesis.speak = (u) => window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch });
+      window.speechSynthesis.cancel = () => {};
+    }
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -198,6 +217,29 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
     await page.screenshot({ path: path.join(OUT, `e2e_${gesture}.png`) });
   }
   step("compliment and cheer replies played the shy and cheer motion clips");
+
+  // The tone follows the user: a tired message gets a calm, comforting reply and a gentle nod...
+  await page.waitForTimeout(2_200);
+  await page.locator("textarea").fill("今日はつかれた…");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('.scene[data-tone="low:neon:down"]', { timeout: 15_000 });
+  await page.waitForSelector('.scene[data-gesture="nod:procedural"]', { timeout: 5_000 });
+  assert.match(await page.locator(".speech-bubble").innerText(), /ここにいるよ/);
+  assert.ok(await page.locator(".speech-bubble.tone-low").count(), "calm bubble");
+  step("a tired message got a calm, comforting reply with a nod");
+  // ...and a lively greeting said out loud gets a bouncy reply, read aloud quicker and brighter.
+  await page.waitForTimeout(2_200);
+  await page.evaluate(() => (window.__heard = "やっほー！こんにちは！！"));
+  await page.locator(".chat-input .talk").click();
+  await page.waitForSelector('.scene[data-tone^="high:neon"]', { timeout: 15_000 });
+  const spoken = await page.waitForFunction(() => window.__spoken.at(-1), null, { timeout: 5_000 }).then((h) => h.jsonValue());
+  assert.match(spoken.text, /こんにちは/);
+  assert.equal(spoken.lang, "ja-JP");
+  assert.ok(spoken.rate > 1 && spoken.pitch > 1.2, `lively voice ${JSON.stringify(spoken)}`);
+  assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(spoken.text), "no emoji read aloud");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, "e2e_talk.png") });
+  step(`talking: "${await page.locator(".chat .line.user").last().innerText()}" -> spoken reply "${spoken.text}" (rate ${spoken.rate})`);
 
   await page.locator("details.credits summary").click();
   const credits = await page.locator("details.credits li").allInnerTexts();
