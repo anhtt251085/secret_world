@@ -95,5 +95,6 @@
   "demo.note": "Demo: looks are assembled from approved parts, recorded from the real assembler. Chat, voice and making a character from a photo need the server.",
   "demo.made": "Your character",
   "demo.room": "Take your character to a room",
-  "demo.roomHint": "Tap the floor to walk there, tap your character for a little reaction. Rooms and worlds are free to visit in this demo."
+  "demo.roomHint": "Tap the floor to walk there, tap your character for a little reaction. Rooms and worlds are free to visit in this demo.",
+  "music.label": "Music"
 }

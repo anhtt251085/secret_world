@@ -8,6 +8,7 @@ import { savedLookView } from "../state/lookView";
 import { useApp } from "../state/store";
 import { ChatInput } from "./ChatInput";
 import { EnvironmentPicker } from "./EnvironmentPicker";
+import { duckMusic, MusicToggle } from "./MusicToggle";
 import { canPlayVoice, canSpeak, sayReply, stopVoice, unlockAudio } from "./voice";
 
 export function RoomView({ api }: { api: ApiClient }) {
@@ -67,7 +68,10 @@ export function RoomView({ api }: { api: ApiClient }) {
       if (spoken || voiceReplies) {
         const reply = res.reply;
         sayReply(() => api.replyVoice(id, res.turn_id), reply).then(({ via, seconds }) => {
-          if (via !== "none") setTalk({ seconds, via, at: Date.now() });
+          if (via !== "none") {
+            setTalk({ seconds, via, at: Date.now() });
+            duckMusic(seconds); // the music steps back while the character talks
+          }
         });
       }
       addChat({ role: "character", text: res.reply.speech });
@@ -94,6 +98,7 @@ export function RoomView({ api }: { api: ApiClient }) {
     <div className="room">
       <header>
         <strong>{character!.name}</strong> <span className="badge">{t("safety.aiLabel")}</span>
+        <MusicToggle sku={room?.environment} label={t("music.label")} />
         {snapshot && (
           <span className="status">
             {t("room.mood")}: {snapshot.mood} · {t("room.doing")}: {snapshot.current_action?.action ?? "—"}

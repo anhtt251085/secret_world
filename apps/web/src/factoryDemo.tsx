@@ -11,6 +11,7 @@ import { SPECIES, type Species } from "./render/animal";
 import { RoomScene } from "./render/RoomScene";
 import { savedLookView } from "./state/lookView";
 import { LookPicker } from "./ui/LookPicker";
+import { MusicToggle } from "./ui/MusicToggle";
 import "./styles.css";
 
 type Api = Pick<ApiClient, "catalog" | "assembleLooks">;
@@ -115,7 +116,9 @@ function FactoryDemo() {
       </div>
       {rooms && here && dna && (
         <section className="card room demo-room" data-testid="demo-room">
-          <h2>{t("demo.room")}</h2>
+          <h2>
+            {t("demo.room")} <MusicToggle sku={envSku} label={t("music.label")} />
+          </h2>
           <div className="row" role="radiogroup" aria-label={t("room.environments")}>
             {Object.keys(rooms.rooms).map((sku) => (
               <button

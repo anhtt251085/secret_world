@@ -73,6 +73,9 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   (every species x style, 12 shuffle batches) and the catalogue from the real API into `var/factory-demo`.
   The demo also takes the character into all 20 rooms and open worlds (recorded rooms and EnvironmentDNA),
   wearing the clothes being tried on: walk by tapping the floor, tap the character for a reaction.
+- Music for every place (`docs/v2_music.md`): each of the 20 rooms and worlds has its own cute tune,
+  composed in code and played with Web Audio (music box, koto, steel drum, chiptune...), with rain, waves,
+  bubbles, snow and birds. 🎵 toggle; it ducks while the character talks. In the app and the factory demo.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 
