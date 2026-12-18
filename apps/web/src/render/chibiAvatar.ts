@@ -1,0 +1,481 @@
+/**
+ * v2.0: the chibi anime kid in the room, as a cut-out puppet (like avatar2d.ts, with more bones).
+ *
+ * Every bone of the chibi drawing (back hair, locks, tail, legs, body, arms, head, face, ears, bangs, ahoge,
+ * emote) is painted into a texture on its own camera-facing card and turns around its joint. Hair locks,
+ * ears, the ahoge and the tail follow on damped springs, so they lag, swing and settle (anime follow-through).
+ * Motion is anime-styled: squash and stretch, an anticipation crouch before hops, a bouncy walk. Faces are
+ * separate textures per expression × blink/talk, painted when first needed; emotes (sparkle, heart, !, ?,
+ * note, sweat, swirl) pop above the head. It implements the same Avatar interface as the other characters.
+ */
+import * as THREE from "three";
+import { type Avatar, type GesturePlayback, GESTURE_SECONDS } from "./avatar";
+import {
+  type ChibiBone,
+  type ChibiLook,
+  chibiBoneSvg,
+  chibiJoints,
+  chibiPieces,
+  type Emote,
+  EXPRESSIONS,
+  type Expression,
+  GROUND,
+  HEAD_GROUP,
+  Spring,
+  WEARABLES_CHIBI,
+} from "./chibi2d";
+
+const TEX_W = 512;
+const TEX_H = 640;
+const DIZZY_TAPS = 4;
+const DIZZY_WINDOW_S = 2.5;
+const DIZZY_SECONDS = 2.4;
+const EMOTION_SECONDS = 2.6;
+const GESTURES = new Set(["wave", "hop", "nod", "laugh", "shake_head", "think", "dizzy"]);
+const EMOTION_EMOTE: Record<string, Emote> = { joy: "sparkle", surprise: "exclaim", sadness: "sweat", curious: "question", calm: "note" };
+const GESTURE_FACE: Record<string, [Expression, Emote | null]> = {
+  wave: ["joy", "sparkle"],
+  hop: ["joy", "heart"],
+  laugh: ["joy", "note"],
+  think: ["curious", "question"],
+  shake_head: ["sadness", "sweat"],
+  nod: ["calm", null],
+};
+
+export interface ChibiAvatar extends Avatar {
+  readonly outfit: string[];
+  setOutfit(skus: readonly string[]): void;
+  readonly faceState: { dizzy: boolean; expression: Expression; emote: Emote | null; blink: boolean; talk: boolean };
+  /** Resolves once the first set of layers is painted. */
+  readonly ready: Promise<void>;
+}
+
+function paint(svg: string): Promise<THREE.Texture> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = TEX_W;
+      c.height = TEX_H;
+      c.getContext("2d")?.drawImage(img, 0, 0, TEX_W, TEX_H);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      resolve(tex);
+    };
+    img.onerror = () => reject(new Error("chibi layer failed to paint"));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+}
+
+const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+const envelope = (k: number, total: number) => Math.min(smooth(k / 0.2), smooth((total - k) / 0.3));
+const clamp1 = (v: number | undefined) => Math.max(-1, Math.min(1, v ?? 0));
+const HEAD_SCALE = { default: [1, 1], round: [0.97, 1.02], bean: [1.08, 0.94] } as const;
+
+/** Squash and stretch of a hop: crouch (anticipation), stretch in the air, squash on landing. */
+export function hopCurve(p: number): { lift: number; sx: number; sy: number } {
+  if (p <= 0 || p >= 1) return { lift: 0, sx: 1, sy: 1 };
+  if (p < 0.18) {
+    const q = Math.sin((p / 0.18) * Math.PI * 0.5);
+    return { lift: 0, sx: 1 + 0.08 * q, sy: 1 - 0.13 * q };
+  }
+  if (p < 0.82) {
+    const q = (p - 0.18) / 0.64;
+    return { lift: Math.sin(q * Math.PI), sx: 1 - 0.06 * Math.cos(q * Math.PI), sy: 1 + 0.1 * Math.cos(q * Math.PI) };
+  }
+  const q = Math.sin(((p - 0.82) / 0.18) * Math.PI);
+  return { lift: 0, sx: 1 + 0.07 * q, sy: 1 - 0.1 * q };
+}
+
+export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {}): ChibiAvatar {
+  const height = opts.height ?? 0.95;
+  const J = chibiJoints(look);
+  const k = height / (GROUND - J.headTop); // world metres per drawing unit
+  const at = (x: number, y: number) => new THREE.Vector2((x - 200) * k, (GROUND - y) * k);
+  // Head-local points (ears, ahoge, locks) in drawing space, after the head's own shape transform.
+  const hs = HEAD_SCALE[look.head];
+  const hx = hs[0] * (1 + 0.16 * clamp1(look.morphs.head_width));
+  const headPt = (p: readonly number[]) => [200 + (p[0] - 200) * hx, 190 + (p[1] - 190) * hs[1] + J.up];
+
+  const root = new THREE.Group();
+  root.name = "avatar";
+  const card = new THREE.Group(); // faces the camera, mirrors to the walking direction
+  card.name = "cardChibi";
+  root.add(card);
+  const lift = new THREE.Group(); // hops and the walking bounce
+  card.add(lift);
+  const squash = new THREE.Group(); // squash and stretch around the feet
+  lift.add(squash);
+  const neck = new THREE.Group(); // the head group turns around the neck
+  neck.name = "neck";
+  const neckAt = at(J.neck[0], J.neck[1]);
+  neck.position.set(neckAt.x, neckAt.y, 0);
+  squash.add(neck);
+
+  const geo = new THREE.PlaneGeometry(400 * k, 500 * k);
+  const centre = at(200, 210);
+  const joint: Record<ChibiBone, readonly number[]> = {
+    hairBack: J.neck,
+    head: J.neck,
+    face: J.neck,
+    hairFront: J.neck,
+    lockL: headPt(J.lockL),
+    lockR: headPt(J.lockR),
+    earL: headPt(J.earL),
+    earR: headPt(J.earR),
+    ahoge: headPt(J.ahoge),
+    tail: J.tail,
+    legL: J.hipL,
+    legR: J.hipR,
+    body: [200, GROUND],
+    armL: J.shoulderL,
+    armR: J.shoulderR,
+    emote: J.emote,
+  };
+  // Cards in the drawing's back-to-front order (it depends on the look: hanging ears go over the bangs).
+  const order: ChibiBone[] = [];
+  for (const p of chibiPieces(look, "o").pieces) if (!order.includes(p.bone)) order.push(p.bone);
+  order.push("emote");
+  type Card = { pivot: THREE.Group; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; order: number; z: number };
+  const piece = {} as Partial<Record<ChibiBone, Card>>;
+  order.forEach((b, i) => {
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+    mat.visible = false; // until painted
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = `layer_${b}`;
+    const p = at(joint[b][0], joint[b][1]);
+    const pivot = new THREE.Group();
+    pivot.name = b;
+    const inHead = HEAD_GROUP.has(b) || b === "hairBack" || b === "lockL" || b === "lockR";
+    const parent = inHead ? neck : b === "emote" ? lift : squash;
+    const base = inHead ? neckAt : new THREE.Vector2();
+    pivot.position.set(p.x - base.x, p.y - base.y, i * 0.003);
+    mesh.position.set(centre.x - p.x, centre.y - p.y, 0);
+    mesh.renderOrder = 20 + i;
+    pivot.add(mesh);
+    parent.add(pivot);
+    piece[b] = { pivot, mesh, mat, order: 20 + i, z: i * 0.003 };
+  });
+  const P = (b: ChibiBone) => piece[b];
+
+  let outfit: string[] = [];
+  let owned: THREE.Texture[] = [];
+  const faces = new Map<string, Promise<THREE.Texture>>();
+  const emotes = new Map<string, Promise<THREE.Texture>>();
+  let build = 0;
+  let disposed = false;
+  let shownFace = "";
+  let wantFace = "neutral|0|0";
+  let shownEmote: Emote | null = null;
+
+  const faceKey = (e: Expression, blink: boolean, talk: boolean) => `${e}|${blink ? 1 : 0}|${talk ? 1 : 0}`;
+  const faceTex = (key: string) => {
+    let tex = faces.get(key);
+    if (!tex) {
+      const [e, b, tk] = key.split("|");
+      tex = paint(chibiBoneSvg(look, ["face"], outfit, { expression: e as Expression, blink: b === "1", talk: tk === "1" }));
+      faces.set(key, tex);
+      tex.then((x) => owned.push(x)).catch(() => faces.delete(key));
+    }
+    return tex;
+  };
+  const showFace = (key: string) => {
+    wantFace = key;
+    const f = P("face");
+    if (!f || (key === shownFace && f.mat.map)) return;
+    faceTex(key)
+      .then((tex) => {
+        if (disposed || wantFace !== key) return;
+        shownFace = key;
+        f.mat.map = tex;
+        f.mat.visible = true;
+        f.mat.needsUpdate = true;
+      })
+      .catch((e) => console.warn(e));
+  };
+  const showEmote = (emote: Emote | null) => {
+    const c = P("emote")!;
+    if (emote === shownEmote) return;
+    shownEmote = emote;
+    if (!emote) {
+      c.mat.visible = false;
+      return;
+    }
+    let tex = emotes.get(emote);
+    if (!tex) {
+      tex = paint(chibiBoneSvg(look, ["emote"], [], {}, emote));
+      emotes.set(emote, tex);
+      tex.then((x) => owned.push(x)).catch(() => emotes.delete(emote));
+    }
+    tex
+      .then((x) => {
+        if (disposed || shownEmote !== emote) return;
+        c.mat.map = x;
+        c.mat.visible = true;
+        c.mat.needsUpdate = true;
+      })
+      .catch((e) => console.warn(e));
+  };
+
+  const repaint = async () => {
+    const mine = ++build;
+    const bones = order.filter((b) => b !== "face" && b !== "emote");
+    const fresh = await Promise.all(bones.map((b) => paint(chibiBoneSvg(look, [b], outfit))));
+    if (mine !== build || disposed) {
+      fresh.forEach((t) => t.dispose());
+      return;
+    }
+    owned.forEach((t) => t.dispose());
+    owned = [...fresh];
+    faces.clear();
+    emotes.clear();
+    shownEmote = null;
+    P("emote")!.mat.visible = false;
+    bones.forEach((b, i) => {
+      const c = P(b)!;
+      c.mat.map = fresh[i];
+      c.mat.visible = true;
+      c.mat.needsUpdate = true;
+    });
+    shownFace = "";
+    // The common faces first; other expressions paint when first shown.
+    await Promise.all(["neutral|0|0", "neutral|1|0", "neutral|0|1"].map(faceTex));
+    showFace(wantFace);
+  };
+  const ready = repaint().catch((e) => console.warn(e));
+
+  let t = 0;
+  let camera: THREE.Object3D | null = null;
+  let gesture: { name: string; t: number } | null = null;
+  let emotion: { expression: Expression; emote: Emote | null; until: number } | null = null;
+  let talkUntil = 0;
+  let dizzyUntil = 0;
+  let hops: number[] = [];
+  let nextBlink = 2;
+  let mirror = 1;
+  let walkPhase = 0;
+  let havePos = false;
+  let lastLift = 0;
+  let earTwitch = -10;
+  let nextTwitch = 3;
+  const pos = new THREE.Vector3();
+  const lastPos = new THREE.Vector3();
+  const cam = new THREE.Vector3();
+  const state: ChibiAvatar["faceState"] = { dizzy: false, expression: "neutral", emote: null, blink: false, talk: false };
+  const springs = {
+    earL: new Spring(130, 8),
+    earR: new Spring(130, 8),
+    lock: new Spring(45, 4.5),
+    ahoge: new Spring(160, 5),
+    tail: new Spring(40, 4),
+  };
+
+  const avatar: ChibiAvatar = {
+    kind: "chibi2d",
+    object: root,
+    ready: ready as Promise<void>,
+    get outfit() {
+      return [...outfit];
+    },
+    get faceState() {
+      return state;
+    },
+    setOutfit(skus) {
+      const next = skus.filter((s) => WEARABLES_CHIBI.includes(s)).sort();
+      if (next.join() === outfit.join()) return;
+      outfit = next;
+      repaint().catch((e) => console.warn(e));
+    },
+    setEmotion(e) {
+      const expression = (EXPRESSIONS as string[]).includes(e) ? (e as Expression) : "neutral";
+      emotion = expression === "neutral" ? null : { expression, emote: EMOTION_EMOTE[e] ?? null, until: t + EMOTION_SECONDS };
+      if (expression === "surprise" && !gesture) gesture = { name: "startle", t: 0 };
+    },
+    playGesture(name): GesturePlayback {
+      if (!GESTURES.has(name)) return "none";
+      if (name === "dizzy") {
+        dizzyUntil = t + DIZZY_SECONDS;
+        return "procedural";
+      }
+      if (name === "hop") {
+        hops = [...hops.filter((h) => t - h < DIZZY_WINDOW_S), t];
+        if (hops.length >= DIZZY_TAPS) {
+          hops = [];
+          dizzyUntil = t + DIZZY_SECONDS;
+        }
+      }
+      gesture = { name, t: 0 };
+      return "procedural";
+    },
+    speak(seconds) {
+      talkUntil = t + seconds;
+    },
+    headTop(target) {
+      return root.localToWorld(target.set(0, height + 0.12 + lift.position.y, 0));
+    },
+    lookAt(target) {
+      camera = target;
+    },
+    update(dt) {
+      t += dt;
+      const total = gesture ? (gesture.name === "startle" ? 0.6 : (GESTURE_SECONDS[gesture.name] ?? 1)) : 0;
+      if (gesture) {
+        gesture.t += dt;
+        if (gesture.t > total) gesture = null;
+      }
+      if (emotion && t > emotion.until) emotion = null;
+      state.dizzy = t < dizzyUntil;
+
+      // Face the camera; flip to face where we walk.
+      root.getWorldPosition(pos);
+      const speed = havePos ? pos.distanceTo(lastPos) / Math.max(dt, 1e-3) : 0;
+      lastPos.copy(pos);
+      havePos = true;
+      const walking = speed > 0.08;
+      if (camera) {
+        camera.getWorldPosition(cam);
+        const yaw = Math.atan2(cam.x - pos.x, cam.z - pos.z);
+        card.rotation.y = yaw - root.rotation.y;
+        const side = Math.sin(root.rotation.y - yaw); // > 0: heading to the right of the screen
+        if (walking && side > 0.35) mirror = -1;
+        if (walking && side < -0.35) mirror = 1;
+      }
+      card.scale.x += (mirror - card.scale.x) * Math.min(1, dt * 14);
+      if (Math.abs(card.scale.x) < 0.05) card.scale.x = 0.05 * Math.sign(mirror);
+
+      // Rest pose: breathing, a head bob; walking: a bouncy step with swinging arms and legs.
+      const s = Math.sin(t * 2.2);
+      walkPhase += dt * (walking ? 12 : 0);
+      const stride = walking ? Math.sin(walkPhase) : 0;
+      const step = walking ? Math.abs(Math.sin(walkPhase)) : 0;
+      let sx = 1 + s * 0.01;
+      let sy = 1 - s * 0.012;
+      let up = 0;
+      let headTilt = Math.sin(t * 1.1) * 0.035;
+      let headDrop = 0;
+      let armL = s * 0.05 + stride * 0.5;
+      let armR = -s * 0.05 + stride * 0.5;
+      let legL = stride * 0.32;
+      let legR = -stride * 0.32;
+      if (walking) {
+        up = step * 0.045;
+        sy *= 1 - (1 - step) * 0.06; // squash at each footfall
+        sx *= 1 + (1 - step) * 0.04;
+        headTilt += Math.sin(walkPhase) * 0.05;
+      }
+      lift.rotation.z = walking ? Math.sin(walkPhase) * 0.045 : 0;
+
+      // Gestures.
+      let gestureFace: [Expression, Emote | null] | null = null;
+      const front = (b: "armL" | "armR", on: boolean) => {
+        const c = P(b)!;
+        c.mesh.renderOrder = on ? 80 : c.order;
+        c.pivot.position.z = on ? 0.06 : c.z;
+      };
+      front("armL", false);
+      front("armR", false);
+      if (gesture) {
+        const g = gesture.t;
+        const e = envelope(g, total);
+        gestureFace = GESTURE_FACE[gesture.name] ?? null;
+        switch (gesture.name) {
+          case "wave":
+            armR = e * (2.3 + Math.sin(g * 14) * 0.35);
+            headTilt = 0.12 * e;
+            front("armR", true);
+            break;
+          case "hop":
+          case "startle": {
+            const h = hopCurve(g / total);
+            up = h.lift * (gesture.name === "hop" ? 0.2 : 0.1);
+            sx *= h.sx;
+            sy *= h.sy;
+            armL = -0.9 * e;
+            armR = 0.9 * e;
+            legL = -0.25 * h.lift;
+            legR = 0.25 * h.lift;
+            if (gesture.name === "startle") gestureFace = ["surprise", "exclaim"];
+            break;
+          }
+          case "nod":
+            headDrop = Math.abs(Math.sin((g / total) * Math.PI * 2)) * 0.03 * e;
+            headTilt = 0;
+            break;
+          case "shake_head":
+            headTilt = Math.sin(g * 18) * 0.14 * e;
+            break;
+          case "laugh":
+            headTilt = Math.sin(g * 22) * 0.06 * e - 0.08 * e;
+            up = Math.abs(Math.sin(g * 16)) * 0.025 * e;
+            sy *= 1 - Math.abs(Math.sin(g * 16)) * 0.03 * e;
+            break;
+          case "think":
+            armL = -2.4 * e; // hand to the chin
+            headTilt = -0.16 * e;
+            front("armL", true);
+            break;
+        }
+      }
+      if (state.dizzy) {
+        headTilt = Math.sin(t * 9) * 0.16;
+        lift.rotation.z = Math.sin(t * 4.5) * 0.06;
+      }
+
+      lift.position.y = up;
+      squash.scale.set(sx, sy, 1);
+      neck.rotation.z = headTilt;
+      neck.position.y = neckAt.y - headDrop;
+      P("armL")!.pivot.rotation.z = armL;
+      P("armR")!.pivot.rotation.z = armR;
+      P("legL")!.pivot.rotation.z = legL;
+      P("legR")!.pivot.rotation.z = legR;
+
+      // Followers on springs: they lag behind the head and the body's up-and-down motion.
+      const vy = (up - lastLift) / Math.max(dt, 1e-3);
+      lastLift = up;
+      if (t > nextTwitch) {
+        earTwitch = t;
+        nextTwitch = t + 3 + Math.random() * 6;
+      }
+      const tw = t - earTwitch < 0.22 ? Math.sin(((t - earTwitch) / 0.22) * Math.PI) * 0.3 : 0;
+      const flap = THREE.MathUtils.clamp(vy * 0.35, -0.5, 0.5) + (sy - 1) * 2;
+      const rot = (b: ChibiBone, v: number) => {
+        const c = P(b);
+        if (c) c.pivot.rotation.z = v;
+      };
+      rot("earL", springs.earL.step(-headTilt * 0.5 + flap + tw, dt));
+      rot("earR", springs.earR.step(-headTilt * 0.5 - flap, dt));
+      const sway = springs.lock.step(-headTilt * 1.4 - lift.rotation.z * 1.5 + flap * 0.4 + Math.sin(t * 1.3) * 0.02, dt);
+      rot("lockL", sway);
+      rot("lockR", sway);
+      rot("ahoge", springs.ahoge.step(-headTilt * 2 - flap * 1.4, dt));
+      const happyTail = (gestureFace?.[0] ?? emotion?.expression) === "joy";
+      rot("tail", springs.tail.step(Math.sin(t * (walking || happyTail ? 7 : 1.7)) * (walking || happyTail ? 0.3 : 0.15), dt));
+
+      // Face and emote: dizzy > gesture > emotion > neutral; blink now and then; open-close while talking.
+      const [expr, emote]: [Expression, Emote | null] = state.dizzy
+        ? ["dizzy", "swirl"]
+        : (gestureFace ?? (emotion ? [emotion.expression, emotion.emote] : ["neutral", null]));
+      const blink = t > nextBlink && t < nextBlink + 0.13;
+      if (t > nextBlink + 0.13) nextBlink = t + 2.2 + Math.random() * 3.3;
+      const talking = t < talkUntil && Math.floor(t * 8) % 2 === 0;
+      state.expression = expr;
+      state.emote = emote;
+      state.blink = blink;
+      state.talk = talking;
+      showFace(faceKey(expr, blink && (expr === "neutral" || expr === "surprise" || expr === "curious" || expr === "sadness"), talking));
+      showEmote(emote);
+      const em = P("emote")!.pivot;
+      em.position.y = at(J.emote[0], J.emote[1]).y + Math.sin(t * 5) * 0.012;
+      em.scale.setScalar(emote ? 1 + Math.max(0, 0.3 - (gesture?.t ?? 1)) : 1);
+    },
+    dispose() {
+      disposed = true;
+      owned.forEach((tex) => tex.dispose());
+      for (const b of order) P(b)!.mat.dispose();
+      geo.dispose();
+    },
+  };
+  return avatar;
+}

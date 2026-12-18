@@ -69,7 +69,7 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".card > button").click();
 
   const t0 = Date.now();
-  await page.waitForSelector('.scene[data-avatar="animal2d"]', { timeout: 60_000 });
+  await page.waitForSelector('.scene[data-avatar="chibi2d"]', { timeout: 60_000 });
   const chars = await (await fetch(`${API}/v1/characters`, { headers: H })).json();
   assert.equal(chars[0].family_id, "chibi_biped_v1");
   assert.ok(chars[0].appearance.dna.parts.ears, "assembled look saved with its parts");

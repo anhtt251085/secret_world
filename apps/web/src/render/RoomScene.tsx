@@ -6,6 +6,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { FactoryJob, RoomOut, SceneDNA, StateSnapshot } from "../api/client";
 import { createAnimalAvatar, FAMILY_SPECIES, type AnimalAvatar, type AnimalLook, type Pattern } from "./animal";
 import { create2DAvatar } from "./avatar2d";
+import { dnaChibi, toChibi } from "./chibi2d";
+import { createChibiAvatar } from "./chibiAvatar";
 import { toLook2D } from "./layered2d";
 import type { LookView } from "../state/lookView";
 import { type DnaLike, dnaLook } from "./dnaLook";
@@ -127,7 +129,7 @@ export function RoomScene({
   speech,
   onTap,
   scene,
-  view = "2d",
+  view = "chibi",
 }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -298,7 +300,7 @@ export function RoomScene({
       }
       avatarRef.current = a;
       // Flat 2D cut-outs would cast card-shaped shadows; they keep the soft blob shadow only.
-      if (a.kind !== "animal2d")
+      if (a.kind !== "animal2d" && a.kind !== "chibi2d")
         a.object.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) o.castShadow = true;
         });
@@ -318,7 +320,12 @@ export function RoomScene({
         accent: appearance?.colors?.accent,
         pattern: appearance?.presets?.pattern as Pattern | undefined,
       };
-      const animal = view === "3d" ? createAnimalAvatar(look, { height: 0.95 }) : create2DAvatar(toLook2D(look), { height: 0.95 });
+      const animal =
+        view === "3d"
+          ? createAnimalAvatar(look, { height: 0.95 })
+          : view === "2d"
+            ? create2DAvatar(toLook2D(look), { height: 0.95 })
+            : createChibiAvatar((appearance?.dna ? dnaChibi(appearance.dna) : null) ?? toChibi(look), { height: 0.95 });
       animal.setOutfit(outfitRef.current);
       setWearing(animal.outfit.sort().join(","));
       setAvatar(animal);
