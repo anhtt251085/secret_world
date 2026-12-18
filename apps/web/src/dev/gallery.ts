@@ -58,6 +58,12 @@ if (mode === "gen") {
     cells.push({ look: { species: "cat", eyes: e, eyeColor: "#3b2a3f" }, label: `eyes: ${e}` });
   for (const t of ["none", "curl", "spiky", "fringe"] as const)
     cells.push({ look: { species: "bear", tuft: t }, label: `tuft: ${t}` });
+  for (const m of ["grin", "smile", "w", "fang", "tiny"] as const)
+    for (const emotion of ["neutral", "joy"])
+      cells.push({ look: { species: "bunny", mouth: m }, emotion, label: `mouth: ${m} (${emotion})` });
+  for (const c of ["none", "blush", "freckle"] as const)
+    for (const emotion of ["neutral", "joy"])
+      cells.push({ look: { species: "dog", cheeks: c, cheekColor: "#ff8fa8" }, emotion, label: `cheeks: ${c} (${emotion})` });
 } else if (mode === "expressions") {
   for (const e of ["neutral", "joy", "surprise", "sadness", "curious", "calm", "dizzy"])
     cells.push({ look: { species: SPECIES[cells.length % 4] }, emotion: e, label: e });

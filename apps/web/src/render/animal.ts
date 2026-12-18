@@ -43,6 +43,11 @@ export const SPECIES_FAMILY: Record<Species, string> = {
 export type EarStyle = "default" | "fold" | "long" | "lop" | "small" | "perk";
 export type EyeStyle = "round" | "sparkle" | "sleepy" | "star";
 export type TuftStyle = "none" | "curl" | "spiky" | "fringe";
+/** "grin" is the goofy toothy default; the others come from assembled looks. */
+export type MouthStyle = "grin" | "smile" | "w" | "fang" | "tiny";
+export type CheekStyle = "none" | "blush" | "freckle";
+export const MOUTH_STYLES: MouthStyle[] = ["grin", "smile", "w", "fang", "tiny"];
+export const CHEEK_STYLES: CheekStyle[] = ["none", "blush", "freckle"];
 export const EAR_STYLES: EarStyle[] = ["default", "fold", "long", "lop", "small", "perk"];
 export const EYE_STYLES: EyeStyle[] = ["round", "sparkle", "sleepy", "star"];
 export const TUFT_STYLES: TuftStyle[] = ["none", "curl", "spiky", "fringe"];
@@ -57,6 +62,9 @@ export interface AnimalLook {
   tuft?: TuftStyle;
   /** Iris colour. */
   eyeColor?: string;
+  mouth?: MouthStyle;
+  cheeks?: CheekStyle;
+  cheekColor?: string;
 }
 
 /** Ears that hang and swing (instead of standing up and tilting). */
@@ -175,6 +183,8 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
     ctx.fill();
   }
 
+  drawCheeks(ctx, look, s, cx);
+
   const e = s.expression;
   const my = 128; // just under the 3D nose
   ctx.strokeStyle = INK;
@@ -198,8 +208,9 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
     outline();
   } else if (s.mouthOpen || e === "surprise") {
     // Big "O" with top teeth.
-    const w = s.mouthOpen ? 26 : 20;
-    const h = s.mouthOpen ? 24 : 30;
+    const k = look.mouth === "tiny" ? 0.6 : look.mouth === "w" || look.mouth === "smile" ? 0.8 : 1;
+    const w = (s.mouthOpen ? 26 : 20) * k;
+    const h = (s.mouthOpen ? 24 : 30) * k;
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(cx, my + 18, w, h, 0, 0, Math.PI * 2);
@@ -215,6 +226,8 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
     ctx.beginPath();
     ctx.ellipse(cx, my + 18, w, h, 0, 0, Math.PI * 2);
     outline();
+  } else if ((e === "joy" || e === "neutral" || e === "curious") && look.mouth !== "grin") {
+    drawStyledMouth(ctx, look.mouth, e, cx, my);
   } else if (e === "joy" || e === "neutral" || e === "curious") {
     // Wide toothy grin (smaller for neutral, lopsided for curious).
     const W = e === "joy" ? 58 : e === "curious" ? 38 : 46;
@@ -290,6 +303,132 @@ function drawFace(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: 
         ctx.lineTo(cx + side * 92, my - 12 + dy * 1.8);
         ctx.stroke();
       }
+    }
+  }
+}
+
+/** Blush ovals with shine strokes, or freckle dots, under the eyes. Joy makes the blush glow. */
+function drawCheeks(ctx: CanvasRenderingContext2D, look: Required<AnimalLook>, s: FaceState, cx: number) {
+  if (look.cheeks === "none") return;
+  const y = 114;
+  for (const side of [-1, 1]) {
+    const x = cx + side * 74;
+    if (look.cheeks === "blush") {
+      ctx.save();
+      ctx.globalAlpha = s.expression === "joy" ? 0.95 : 0.75;
+      ctx.fillStyle = look.cheekColor;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 28, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 3;
+      for (const dx of [-10, 0, 10]) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx - 4, y + 7);
+        ctx.lineTo(x + dx + 4, y - 7);
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = shade(look.cheekColor, -0.25);
+      for (const [dx, dy] of [
+        [-13, -4],
+        [0, 5],
+        [14, -5],
+        [5, -12],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x + side * dx, y + dy, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+/** Resting / happy mouths for the assembled-look mouth parts (talking, surprise, sadness stay shared). */
+function drawStyledMouth(
+  ctx: CanvasRenderingContext2D,
+  style: Exclude<MouthStyle, "grin">,
+  e: FaceExpression,
+  cx: number,
+  my: number,
+) {
+  const joy = e === "joy";
+  const stroke = (w = 5) => {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+  const openSmile = (W: number, D: number, y: number) => {
+    // A D-shaped open smile with a tongue, no teeth.
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx - W, y);
+      ctx.quadraticCurveTo(cx, y + 6, cx + W, y);
+      ctx.quadraticCurveTo(cx, y + D, cx - W, y);
+      ctx.closePath();
+    };
+    ctx.save();
+    path();
+    ctx.fillStyle = MOUTH;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = TONGUE;
+    ctx.beginPath();
+    ctx.ellipse(cx, y + D * 0.8, W * 0.6, D * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    path();
+    stroke();
+  };
+  if (style === "smile") {
+    if (joy || e === "curious") openSmile(joy ? 40 : 30, joy ? 46 : 32, my + 4);
+    else {
+      ctx.beginPath();
+      ctx.moveTo(cx - 32, my + 4);
+      ctx.quadraticCurveTo(cx, my + 34, cx + 32, my + 4);
+      stroke();
+    }
+  } else if (style === "w") {
+    // Cat-like ω under the nose; opens a little when happy.
+    if (joy) openSmile(16, 26, my + 14);
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, my + 4);
+    ctx.quadraticCurveTo(cx - 13, my + 22, cx, my + 6);
+    ctx.quadraticCurveTo(cx + 13, my + 22, cx + 26, my + 4);
+    stroke();
+  } else if (style === "fang") {
+    // Cheeky lopsided smirk with a fang that always shows.
+    if (joy) openSmile(36, 40, my + 2);
+    else {
+      ctx.beginPath();
+      ctx.moveTo(cx - 30, my + 12);
+      ctx.quadraticCurveTo(cx + 2, my + 22, cx + 30, my);
+      stroke();
+    }
+    const fx = cx - 18;
+    const fy = joy ? my + 5 : my + 14;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(fx - 6, fy);
+    ctx.lineTo(fx + 6, fy);
+    ctx.lineTo(fx, fy + 13);
+    ctx.closePath();
+    ctx.fill();
+    stroke(3);
+  } else {
+    // tiny: a small dainty "u", a small open oval when happy.
+    if (joy) {
+      ctx.beginPath();
+      ctx.ellipse(cx, my + 14, 10, 11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = MOUTH;
+      ctx.fill();
+      stroke(4);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, my + 8);
+      ctx.quadraticCurveTo(cx, my + 20, cx + 12, my + 8);
+      stroke(4);
     }
   }
 }
@@ -1073,6 +1212,9 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
     eyes: input.eyes ?? "round",
     tuft: input.tuft ?? "none",
     eyeColor: input.eyeColor ?? "#141016",
+    mouth: input.mouth ?? "grin",
+    cheeks: input.cheeks ?? "none",
+    cheekColor: input.cheekColor ?? "#ff9bb8",
   };
   const rig = buildRig(look);
   // Scale by the head top (not the ears) so every species reads at the same size.

@@ -2,10 +2,11 @@
  * CharacterDNA (`tla.character.v1`) -> what the current renderer can draw.
  *
  * Until the commissioned chibi parts arrive, an assembled look is drawn with the procedural animal as a
- * placeholder: species, ears, eyes, hair tuft, fur/belly/eye colours and the coat pattern. The DNA itself keeps every chosen
- * part, so nothing has to change on the server when the real parts replace the placeholder.
+ * placeholder: species, ears, eyes, mouth, cheeks, hair tuft, fur/belly/eye/cheek colours and the coat
+ * pattern. The DNA itself keeps every chosen part, so nothing has to change on the server when the real
+ * parts replace the placeholder.
  */
-import type { AnimalLook, EarStyle, EyeStyle, Pattern, Species, TuftStyle } from "./animal";
+import type { AnimalLook, CheekStyle, EarStyle, EyeStyle, MouthStyle, Pattern, Species, TuftStyle } from "./animal";
 import { SPECIES } from "./animal";
 
 export interface DnaLike {
@@ -45,6 +46,18 @@ const TUFT_BY_PART: Record<string, TuftStyle> = {
   tuft_fringe_01: "fringe",
 };
 
+const MOUTH_BY_PART: Record<string, MouthStyle> = {
+  mouth_smile_01: "smile",
+  mouth_w_01: "w",
+  mouth_fang_01: "fang",
+  mouth_tiny_01: "tiny",
+};
+
+const CHEEKS_BY_PART: Record<string, CheekStyle> = {
+  cheeks_blush_01: "blush",
+  cheeks_freckle_01: "freckle",
+};
+
 export function partId(ref: string | undefined): string | undefined {
   return ref?.split("@")[0];
 }
@@ -60,5 +73,8 @@ export function dnaLook(dna: DnaLike): AnimalLook | null {
     eyes: EYES_BY_PART[partId(dna.parts.eyes) ?? ""] ?? "round",
     tuft: TUFT_BY_PART[partId(dna.parts.tuft) ?? ""] ?? "none",
     eyeColor: dna.palette.eye,
+    mouth: MOUTH_BY_PART[partId(dna.parts.mouth) ?? ""] ?? "grin",
+    cheeks: CHEEKS_BY_PART[partId(dna.parts.cheeks) ?? ""] ?? "none",
+    cheekColor: dna.palette.cheek,
   };
 }

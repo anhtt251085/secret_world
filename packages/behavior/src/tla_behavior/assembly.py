@@ -211,7 +211,7 @@ def _palette_for(
 
 
 # Slots that change a character's silhouette or face the most: later looks should vary these first.
-VISIBLE_SLOTS = frozenset({"ears", "eyes", "tuft", "pattern"})
+VISIBLE_SLOTS = frozenset({"ears", "eyes", "mouth", "cheeks", "tuft", "pattern"})
 REPEAT_PENALTY_VISIBLE = 2.5  # more than one matching style word, so a fresh visible part wins
 REPEAT_PENALTY = 0.8
 
