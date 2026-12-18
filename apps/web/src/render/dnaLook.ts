@@ -2,13 +2,14 @@
  * CharacterDNA (`tla.character.v1`) -> what the current renderer can draw.
  *
  * Until the commissioned chibi parts arrive, an assembled look is drawn with the procedural animal as a
- * placeholder: species, body shape, ears, eyes, nose, mouth, cheeks, hair tuft, tail, the palette and
+ * placeholder: species, head and body shape, shape sliders, ears, eyes, nose, mouth, cheeks, hair tuft, tail, the palette and
  * the coat pattern. The DNA itself keeps every chosen part, so nothing has to change on the server when the real
  * parts replace the placeholder.
  */
 import type {
   AnimalLook,
   BodyShape,
+  HeadShape,
   CheekStyle,
   EarStyle,
   EyeStyle,
@@ -25,6 +26,7 @@ export interface DnaLike {
   species: string;
   parts: Partial<Record<string, string>>;
   palette: Partial<Record<string, string>>;
+  morphs?: Partial<Record<string, number>>;
 }
 
 const PATTERN_BY_PART: Record<string, Pattern> = {
@@ -89,6 +91,11 @@ const BODY_BY_PART: Record<string, BodyShape> = {
   body_slim_01: "slim",
 };
 
+const HEAD_BY_PART: Record<string, HeadShape> = {
+  head_round_01: "round",
+  head_bean_01: "bean",
+};
+
 export function partId(ref: string | undefined): string | undefined {
   return ref?.split("@")[0];
 }
@@ -111,5 +118,12 @@ export function dnaLook(dna: DnaLike): AnimalLook | null {
     noseColor: dna.palette.nose,
     tail: TAIL_BY_PART[partId(dna.parts.tail) ?? ""] ?? "default",
     body: BODY_BY_PART[partId(dna.parts.body) ?? ""] ?? "default",
+    head: HEAD_BY_PART[partId(dna.parts.head) ?? ""] ?? "default",
+    morphs: {
+      head_width: dna.morphs?.head_width,
+      cheek_roundness: dna.morphs?.cheek_roundness,
+      eye_size: dna.morphs?.eye_size,
+      body_height: dna.morphs?.body_height,
+    },
   };
 }

@@ -14,10 +14,12 @@ describe("dnaLook", () => {
         nose: "nose_button_01@1",
         tail: "tail_bunny_puff_01@1",
         body: "body_slim_01@1",
+        head: "head_bean_01@1",
         cheeks: "cheeks_blush_01@1",
         pattern: "pattern_socks_01@1",
       },
       palette: { fur: "#cdb8ff", belly: "#fff4fa", accent: "#ff9fcf", eye: "#33284a", cheek: "#ffa3c7", nose: "#ff7aa8" },
+      morphs: { head_width: 0.3, eye_size: 0.2 },
     });
     expect(look).toEqual({
       species: "bunny",
@@ -35,17 +37,20 @@ describe("dnaLook", () => {
       noseColor: "#ff7aa8",
       tail: "default",
       body: "slim",
+      head: "bean",
+      morphs: { head_width: 0.3, eye_size: 0.2, cheek_roundness: undefined, body_height: undefined },
     });
     expect(partId("eyes_star_01@3")).toBe("eyes_star_01");
   });
   it("has a drawing for every part in the placeholder library", () => {
     for (const p of lib.parts as { part_id: string; slot: string; species: string[] }[]) {
-      if (!["body", "ears", "eyes", "nose", "tail", "tuft", "mouth", "cheeks", "pattern"].includes(p.slot)) continue;
+      if (!["body", "head", "ears", "eyes", "nose", "tail", "tuft", "mouth", "cheeks", "pattern"].includes(p.slot)) continue;
       const species = p.species[0] === "any" ? "cat" : p.species[0];
       const look = dnaLook({ species, parts: { [p.slot]: `${p.part_id}@1` }, palette: {} })!;
       const key = p.slot === "pattern" ? "pattern" : p.slot;
       const fallback = {
         body: "default",
+        head: "default",
         ears: "default",
         eyes: "round",
         nose: "default",

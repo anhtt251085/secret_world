@@ -50,6 +50,15 @@ export type NoseStyle = "default" | "button" | "triangle";
 /** "default" is the species' own tail; curl and plume come from assembled looks. */
 export type TailStyle = "default" | "curl" | "plume";
 export type BodyShape = "default" | "round" | "slim";
+export type HeadShape = "default" | "round" | "bean";
+export const HEAD_SHAPES: HeadShape[] = ["default", "round", "bean"];
+/** Shape sliders from CharacterDNA, each within [-1, 1] (the part library narrows the range). */
+export interface LookMorphs {
+  head_width?: number;
+  cheek_roundness?: number;
+  eye_size?: number;
+  body_height?: number;
+}
 export const NOSE_STYLES: NoseStyle[] = ["default", "button", "triangle"];
 export const TAIL_STYLES: TailStyle[] = ["default", "curl", "plume"];
 export const BODY_SHAPES: BodyShape[] = ["default", "round", "slim"];
@@ -76,7 +85,16 @@ export interface AnimalLook {
   noseColor?: string;
   tail?: TailStyle;
   body?: BodyShape;
+  head?: HeadShape;
+  morphs?: LookMorphs;
 }
+
+/** Skull proportions per head shape (x wide, y tall, z deep). */
+const HEAD_SHAPE: Record<HeadShape, [number, number, number]> = {
+  default: [1.1, 0.95, 0.95],
+  round: [1.03, 1.0, 0.98],
+  bean: [1.25, 0.85, 0.92],
+};
 
 /** Torso proportions per body shape: torso and tummy scale, tummy depth, shoulder and hip spacing. */
 const BODY_SHAPE: Record<
@@ -612,6 +630,12 @@ export interface Rig {
   eyes: Eye[];
   /** Hair tuft on the crown (hidden under hats). */
   tuft: THREE.Group;
+  /** Skull proportions for this look (head shape and head width). */
+  skullScale: THREE.Vector3;
+  /** How far the body-height slider raised everything above the hips (metres, body space). */
+  lift: number;
+  /** Top of the skull in body space; avatar height is fitted to this. */
+  headTop: number;
   stars: THREE.Group;
   top: THREE.Object3D;
   face: THREE.Mesh;
@@ -621,14 +645,12 @@ const HEAD_R = 0.26;
 const SKULL_Y = 0.234; // skull centre in head space
 const HEAD_Y = 0.48; // neck in body space
 const SKULL_SCALE = new THREE.Vector3(1.1, 0.95, 0.95);
-/** Top of the skull (without ears or hats) in body space; `height` fits this. */
-const HEAD_TOP_Y = HEAD_Y + SKULL_Y + HEAD_R * SKULL_SCALE.y;
 
 /** Point on the skull surface in head space, for features that sit on the face. */
-function onSkull(x: number, y: number, inset = 0): THREE.Vector3 {
-  const rx = HEAD_R * SKULL_SCALE.x;
-  const ry = HEAD_R * SKULL_SCALE.y;
-  const rz = HEAD_R * SKULL_SCALE.z;
+function onSkull(x: number, y: number, inset = 0, sk: THREE.Vector3 = SKULL_SCALE): THREE.Vector3 {
+  const rx = HEAD_R * sk.x;
+  const ry = HEAD_R * sk.y;
+  const rz = HEAD_R * sk.z;
   const z = rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2 - (y / ry) ** 2));
   return new THREE.Vector3(x, SKULL_Y + y, z - inset);
 }
@@ -741,12 +763,21 @@ function buildRig(look: Required<AnimalLook>): Rig {
 
   // Torso and tummy: small, round body under a big head.
   const shape = BODY_SHAPE[look.body];
+  const m = look.morphs;
+  const clamp1 = (v: number | undefined) => THREE.MathUtils.clamp(v ?? 0, -1, 1);
+  const hs = HEAD_SHAPE[look.head];
+  const headWidth = clamp1(m.head_width);
+  const sk = new THREE.Vector3(hs[0] * (1 + 0.24 * headWidth), hs[1], hs[2] * (1 + 0.08 * headWidth));
+  const atSkull = (x: number, y: number, inset = 0) => onSkull(x, y, inset, sk);
+  const lift = 0.15 * clamp1(m.body_height); // longer legs and body; the head is fitted to height later
+  const eyeK = 1 + 0.55 * clamp1(m.eye_size);
+  const cheekK = clamp1(m.cheek_roundness);
   const torso = part(new THREE.SphereGeometry(0.2, 32, 24), fur, "torso", { map: furMap });
   torso.scale.set(...shape.torso);
-  torso.position.y = 0.32;
+  torso.position.y = 0.32 + lift;
   const tummy = part(new THREE.SphereGeometry(0.14, 24, 16), accent, "tummy", { outline: false });
   tummy.scale.set(...shape.tummy);
-  tummy.position.set(0, 0.3, shape.tummyZ);
+  tummy.position.set(0, 0.3 + lift, shape.tummyZ);
   body.add(torso, tummy);
 
   // Legs with big flat feet, and arms (paws): stubby capsules hanging from pivots.
@@ -757,13 +788,14 @@ function buildRig(look: Required<AnimalLook>): Rig {
   const mkLeg = (side: number) => {
     const g = new THREE.Group();
     const leg = part(legGeo, fur, "leg");
-    leg.position.y = -0.07;
+    leg.position.y = -0.07 - lift / 2;
+    leg.scale.y = (0.18 + lift) / 0.18; // the body-height slider lengthens the legs
     const foot = part(footGeo, paw, "foot");
     foot.scale.set(1.05, 0.6, 1.45);
-    foot.position.set(0, -0.13, 0.035);
+    foot.position.set(0, -0.13 - lift, 0.035);
     feet.push(foot);
     g.add(leg, foot);
-    return pivot(side > 0 ? "legL" : "legR", [side * shape.legX, 0.17, 0], g);
+    return pivot(side > 0 ? "legL" : "legR", [side * shape.legX, 0.17 + lift, 0], g);
   };
   const legL = mkLeg(1);
   const legR = mkLeg(-1);
@@ -776,7 +808,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
     const hand = part(handGeo, paw, "paw");
     hand.position.y = -0.17;
     g.add(arm, hand);
-    const p = pivot(side > 0 ? "armL" : "armR", [side * shape.armX, 0.45, 0.02], g);
+    const p = pivot(side > 0 ? "armL" : "armR", [side * shape.armX, 0.45 + lift, 0.02], g);
     p.rotation.z = side * 0.35;
     return p;
   };
@@ -787,9 +819,9 @@ function buildRig(look: Required<AnimalLook>): Rig {
   // Head: skull with a canvas face cap (mouth, muzzle, markings), 3D nose and googly eyes.
   const head = new THREE.Group();
   head.name = "head";
-  head.position.y = HEAD_Y;
+  head.position.y = HEAD_Y + lift;
   const skull = part(new THREE.SphereGeometry(HEAD_R, 40, 28), fur, "skull", { map: furMap });
-  skull.scale.copy(SKULL_SCALE);
+  skull.scale.copy(sk);
   skull.position.y = SKULL_Y;
   head.add(skull);
   const faceGeo = new THREE.SphereGeometry(HEAD_R * 1.012, 48, 32, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.72, 1.44);
@@ -808,24 +840,36 @@ function buildRig(look: Required<AnimalLook>): Rig {
     noseMesh.rotation.set(-Math.PI / 2 + 0.25, 0, 0);
     noseMesh.rotateY(Math.PI); // flat side up, point down
     noseMesh.scale.set(1.25, 0.75, 1);
-    noseMesh.position.copy(onSkull(0, -0.022, 0.012));
+    noseMesh.position.copy(atSkull(0, -0.022, 0.012));
     noseShine.position.set(0.01, 0.01, 0.016);
   } else if (look.nose === "button") {
     // A round button nose, a little bigger and shinier.
     const r = big ? 0.048 : 0.042;
     noseMesh = part(new THREE.SphereGeometry(r, 18, 14), noseColor, "nose", { outline: 1.12 });
     noseMesh.scale.set(1, 0.95, 0.8);
-    noseMesh.position.copy(onSkull(0, -0.03, 0.008));
+    noseMesh.position.copy(atSkull(0, -0.03, 0.008));
     noseShine.position.set(r * 0.35, r * 0.4, r * 0.8);
     noseShine.scale.setScalar(1.3);
   } else {
     noseMesh = part(new THREE.SphereGeometry(big ? 0.04 : 0.03, 16, 12), noseColor, "nose", { outline: 1.12 });
     noseMesh.scale.set(1.35, 0.85, 0.8);
-    noseMesh.position.copy(onSkull(0, -0.03, 0.006));
+    noseMesh.position.copy(atSkull(0, -0.03, 0.006));
     noseShine.position.set(0.012, 0.012, big ? 0.03 : 0.022);
   }
   noseMesh.add(noseShine);
   head.add(noseMesh);
+
+  // Cheek-roundness slider: soft fur puffs that widen the lower face.
+  if (cheekK > 0.25) {
+    for (const side of [-1, 1]) {
+      // A thin outline, sunk into the skull: it reads as a fuller lower face, not a separate lump.
+      const r = 0.07 + 0.06 * cheekK;
+      const puff = part(new THREE.SphereGeometry(r, 24, 16), fur, "cheek_puff", { map: furMap, outline: 1.035 });
+      puff.scale.set(1.1, 0.8, 0.75);
+      puff.position.copy(atSkull(side * HEAD_R * sk.x * 0.6, -0.085, r * 1.05));
+      head.add(puff);
+    }
+  }
 
   // Slightly mismatched eyes read as goofier than a perfect pair.
   const lidColor = look.pattern === "eye_patch" ? markingColor(fur) : shade(fur, -0.06);
@@ -835,8 +879,8 @@ function buildRig(look: Required<AnimalLook>): Rig {
     [1, 0.082, 0.05],
     [-1, 0.07, 0.04],
   ] as const) {
-    const r = r0 * eyeScale;
-    const at = onSkull(side * 0.092, dy, r * 0.3);
+    const r = r0 * eyeScale * eyeK;
+    const at = atSkull(side * 0.092 * Math.sqrt(sk.x / SKULL_SCALE.x), dy, r * 0.3);
     const lid = side > 0 ? lidColor : shade(fur, -0.06);
     const eye = buildEye(side, r, at, lid, browColor(fur), look.eyes, look.eyeColor);
     head.add(eye.group, eye.brow);
@@ -846,6 +890,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
   // Ears per species, on pivots so they can perk, droop and twitch.
   const earPivot = (side: number, child: THREE.Object3D, at: [number, number, number]) => {
     const p = pivot(side > 0 ? "earL" : "earR", at, child);
+    p.scale.set(SKULL_SCALE.x / sk.x, SKULL_SCALE.y / sk.y, SKULL_SCALE.z / sk.z);
     skull.add(p);
     return p;
   };
@@ -995,7 +1040,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
     // A cowlick: a loop facing forward on top of the head.
     const curl = part(new THREE.TorusGeometry(0.042, 0.017, 10, 28, Math.PI * 1.65), hair, "tuft_curl");
     curl.rotation.set(-0.25, 0, -0.9);
-    curl.position.set(0.01, SKULL_Y + HEAD_R * SKULL_SCALE.y + 0.035, 0.03);
+    curl.position.set(0.01, SKULL_Y + HEAD_R * sk.y + 0.035, 0.03);
     tuft.add(curl);
   } else if (look.tuft === "spiky") {
     for (const [x, tilt, h] of [
@@ -1004,7 +1049,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
       [0.045, -0.45, 0.09],
     ] as const) {
       const spike = part(new THREE.ConeGeometry(0.03, h, 12), hair, "tuft_spike");
-      spike.position.set(x, SKULL_Y + HEAD_R * SKULL_SCALE.y + h * 0.35, 0.01);
+      spike.position.set(x, SKULL_Y + HEAD_R * sk.y + h * 0.35, 0.01);
       spike.rotation.z = tilt;
       tuft.add(spike);
     }
@@ -1012,7 +1057,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
     for (const x of [-0.11, -0.04, 0.04, 0.11]) {
       const lock = part(new THREE.SphereGeometry(0.05, 14, 10), hair, "tuft_fringe");
       lock.scale.set(0.85, 1.25, 0.5);
-      lock.position.copy(onSkull(x, 0.18, -0.004));
+      lock.position.copy(atSkull(x, 0.18, -0.004));
       lock.rotation.z = -x * 1.6;
       tuft.add(lock);
     }
@@ -1023,7 +1068,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
   const tail: THREE.Group[] = [];
   const tailBase = new THREE.Group();
   tailBase.name = "tail";
-  tailBase.position.set(0, 0.22, -0.16);
+  tailBase.position.set(0, 0.22 + lift, -0.16);
   body.add(tailBase);
   const tailStyle = look.tail;
   const segments =
@@ -1065,7 +1110,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
   // Little stars circling the head when dizzy.
   const stars = new THREE.Group();
   stars.name = "dizzy_stars";
-  stars.position.y = SKULL_Y + HEAD_R + 0.06;
+  stars.position.y = SKULL_Y + HEAD_R * sk.y + 0.06;
   for (let i = 0; i < 3; i++) {
     const star = part(new THREE.OctahedronGeometry(0.035), "#ffd23f", "star", { outline: 1.15, flat: true });
     const a = (i / 3) * Math.PI * 2;
@@ -1083,6 +1128,7 @@ function buildRig(look: Required<AnimalLook>): Rig {
   return {
     root, body, torso, head, skull, armL, armR, legL, legR, feet,
     earL: earL!, earR: earR!, tail, eyes, tuft, stars, top, face,
+    skullScale: sk, lift, headTop: HEAD_Y + lift + SKULL_Y + HEAD_R * sk.y,
   };
 }
 
@@ -1135,7 +1181,7 @@ function buildWearable(sku: string, rig: Rig): Worn | null {
     case "tee_white": {
       add(rig.torso, shell("#fbfbf8", 0.5, 2.15));
       const logo = part(new THREE.CircleGeometry(0.045, 24), "#ff4d5e", "logo", { outline: false });
-      logo.position.copy(onBody(0, 0.36, -0.006, rig.torso.scale));
+      logo.position.copy(onBody(0, 0.36, -0.006, rig.torso.scale, rig.lift));
       logo.rotation.x = -Math.asin((0.36 - 0.32) / (0.212 * rig.torso.scale.y));
       add(rig.body, logo);
       sleeves("#fbfbf8", 0.07);
@@ -1146,17 +1192,17 @@ function buildWearable(sku: string, rig: Rig): Worn | null {
       add(rig.torso, shell(mint, 0.42, 2.3));
       sleeves(mint, 0.15);
       const hood = part(new THREE.TorusGeometry(0.13, 0.055, 14, 28), shade(mint, -0.05), "hood");
-      hood.position.set(0, HEAD_Y + 0.02, -0.06);
+      hood.position.set(0, HEAD_Y + rig.lift + 0.02, -0.06);
       hood.rotation.x = Math.PI / 2 - 0.35;
       hood.scale.set(1.15, 1, 0.8);
       add(rig.body, hood);
       const pocket = part(new THREE.BoxGeometry(0.2, 0.075, 0.03), shade(mint, -0.08), "pocket", { outline: 1.08 });
-      pocket.position.copy(onBody(0, 0.25, 0.0, rig.torso.scale));
+      pocket.position.copy(onBody(0, 0.25, 0.0, rig.torso.scale, rig.lift));
       pocket.rotation.x = -0.25;
       add(rig.body, pocket);
       for (const x of [-0.035, 0.035]) {
         const string = part(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6), "#ffffff", "drawstring", { outline: false });
-        string.position.copy(onBody(x, 0.44, -0.004, rig.torso.scale));
+        string.position.copy(onBody(x, 0.44, -0.004, rig.torso.scale, rig.lift));
         add(rig.body, string);
       }
       return { added, coversTummy: true };
@@ -1167,7 +1213,7 @@ function buildWearable(sku: string, rig: Rig): Worn | null {
         side: THREE.DoubleSide,
         outline: 1.04,
       });
-      skirt.position.y = 0.19;
+      skirt.position.y = 0.19 + rig.lift;
       skirt.scale.set(rig.torso.scale.x, 1, rig.torso.scale.z / 0.9);
       add(rig.body, skirt);
       return { added };
@@ -1185,7 +1231,8 @@ function buildWearable(sku: string, rig: Rig): Worn | null {
       });
       band.position.y = 0.025;
       hat.add(brim, crown, band);
-      hat.position.set(0.02, SKULL_Y + HEAD_R * 0.8, -0.02);
+      hat.position.set(0.02, SKULL_Y + HEAD_R * rig.skullScale.y * 0.84, -0.02);
+      hat.scale.setScalar(rig.skullScale.x / SKULL_SCALE.x);
       hat.rotation.set(-0.18, 0, -0.16);
       add(rig.head, hat);
       return { added };
@@ -1235,13 +1282,13 @@ function buildWearable(sku: string, rig: Rig): Worn | null {
 }
 
 /** Point on the front of the torso in body space. */
-function onBody(x: number, y: number, inset: number, sc: THREE.Vector3 = DEFAULT_TORSO): THREE.Vector3 {
+function onBody(x: number, y: number, inset: number, sc: THREE.Vector3 = DEFAULT_TORSO, lift = 0): THREE.Vector3 {
   const rx = 0.212 * sc.x;
   const ry = 0.212 * sc.y;
   const rz = 0.212 * sc.z;
   const dy = y - 0.32;
   const z = rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2 - (dy / ry) ** 2));
-  return new THREE.Vector3(x, y, z - inset + 0.004);
+  return new THREE.Vector3(x, y + lift, z - inset + 0.004);
 }
 
 const DEFAULT_TORSO = new THREE.Vector3(...BODY_SHAPE.default.torso);
@@ -1284,10 +1331,12 @@ export function createAnimalAvatar(input: AnimalLook, opts: { height?: number } 
     noseColor: input.noseColor ?? style.nose,
     tail: input.tail ?? "default",
     body: input.body ?? "default",
+    head: input.head ?? "default",
+    morphs: input.morphs ?? {},
   };
   const rig = buildRig(look);
   // Scale by the head top (not the ears) so every species reads at the same size.
-  if (opts.height) rig.body.scale.setScalar(opts.height / HEAD_TOP_Y);
+  if (opts.height) rig.body.scale.setScalar(opts.height / rig.headTop);
   const baseScale = rig.body.scale.x;
   const baseY = rig.body.position.y;
 

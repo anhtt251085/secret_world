@@ -69,6 +69,21 @@ if (mode === "gen") {
     cells.push({ look: { species: "bear", body: b }, label: `body: ${b}` });
   for (const b of ["round", "slim"] as const)
     cells.push({ look: { species: "bear", body: b }, outfit: ["tee_white", "skirt_pleated"], label: `body: ${b} + clothes` });
+  for (const h of ["default", "round", "bean"] as const)
+    cells.push({ look: { species: "bunny", head: h }, label: `head: ${h}` });
+  for (const [name, lo, hi] of [
+    ["head_width", -0.4, 0.4],
+    ["cheek_roundness", -0.3, 0.6],
+    ["eye_size", -0.2, 0.5],
+    ["body_height", -0.3, 0.3],
+  ] as const)
+    for (const v of [lo, hi])
+      cells.push({ look: { species: "cat", morphs: { [name]: v } }, label: `${name} ${v > 0 ? "+" : ""}${v}` });
+  cells.push({
+    look: { species: "cat", morphs: { body_height: 0.3, head_width: 0.4 } },
+    outfit: ["hoodie_mint", "skirt_pleated", "hat_straw"],
+    label: "tall + wide head + clothes",
+  });
   for (const t of ["default", "curl", "plume"] as const)
     cells.push({ look: { species: "dog", tail: t }, label: `tail: ${t}`, back: true });
   for (const c of ["none", "blush", "freckle"] as const)
