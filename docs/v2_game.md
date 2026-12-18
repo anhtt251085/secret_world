@@ -5,6 +5,10 @@ their pets and the rooms and worlds the store sells. This document is the design
 `apps/web/src/game/rules.ts` (keep the two in step), the scene layer in `game/layer.ts`, the art in
 `game/art.ts` and the HUD in `ui/GameHud.tsx`.
 
+> **The story comes first.** Why the player plays (Wishlight: the Hush, Pip, the Guardians, Lull, Heartlight)
+> is in `docs/v2_story.md`. In the story the Kings below are the islands' **Guardians**, stars are **Wish
+> Stars**, and finishing the game is the finale, not a score screen. This document keeps the rules of play.
+
 ## 1. Pillars
 
 1. **Cute first, never violent.** Monsters are *Grumbles*: grumpy little creatures. Magic doesn't hurt them, it
@@ -106,7 +110,7 @@ pop up out of the ground with sparkles, at least 4 m from the character when the
 **Lucky Grumble** (8 % of spawns): golden and sparkly. It runs away and vanishes after 12 s, but it drops
 8 to 12 coins and two gems. Chasing it is a small, exciting side goal.
 
-## 7. Kings (bosses)
+## 7. Kings (bosses; the Guardians of the story)
 
 After 8 to 12 Grumbles are cheered up in a world (more in harder worlds), its **King** appears: the same
 Grumble at twice the size, wearing a crown, with a health bar at the top of the screen.
@@ -176,8 +180,11 @@ content keeps the game growing.
 
 ## 12. Winning
 
-Collect all 10 stars (one per open world) to win: a celebration screen with the final score. After that, play
-on for a higher score (the best is kept), or start over from the shop.
+Collect all 10 stars (one per open world), then go home to the Nest for the story's finale (Lull, see
+`v2_story.md` §5.5); the celebration screen with the final score follows it. After that, play on for a higher
+score (the best is kept), or start over from the shop. When a Guardian is cheered up, its song also cheers up
+every Grumble still on the island, and no new ones come for 18 s. The game holds still while someone is
+talking, a postcard is open or the shop, Wish Book or help card is open.
 
 ## 13. Look and feel
 

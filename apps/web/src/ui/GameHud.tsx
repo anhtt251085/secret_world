@@ -4,6 +4,8 @@ import { levelFor, maxHearts, maxMana, PETS, petLevel, petSkills, SPELL_ORDER, S
 import { useGame, type Toast } from "../game/store";
 import { playSfx } from "../game/sfx";
 import { activeGame } from "../game/layer";
+import { HEART } from "../game/story";
+import { PostcardView, resolveParams, storyParams, StoryDialog, WishBook } from "./StoryDialog";
 
 type T = (key: MessageKey, params?: Record<string, string>) => string;
 
@@ -11,8 +13,8 @@ type T = (key: MessageKey, params?: Record<string, string>) => string;
 const UPGRADES: (keyof Upgrades)[] = ["heart", "mana", "power", "treat"];
 
 function toastText(t: T, toast: Toast): string {
-  const p = { ...(toast.params ?? {}) };
-  if (p.name) p.name = t("game.bossName", { name: t(`game.monster.${p.name}` as MessageKey) });
+  const p = resolveParams(t, toast.params);
+  if (p.name) p.name = t(`story.guardian.${p.name}` as MessageKey);
   if (p.spell) p.spell = t(`game.spell.${p.spell}` as MessageKey);
   return t(toast.key as MessageKey, p);
 }
@@ -23,7 +25,7 @@ function toastText(t: T, toast: Toast): string {
  */
 export function GameHud({ t, world }: { t: T; world: boolean }) {
   const g = useGame();
-  const [panel, setPanel] = useState<"" | "shop" | "help">("");
+  const [panel, setPanel] = useState<"" | "shop" | "help" | "book">("");
   const [confirmReset, setConfirmReset] = useState(false);
   const [, tick] = useState(0);
   const p = g.progress;
@@ -41,6 +43,12 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
   const xpHi = xpFor(level + 1);
   const petLv = petLevel(p.upgrades);
   const skills = petSkills(petLv);
+  useEffect(() => {
+    useGame.setState({ paused: panel !== "" });
+    return () => useGame.setState({ paused: false });
+  }, [panel]);
+  const heartFull = p.story.heart >= HEART.max;
+  const sp = storyParams(t, p.story);
 
   return (
     <div
@@ -56,6 +64,10 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
       data-phase={g.phase}
       data-boss={g.boss ? g.boss.name : ""}
       data-danger={g.danger ? "1" : "0"}
+      data-heart={p.story.heart}
+      data-dialog={g.dialog ? g.dialog.beat : ""}
+      data-objective={g.objective?.key ?? ""}
+      data-story={p.story.seen.join(" ")}
     >
       <div className="hud-tl">
         <div className="hud-hearts" aria-label={t("game.hearts")}>
@@ -69,6 +81,12 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
         <div className="hud-mana" aria-label={t("game.mana")}>
           <div className="fill" style={{ width: `${(100 * g.mana) / maxMana(p.upgrades)}%` }} />
           <span>{Math.floor(g.mana)}/{maxMana(p.upgrades)}</span>
+        </div>
+        <div className={`hud-heartlight${heartFull ? " full" : ""}`} title={t("story.heartHint", sp)} aria-label={t("story.heart")}>
+          <span>💗</span>
+          <div className="bar">
+            <div className="fill" style={{ width: `${(100 * p.story.heart) / HEART.max}%` }} />
+          </div>
         </div>
         <div className="hud-level">
           <b>{t("game.level", { level: String(level) })}</b>
@@ -86,6 +104,7 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
           {t("game.score")} <b>{p.score.toLocaleString()}</b>
         </span>
         <span className="hud-buttons">
+          <button type="button" onClick={() => setPanel(panel === "book" ? "" : "book")} aria-label={t("story.book")} data-testid="wish-book-open">📖</button>
           <button type="button" onClick={() => setPanel(panel === "shop" ? "" : "shop")} aria-label={t("game.shop")} data-testid="game-shop">🛍️</button>
           <button type="button" onClick={() => setPanel(panel === "help" ? "" : "help")} aria-label={t("game.help")}>❓</button>
           <button type="button" onClick={() => g.setSfx(!g.sfx)} aria-pressed={g.sfx} aria-label={t("game.sound")}>{g.sfx ? "🔊" : "🔈"}</button>
@@ -94,7 +113,7 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
 
       {g.boss ? (
         <div className="hud-boss">
-          <span>👑 {t("game.bossName", { name: t(`game.monster.${g.boss.name}` as MessageKey) })}</span>
+          <span>👑 {t(`story.guardian.${g.boss.name}` as MessageKey)}</span>
           <div className="bar">
             <div className="fill" style={{ width: `${(100 * g.boss.hp) / g.boss.max}%` }} />
           </div>
@@ -108,6 +127,12 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
         </div>
       ) : (
         <div className="hud-wave home">{t(world ? "game.worldNoMonsters" : "game.home")}</div>
+      )}
+
+      {g.objective && !g.dialog && (
+        <div className="hud-objective" data-testid="objective">
+          🎯 {t(g.objective.key as MessageKey, resolveParams(t, g.objective.params, sp))}
+        </div>
       )}
 
       {g.combo > 1 && <div className="hud-combo" key={g.combo}>{t("game.combo", { n: String(g.combo) })}</div>}
@@ -149,7 +174,22 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
           <span className="icon">🪄</span>
           <span className="label">{t("game.cast")}</span>
         </button>
+        <button
+          type="button"
+          className={`spell burst${heartFull ? " ready" : " dry"}`}
+          onClick={() => activeGame()?.wishBurst()}
+          disabled={!heartFull}
+          data-testid="wish-burst"
+          title={heartFull ? t("story.burst") : t("story.heartHint", sp)}
+        >
+          <span className="icon">💖</span>
+          <span className="key">E</span>
+          <span className="label">{t("story.burst")}</span>
+        </button>
       </div>
+
+      <StoryDialog t={t} />
+      <PostcardView t={t} />
 
       {g.phase === "fainted" && (
         <div className="hud-overlay">
@@ -230,11 +270,12 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
           </div>
         </div>
       )}
+      {panel === "book" && <WishBook t={t} onClose={() => setPanel("")} />}
       {panel === "help" && (
         <div className="hud-panel" role="dialog" aria-label={t("game.help")}>
           <h3>✨ {t("game.title")}</h3>
           <ol>
-            {(["1", "2", "3", "4", "5", "6"] as const).map((n) => (
+            {(["1", "2", "3", "4", "5", "6", "7"] as const).map((n) => (
               <li key={n}>{t(`game.helpText${n}` as MessageKey)}</li>
             ))}
           </ol>

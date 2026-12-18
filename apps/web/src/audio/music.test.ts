@@ -61,6 +61,7 @@ function fakeContext() {
     kind,
     gain: param(),
     frequency: param(),
+    Q: param(),
     type: "",
     buffer: null,
     loop: false,
@@ -115,5 +116,24 @@ describe("playing the music", () => {
     advance(5);
     vi.advanceTimersByTime(5000);
     expect(started.length).toBe(after);
+  });
+
+  it("muffles a hushed place and opens up again", () => {
+    const { ctx } = fakeContext();
+    const filters: { frequency: { setTargetAtTime: ReturnType<typeof vi.fn> } }[] = [];
+    const make = ctx.createBiquadFilter;
+    ctx.createBiquadFilter = () => {
+      const f = make();
+      filters.push(f as never);
+      return f;
+    };
+    const music = createMusic(ctx);
+    const muffle = filters[0];
+    music.hush(1, 0.3);
+    const closed = muffle.frequency.setTargetAtTime.mock.calls.at(-1)?.[0] as number;
+    music.hush(0, 3);
+    const open = muffle.frequency.setTargetAtTime.mock.calls.at(-1)?.[0] as number;
+    expect(closed).toBeLessThan(600);
+    expect(open).toBeCloseTo(20000);
   });
 });

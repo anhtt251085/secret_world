@@ -180,3 +180,54 @@ export const PICKUP_ART: Record<"coin" | "gem" | "heart" | "mana" | "star", Card
   mana: { w: 0.32, h: 0.32, box: [100, 100], svg: `<path d="M50 6Q86 52 80 66A30 30 0 0 1 20 66Q14 52 50 6Z" fill="#6fc3ff" ${O}/><path d="M50 30Q66 54 62 64" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".8"/>` },
   star: { w: 0.7, h: 0.7, box: [100, 100], svg: `<circle cx="50" cy="52" r="46" fill="#fff3b0" opacity=".5"/><path d="${star5(50, 54, 44, 0.48)}" fill="#ffd84f" ${O}/>${face("happy", 50, 52, 0.55)}` },
 };
+
+// ---- the story's cast (docs/v2_story.md) --------------------------------------------------------------------------
+
+const roundStar = (cx: number, cy: number, r: number) =>
+  Array.from({ length: 5 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    const b = a + Math.PI / 5;
+    const o = (t: number, rr: number) => `${(cx + Math.cos(t) * rr).toFixed(1)} ${(cy + Math.sin(t) * rr).toFixed(1)}`;
+    return `${i ? "" : `M${o(a - 0.18, r * 0.92)}`}Q${o(a, r * 1.08)} ${o(a + 0.18, r * 0.92)}Q${o(b, r * 0.5)} ${o(b + Math.PI / 5 - 0.18, r * 0.92)}`;
+  }).join("") + "Z";
+
+/** Pip, the fallen wish-star: round points, a plaster on one of them, and a big chatty face. */
+export function pipArt(happy = true): CardArt {
+  const box: [number, number] = [200, 200];
+  const svg =
+    `<circle cx="100" cy="104" r="92" fill="#fff6c2" opacity=".55"/>` +
+    `<path d="${roundStar(100, 108, 84)}" fill="#ffd84f" ${O}/>` +
+    `<path d="${roundStar(100, 108, 62)}" fill="#ffe98a" opacity=".7"/>` +
+    // a plaster on the upper right point: it crashed through a window
+    `<g transform="rotate(35 160 70)"><rect x="142" y="62" width="36" height="16" rx="7" fill="#ffd9c2" ${thin}/><path d="M156 66v8M164 66v8" stroke="#e8a88a" stroke-width="3" stroke-linecap="round"/></g>` +
+    face(happy ? "happy" : "grumpy", 100, 112, 0.85) +
+    shine(70, 74, 12, 7);
+  return { w: 0.42, h: 0.42, box, svg };
+}
+
+/** Lull, the little moth with no colour of its own (grey until the finale gives it one). */
+export function lullArt(color: string | null = null, mood: "shy" | "happy" = "shy", bag = false): CardArt {
+  const box: [number, number] = [220, 200];
+  const wing = color ?? "#c9c5d2";
+  const wing2 = color ? "#ffffff" : "#b3aebe";
+  const body = color ? "#fff4fa" : "#dcd8e2";
+  const svg =
+    // feathery antennae
+    `<path d="M98 52Q84 18 66 14M122 52Q136 18 154 14" fill="none" ${thin}/>` +
+    `<path d="M70 16q-6 8 2 12M80 22q-6 8 2 12M150 16q6 8-2 12M140 22q6 8-2 12" fill="none" stroke="${OUTLINE}" stroke-width="3" stroke-linecap="round"/>` +
+    // four soft wings
+    `<path d="M96 96Q40 40 18 78Q8 120 60 122Q84 120 96 108Z" fill="${wing}" ${O}/>` +
+    `<path d="M124 96Q180 40 202 78Q212 120 160 122Q136 120 124 108Z" fill="${wing}" ${O}/>` +
+    `<path d="M98 116Q54 130 52 160Q60 186 92 160Z" fill="${wing2}" ${O}/>` +
+    `<path d="M122 116Q166 130 168 160Q160 186 128 160Z" fill="${wing2}" ${O}/>` +
+    `<circle cx="52" cy="88" r="11" fill="${color ? "#ffffff" : "#e6e3ea"}" opacity=".8"/><circle cx="168" cy="88" r="11" fill="${color ? "#ffffff" : "#e6e3ea"}" opacity=".8"/>` +
+    // fluffy body and ruff
+    `<ellipse cx="110" cy="112" rx="34" ry="50" fill="${body}" ${O}/>` +
+    `<path d="M80 84q10 10 20 2q10 10 20 0q10 10 20-2" fill="none" stroke="${OUTLINE}" stroke-width="3" stroke-linecap="round"/>` +
+    face(mood === "happy" ? "happy" : "hurt", 110, 104, 0.62) +
+    (bag
+      ? `<path d="M142 132q30-6 32 22q-2 26-30 24q-22-2-18-26q2-14 16-20Z" fill="#f2e6d8" ${O}/><circle cx="150" cy="150" r="6" fill="#ff8fb8"/><circle cx="162" cy="160" r="6" fill="#7fc8ff"/><circle cx="148" cy="166" r="6" fill="#8fe3a0"/><circle cx="160" cy="146" r="5" fill="#ffd36b"/>`
+      : "") +
+    shine(98, 80, 8, 5);
+  return { w: 0.8, h: (0.8 * box[1]) / box[0], box, svg };
+}

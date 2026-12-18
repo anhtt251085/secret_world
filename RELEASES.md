@@ -89,6 +89,15 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   sparkles and shields (Puffbun, Kitsune, Dragonling, Chick), a shop with upgrades, home magic on the
   furniture, sound effects, and a HUD in English, Japanese and Vietnamese. Saved on the device. Walk with
   WASD or arrows, spells 1 to 4, Space to cast, or tap. In the app and the factory demo.
+- Wishlight, the story of the game (`docs/v2_story.md`: who it is for, the values and selling points, the
+  world, the cast, the first 15 minutes, money and metrics). Your little self wakes in the Nest, you name it
+  and tell it your name, a fallen wish-star called Pip crashes in, and the grey Hush drains the room; your
+  kind words light up its heart (Heartlight) and the colour and music come back. Each island starts grey and
+  muffled and brightens with every Grumble cheered up; its named Guardian's song returns with a colour
+  sweep, then a thank-you, a postcard and a Wish Star. A wish egg hatches the pet; a mystery about Lull, a
+  lonely grey moth, unfolds at 2, 5 and 8 stars; the finale is won with kind words and a colour you choose
+  for Lull. Heartlight fills from chatting and pats and powers Wish Burst (E). A Wish Book keeps chapters,
+  Lull's pages and postcards. All text in English, Japanese and Vietnamese (draft; native review needed).
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 

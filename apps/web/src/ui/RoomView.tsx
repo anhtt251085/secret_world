@@ -6,6 +6,7 @@ import { translate } from "../i18n";
 import { RoomScene } from "../render/RoomScene";
 import { savedLookView } from "../state/lookView";
 import { useApp } from "../state/store";
+import { activeGame } from "../game/layer";
 import { ChatInput } from "./ChatInput";
 import { GameHud } from "./GameHud";
 import { worldRules } from "../game/rules";
@@ -91,6 +92,7 @@ export function RoomView({ api }: { api: ApiClient }) {
   }, [api, id]);
 
   const onSend = (text: string, modality: "text" | "voice" = "text") => {
+    activeGame()?.chatted(); // talking to the character fills Heartlight (docs/v2_story.md)
     if (modality === "voice" || voiceReplies) unlockAudio(); // browsers only start audio from a user action
     addChat({ role: "user", text });
     api.interact(id, { turn_id: crypto.randomUUID(), kind: "chat", text, modality }).then((res) => apply(res, modality === "voice"));

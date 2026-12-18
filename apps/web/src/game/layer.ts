@@ -38,7 +38,9 @@ import {
   worldRules,
   type WorldRules,
 } from "./rules";
+import { StoryDirector } from "./director";
 import { playSfx } from "./sfx";
+import { HEART, petHatched } from "./story";
 import { useGame } from "./store";
 
 export interface GameHost {
@@ -52,6 +54,10 @@ export interface GameHost {
   walkTo(p: THREE.Vector3): void;
   stop(): void;
   teleport(p: THREE.Vector3): void;
+  /** The scene's canvas (the story greys it out while a place is hushed). */
+  canvas?: HTMLCanvasElement;
+  /** A picture of the scene right now (data: URL), for postcards. */
+  snapshot?(): string | null;
 }
 
 interface Monster {
@@ -180,6 +186,8 @@ export class GameLayer {
   private shadowMat: THREE.MeshBasicMaterial;
   private textCache = new Map<string, THREE.CanvasTexture>();
   private unsub: () => void;
+  /** Wishlight, the story (director.ts). */
+  readonly story: StoryDirector;
 
   constructor(host: GameHost) {
     this.host = host;
@@ -254,6 +262,22 @@ export class GameLayer {
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
     this.makePet();
+    this.story = new StoryDirector(
+      {
+        host,
+        group: this.group,
+        owned: this.owned,
+        now: () => this.now,
+        sku: () => this.sku,
+        isWorld: () => !!this.world,
+        bossAlive: () => this.monsters.some((m) => m.boss && m.state !== "calm"),
+        ring: (at, r, c) => this.ring(at, r, c),
+        text: (l, at, c) => this.text(l, at, c),
+        showPet: (v, hatch) => this.showPet(v, hatch),
+        save: () => this.save(),
+      },
+      this.tex.glow,
+    );
     active = this;
   }
 
@@ -277,12 +301,17 @@ export class GameLayer {
       wave: this.world ? { calmed: Math.min(p.calmed[this.world.sku] ?? 0, this.world.bossAfter), need: this.world.bossAfter } : null,
     });
     if (this.pet) this.placePetNear(true);
+    this.story?.enter();
   }
 
   // ---- input ------------------------------------------------------------------------------------------------------
 
   /** A tap in the scene. Returns true when the game used it (a monster, the pet, a reward or a prop). */
   tap(ray: THREE.Raycaster): boolean {
+    if (useGame.getState().dialog) {
+      this.story.advanceLine(); // a tap anywhere moves the conversation on
+      return true;
+    }
     if (useGame.getState().phase !== "play") return false;
     // Monsters first: cast the chosen spell at the one tapped.
     const cards = this.monsters.filter((m) => m.state !== "calm").map((m) => m.card);
@@ -294,7 +323,7 @@ export class GameLayer {
         return true;
       }
     }
-    if (this.pet) {
+    if (this.pet?.root.visible) {
       const hit = ray.intersectObject(this.pet.card, false)[0];
       if (hit && opaqueAt(this.pet.card, hit.uv)) {
         this.petTapped();
@@ -331,6 +360,18 @@ export class GameLayer {
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
     const k = e.key.toLowerCase();
+    if (useGame.getState().dialog) {
+      if (k === " " || k === "enter") {
+        if (el?.tagName === "BUTTON") el.blur();
+        e.preventDefault();
+        if (!e.repeat) this.story.advanceLine();
+      }
+      return;
+    }
+    if (k === "e") {
+      this.wishBurst();
+      return;
+    }
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
       this.keys.add(k);
       e.preventDefault();
@@ -498,6 +539,7 @@ export class GameLayer {
     playSfx("magic");
     const top = at.clone().setY(0.5);
     this.bolt(this.handPos(a), () => top, "#d8c4ff", 9, () => {
+      this.story.propTouched();
       this.host.effects.burst(art.startsWith("book") || art.startsWith("novel") ? "notes" : "sparkles", top.clone().setY(0.9), 6);
       const s = useGame.getState();
       if (art.startsWith("lamp")) {
@@ -656,6 +698,7 @@ export class GameLayer {
       useGame.setState({ boss: { name: w.monster.id, hp, max } });
       useGame.getState().toast("game.bossAppears", { name: w.monster.id }, "big");
       playSfx("boss");
+      this.story.guardianAppears(w.sku);
     }
     return m;
   }
@@ -759,8 +802,15 @@ export class GameLayer {
     playSfx("calm");
     const after = levelFor(useGame.getState().progress.xp);
     if (after > before) this.levelUp(after);
+    this.story.calmed();
     if (m.boss) {
-      if (w) this.bossLeft.delete(w.sku);
+      if (w) {
+        this.bossLeft.delete(w.sku);
+        this.story.songReturns(w.sku);
+        // The song cheers up every Grumble that can hear it, and the island rests for a while.
+        this.monsters.filter((x) => x !== m && x.state !== "calm").forEach((x, i) => setTimeout(() => this.monsters.includes(x) && x.state !== "calm" && this.calm(x), 300 + i * 180));
+        this.spawnAt = this.now + 18;
+      }
       useGame.setState({ boss: null });
       s.toast("game.bossCalmed", { name: m.kind.id }, "big");
     }
@@ -1030,7 +1080,7 @@ export class GameLayer {
 
   private hurt(by: Monster | null) {
     const s = useGame.getState();
-    if (s.phase !== "play" || this.now < this.graceUntil) return;
+    if (s.phase !== "play" || this.now < this.graceUntil || s.dialog || s.postcard || s.paused) return;
     const a = this.host.avatar();
     this.graceUntil = this.now + HURT_GRACE;
     if (s.shieldReady && this.pet) {
@@ -1116,7 +1166,7 @@ export class GameLayer {
 
   private updatePickups(dt: number, a: Avatar, env: Environment) {
     const me = a.object.position;
-    const petPos = this.pet?.root.position;
+    const petPos = this.pet?.root.visible ? this.pet.root.position : undefined;
     const magnet = petSkills(petLevel(useGame.getState().progress.upgrades)).magnet;
     for (const p of [...this.pickups]) {
       p.age += dt;
@@ -1183,11 +1233,8 @@ export class GameLayer {
       playSfx("star");
       const stars = useGame.getState().progress.stars.length;
       s.toast(fresh ? "game.star" : "game.starAgain", { n: String(stars), total: String(STARS_TO_WIN) }, "big");
-      if (fresh && stars >= STARS_TO_WIN && !s.progress.won) {
-        this.patch((p) => ({ ...p, won: true }));
-        useGame.setState({ phase: "victory" });
-      }
       this.save();
+      if (w) this.story.starCollected(w.sku, stars, fresh); // the Guardian's thanks, the mystery and the finale
     }
   }
 
@@ -1202,6 +1249,8 @@ export class GameLayer {
     const art = petArt(id);
     const root = new THREE.Group();
     root.name = `pet:${id}`;
+    const p0 = useGame.getState().progress;
+    root.visible = petHatched(p0.story, p0.stars.length); // the pet hatches from the first wish egg
     const shadow = new THREE.Mesh(UNIT, this.shadowMat);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(0, 0.006, 0.12);
@@ -1241,6 +1290,59 @@ export class GameLayer {
     return goal;
   }
 
+  /** The story shows the pet when its egg hatches. */
+  private showPet(visible: boolean, hatch = false) {
+    if (!this.pet) return;
+    this.pet.root.visible = visible;
+    const a = this.host.avatar();
+    if (visible) this.placePetNear(true);
+    if (visible && hatch && a) {
+      const at = this.pet.root.position.clone().setY(0.4);
+      this.puff(at, 1.2);
+      this.host.effects.burst("hearts", at, 8);
+      this.petTapped();
+    }
+  }
+
+  // ---- Heartlight (docs/v2_story.md §5.3) -------------------------------------------------------------------------
+
+  /** A pat on the character's head. */
+  heroTapped(): void {
+    this.story.heroTapped();
+  }
+
+  /** Talking to the character (a chat message in the app) fills Heartlight. */
+  chatted(): void {
+    this.story.addHeart(HEART.chat);
+  }
+
+  /** Wish Burst: a full Heartlight cheers up everything near, and refills hearts and mana. */
+  wishBurst(): boolean {
+    const s = useGame.getState();
+    const a = this.host.avatar();
+    if (!a || s.phase !== "play" || s.dialog) return false;
+    if (!this.story.spendHeart()) {
+      playSfx("fizzle");
+      return false;
+    }
+    const at = a.object.position.clone();
+    a.playGesture("cast");
+    playSfx("star");
+    this.ring(at, HEART.burstRadius, "#ff8fc0");
+    this.ring(at, HEART.burstRadius * 0.6, "#ffe36b");
+    for (let i = 0; i < 22; i++) {
+      const ang = (i / 22) * Math.PI * 2;
+      this.spark(tmp.copy(at).setY(0.5), i % 2 ? "#ffb3d9" : "#fff3b0", new THREE.Vector3(Math.cos(ang) * 5, 1.2, Math.sin(ang) * 5), 0.7, 0.4);
+    }
+    this.host.effects.burst("hearts", a.headTop(new THREE.Vector3()), 12);
+    useGame.setState({ hearts: maxHearts(s.progress.upgrades) });
+    this.mana = maxMana(s.progress.upgrades);
+    const dmg = HEART.burstDamage * (1 + 0.25 * s.progress.upgrades.power);
+    for (const m of [...this.monsters])
+      if (m.state !== "calm" && m.state !== "spawn" && m.root.position.distanceTo(at) < HEART.burstRadius + m.size * 0.3) this.damage(m, dmg, this.center(m));
+    return true;
+  }
+
   private petTapped() {
     if (!this.pet) return;
     const pet = this.pet;
@@ -1255,7 +1357,7 @@ export class GameLayer {
 
   private updatePet(dt: number, a: Avatar) {
     const pet = this.pet;
-    if (!pet) return;
+    if (!pet || !pet.root.visible) return;
     pet.t += dt;
     const s = useGame.getState();
     const skills = petSkills(petLevel(s.progress.upgrades));
@@ -1322,7 +1424,7 @@ export class GameLayer {
     this.fades.push({ obj: sprite, mat: sprite.material, t: 0, life: 0.6, vel: v, grow: 0.9 * size });
   }
 
-  private ring(at: THREE.Vector3, radius: number, color: string) {
+  ring(at: THREE.Vector3, radius: number, color: string) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.tex.ring, color: new THREE.Color(color), transparent: true, depthWrite: false, toneMapped: false }));
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.copy(at).setY(0.05);
@@ -1331,7 +1433,7 @@ export class GameLayer {
     this.fades.push({ obj: mesh, mat: mesh.material as THREE.MeshBasicMaterial, t: 0, life: 0.5, grow: radius / 0.5, dispose: () => mesh.geometry.dispose() });
   }
 
-  private text(label: string, at: THREE.Vector3, color: string) {
+  text(label: string, at: THREE.Vector3, color: string) {
     const key = `${label}|${color}`;
     let tex = this.textCache.get(key);
     if (!tex) {
@@ -1429,8 +1531,10 @@ export class GameLayer {
     if (!a || !env) return;
     const s = useGame.getState();
     if (s.phase === "fainted" && this.now - this.faintedAt > 2.6) this.wakeUp();
+    this.story.update(dt);
+    const talking = !!s.dialog || !!s.postcard || s.paused;
     // Keyboard walking, relative to the camera.
-    if (this.keys.size && s.phase === "play") {
+    if (this.keys.size && s.phase === "play" && !talking) {
       const k = this.keys;
       const x = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0);
       const z = (k.has("s") || k.has("arrowdown") ? 1 : 0) - (k.has("w") || k.has("arrowup") ? 1 : 0);
@@ -1448,7 +1552,7 @@ export class GameLayer {
       this.host.stop();
     }
     // A cast waiting for the character to get close enough.
-    if (this.pending) {
+    if (this.pending && !talking) {
       const { spell, target } = this.pending;
       if (!this.monsters.includes(target) || target.state === "calm") this.pending = null;
       else if (target.root.position.distanceTo(a.object.position) <= SPELLS[spell].range) this.cast(spell, target);
@@ -1465,6 +1569,7 @@ export class GameLayer {
     if (s.combo && this.now > this.comboUntil) useGame.setState({ combo: 0 });
     // Spawning: keep the plaza lively; the boss comes after enough calmed Grumbles.
     const w = this.world;
+    if (talking) this.spawnAt = Math.max(this.spawnAt, this.now + 0.5);
     if (w && s.phase === "play" && this.now > this.spawnAt) {
       const alive = this.monsters.filter((m) => m.state !== "calm");
       const boss = alive.some((m) => m.boss);
@@ -1477,7 +1582,7 @@ export class GameLayer {
         this.spawnAt = this.now + (alive.length < 2 ? 0.8 : 2.2);
       }
     }
-    if (s.phase !== "victory") this.updateMonsters(dt, a, env);
+    if (s.phase !== "victory" && !talking) this.updateMonsters(dt, a, env);
     this.slams = this.slams.filter((x) => x.until > this.now);
     const danger = s.phase === "play" && this.slams.some((x) => x.at.distanceTo(a.object.position) < BOSS.slam.radius);
     if (danger !== s.danger) useGame.setState({ danger });
@@ -1502,6 +1607,7 @@ export class GameLayer {
 
   dispose(): void {
     if (active === this) active = null;
+    this.story.dispose();
     if (this.dirty) this.save();
     this.unsub();
     window.removeEventListener("keydown", this.onKey);

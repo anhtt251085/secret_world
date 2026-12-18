@@ -3,6 +3,7 @@
  * Saved progress lives in localStorage on this device; see docs/v2_game.md for moving it to the server.
  */
 import { create } from "zustand";
+import { clearPostcards } from "./postcards";
 import {
   levelFor,
   maxHearts,
@@ -46,6 +47,14 @@ export interface GameView {
   danger: boolean;
   toasts: Toast[];
   sfx: boolean;
+  /** The story beat on screen (story.ts) and which step of it; null when no one is talking. */
+  dialog: { beat: string; step: number } | null;
+  /** What to do next, shown in the HUD. Params starting with "@" are i18n keys to translate. */
+  objective: { key: string; params?: Record<string, string> } | null;
+  /** A fresh picture of the moment a song came back, waiting to become a postcard (ui/Postcard.tsx). */
+  postcard: { sku: string; image: string } | null;
+  /** A panel (shop, Wish Book, help) is open: the world holds still. */
+  paused: boolean;
   select(spell: SpellId): void;
   buy(which: keyof Upgrades): boolean;
   choosePet(pet: PetId): void;
@@ -89,6 +98,10 @@ export const useGame = create<GameView>((set, get) => ({
   danger: false,
   toasts: [],
   sfx: savedSfx(),
+  dialog: null,
+  objective: null,
+  postcard: null,
+  paused: false,
   select: (spell) => set({ spell }),
   buy(which) {
     const p = get().progress;
@@ -121,8 +134,9 @@ export const useGame = create<GameView>((set, get) => ({
     }
   },
   reset() {
+    clearPostcards();
     const progress = newProgress();
-    set({ progress, hearts: maxHearts(progress.upgrades), mana: maxMana(progress.upgrades), phase: "play", combo: 0, readyAt: {} });
+    set({ progress, hearts: maxHearts(progress.upgrades), mana: maxMana(progress.upgrades), phase: "play", combo: 0, readyAt: {}, dialog: null, postcard: null });
     get().save();
   },
   setSfx(on) {

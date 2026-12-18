@@ -9,12 +9,22 @@ let engine: Music | null = null;
 export function musicEngine(): Music | null {
   const ctx = unlockAudio();
   if (!ctx) return null;
-  engine ??= createMusic(ctx);
+  if (!engine) {
+    engine = createMusic(ctx);
+    engine.hush(hushed, 0.05);
+  }
   return engine;
 }
 
 /** Make the music quieter while the character talks. */
 export const duckMusic = (seconds: number) => engine?.duck(seconds);
+
+let hushed = 0;
+/** Muffle the music while a place is hushed (the story's grey fog); remembered for when music starts. */
+export function hushMusic(amount: number, seconds?: number): void {
+  hushed = amount;
+  engine?.hush(amount, seconds);
+}
 
 function savedOn(): boolean {
   try {

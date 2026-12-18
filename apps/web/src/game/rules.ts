@@ -3,6 +3,7 @@
  * test and to move to the server later. The design and the reasons behind every number are in
  * docs/v2_game.md; keep the two in step.
  */
+import { newStory, parseStory, type StoryState } from "./story";
 
 // ---- spells ------------------------------------------------------------------------------------------------
 
@@ -214,6 +215,8 @@ export interface Progress {
   /** Home objects that gave their coin today: sku -> day number. */
   found: Record<string, number>;
   won: boolean;
+  /** Wishlight, the story (story.ts). */
+  story: StoryState;
 }
 
 export const newProgress = (): Progress => ({
@@ -229,6 +232,7 @@ export const newProgress = (): Progress => ({
   pet: "puffbun",
   found: {},
   won: false,
+  story: newStory(),
 });
 
 /** Read saved progress, filling anything missing (older saves, hand edits) with defaults. */
@@ -258,6 +262,7 @@ export function parseProgress(raw: string | null): Progress {
       pet: PETS.includes(p.pet as PetId) ? (p.pet as PetId) : "puffbun",
       found: typeof p.found === "object" && p.found ? (p.found as Record<string, number>) : {},
       won: !!p.won,
+      story: parseStory(p.story),
     };
   } catch {
     return base;

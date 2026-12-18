@@ -48,6 +48,19 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   const scene = page.locator(".scene");
   const step = (msg) => console.log(`✓ ${msg}`);
+  // Wishlight story scenes hold the game (taps move the conversation on): skip one if it shows up.
+  const skipStory = async (timeout = 10_000) => {
+    const dialog = page.locator("[data-testid=story-dialog]");
+    try {
+      await dialog.waitFor({ timeout });
+    } catch {
+      return null;
+    }
+    const beat = await dialog.getAttribute("data-beat");
+    await page.locator("[data-testid=story-skip]").click();
+    await dialog.waitFor({ state: "detached", timeout: 5_000 });
+    return beat;
+  };
 
   await page.goto(WEB);
   await page.locator("input").first().fill(user);
@@ -143,6 +156,24 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   assert.equal(await scene.getAttribute("data-items-placeholders"), "0");
   step("character placed in the cozy starter room; starter items drawn as cozy props");
   await page.screenshot({ path: path.join(OUT, "e2e_room.png") });
+  {
+    // Wishlight: the prologue starts at home. The character wakes and asks for a name.
+    const hud = page.locator("[data-testid=game-hud]");
+    const dialog = page.locator("[data-testid=story-dialog]");
+    await dialog.waitFor({ timeout: 15_000 });
+    assert.equal(await dialog.getAttribute("data-beat"), "prologue");
+    for (let i = 0; i < 6 && !(await page.locator("[data-testid=story-input]").count()); i++) await page.locator("[data-testid=story-next]").click();
+    await page.locator("[data-testid=story-input]").fill("Mochi");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector('[data-testid=story-dialog][data-step="2"]', { timeout: 5_000 });
+    await page.screenshot({ path: path.join(OUT, "e2e_story.png") });
+    await page.locator("[data-testid=story-skip]").click();
+    await dialog.waitFor({ state: "detached", timeout: 5_000 });
+    assert.match(await hud.getAttribute("data-story"), /prologue/);
+    assert.equal(await hud.getAttribute("data-objective"), "story.obj.travel");
+    assert.equal(await hud.getAttribute("data-heart"), "100");
+    step("Wishlight prologue: the character wakes, is named, and the story points to Sakura Hills (Heartlight full)");
+  }
 
   const req = page.request;
   const checkout = await (await req.post(`${API}/v1/checkout`, { headers: H, data: { sku: "sofa_cloud", idempotency_key: `k-${Date.now()}` } })).json();
@@ -162,7 +193,7 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
 
   // Tapping the floor walks the character there, around the furniture.
   const sbox = await scene.boundingBox();
-  await page.locator(".scene canvas").click({ position: { x: sbox.width * 0.3, y: sbox.height * 0.85 } });
+  await page.locator(".scene canvas").click({ position: { x: sbox.width * 0.3, y: sbox.height * 0.72 } });
   await page.waitForSelector('.scene[data-gesture="walk:tap"]', { timeout: 5_000 });
   step("tapping the floor walks the character there");
   // The painted rooms: buy two in the picker and walk into each.
@@ -178,7 +209,9 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
     await page.locator(`.env[data-sku="${sku}"]`).click();
     await page.waitForSelector(`.scene[data-environment="${sku}"]`, { timeout: 30_000 });
     await scene.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500);
+    assert.equal(await skipStory(), `arrive:${sku}`); // Pip's first words on a hushed island
+    await page.waitForTimeout(800);
+    assert.ok(Number(await scene.getAttribute("data-hush")) > 0.5, "a hushed island starts grey");
     await scene.screenshot({ path: path.join(OUT, shot) });
   }
   {
@@ -201,13 +234,16 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
     }
     const after = Number(await hud.getAttribute("data-score"));
     assert.ok(after > before, `casting spells calmed a Grumble and scored (${before} -> ${after})`);
+    await page.locator("[data-testid=wish-burst]").click(); // full Heartlight from the prologue
+    await page.waitForSelector('[data-testid=game-hud][data-heart="0"]', { timeout: 5_000 });
     await scene.screenshot({ path: path.join(OUT, "e2e_game.png") });
-    step(`Sparkle Quest: Grumbles in the world, spells cast with the space bar, score ${before} -> ${after}`);
+    step(`Sparkle Quest: Grumbles in the world, spells cast with the space bar, score ${before} -> ${after}; Wish Burst spent Heartlight`);
   }
   await page.locator('.env[data-sku="env_neon_rain"]').click();
   await page.waitForSelector('.scene[data-environment="env_neon_rain"]', { timeout: 30_000 });
   await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });
   step("bought the Neon Rain district in the picker (fake store) and switched to it");
+  await skipStory();
 
   const box = await scene.boundingBox();
   await page.waitForTimeout(800);
@@ -222,6 +258,7 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.keyboard.press("Enter");
   await page.waitForSelector('.scene[data-gesture^="wave:"]', { timeout: 15_000 });
   step(`greeting reply played gesture ${await scene.getAttribute("data-gesture")}`);
+  assert.ok(Number(await page.locator("[data-testid=game-hud]").getAttribute("data-heart")) >= 15, "talking fills Heartlight");
   await page.waitForSelector('.speech-bubble[data-visible="true"]', { timeout: 5_000 });
   assert.match(await page.locator(".speech-bubble").innerText(), /こんにちは/);
   step("reply shown in a speech bubble above her head");

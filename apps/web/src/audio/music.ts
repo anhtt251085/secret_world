@@ -265,6 +265,8 @@ export interface Music {
   setVolume(v: number): void;
   /** Quieter for a while, e.g. while the character talks. */
   duck(seconds: number): void;
+  /** How hushed the world is (0 clear, 1 muffled and quiet): a hushed island's song is far away. */
+  hush(amount: number, seconds?: number): void;
   readonly playing: string | null;
 }
 
@@ -273,7 +275,13 @@ export function createMusic(ctx: BaseAudioContext, volume = 0.45, lookahead = 0.
   const master = ctx.createGain();
   master.gain.value = volume;
   const comp = ctx.createDynamicsCompressor();
-  master.connect(comp).connect(ctx.destination);
+  // The Hush (docs/v2_story.md): a low-pass filter and a quieter level between the tune and the speakers.
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = "lowpass";
+  muffle.frequency.value = 20000;
+  muffle.Q.value = 0.5;
+  const hushGain = ctx.createGain();
+  master.connect(muffle).connect(hushGain).connect(comp).connect(ctx.destination);
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -555,6 +563,16 @@ export function createMusic(ctx: BaseAudioContext, volume = 0.45, lookahead = 0.
       master.gain.cancelScheduledValues(now);
       master.gain.setTargetAtTime(vol * 0.3, now, 0.08);
       master.gain.setTargetAtTime(vol, now + Math.max(0.3, seconds), 0.3);
+    },
+    hush(amount, seconds = 0.6) {
+      const h = Math.max(0, Math.min(1, amount));
+      const now = ctx.currentTime;
+      const tc = Math.max(0.01, seconds / 3);
+      // 20 kHz (open) down to about 450 Hz (behind a door), and down to 45 % of the level.
+      muffle.frequency.cancelScheduledValues(now);
+      muffle.frequency.setTargetAtTime(20000 * Math.pow(450 / 20000, h), now, tc);
+      hushGain.gain.cancelScheduledValues(now);
+      hushGain.gain.setTargetAtTime(1 - 0.55 * h, now, tc);
     },
     get playing() {
       return current?.sku ?? null;

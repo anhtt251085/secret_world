@@ -413,6 +413,7 @@ export function RoomScene({
       }
       {
         // Instant, local feedback; the server's reply follows.
+        gameRef.current?.heroTapped(); // a pat on the head fills Heartlight
         a.playGesture("hop");
         effects.burst("hearts", a.headTop(new THREE.Vector3()), 5);
         const dizzy = isOutfitAnimal(a) && a.faceState.dizzy;
@@ -534,6 +535,16 @@ export function RoomScene({
           if (a) a.object.position.copy(p);
           targetRef.current.copy(p);
           pathRef.current = [];
+        },
+        canvas: renderer.domElement,
+        snapshot: () => {
+          // Draw a fresh frame and read it back in the same task (no preserveDrawingBuffer needed).
+          fx.render();
+          try {
+            return renderer.domElement.toDataURL("image/jpeg", 0.9);
+          } catch {
+            return null;
+          }
         },
       });
       if (envRef.current) gameRef.current.setEnvironment(envSkuRef.current);
