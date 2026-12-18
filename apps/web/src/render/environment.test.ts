@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildEnvironment, buildWorld, environmentFor, ENVIRONMENTS, KIT_SCALE, ROOM_LAYOUT, type Kit } from "./environment";
+import catalog from "../../../../assets/catalog/catalog_v1.json";
+import themes from "../../../../assets/scenes/themes.json";
+import { buildEnvironment, buildWorld, environmentFor, ENVIRONMENTS, KIT_SCALE, ROOM_LAYOUT, ROOM_SKUS, type Kit } from "./environment";
+import { ROOM_THEMES } from "./rooms25d";
 import { pickQuality } from "./postfx";
 
 function box(name: string, w: number, h: number, d: number, material = "wood"): THREE.Object3D {
@@ -124,6 +127,36 @@ describe("environments as products", () => {
     const path = room.route!(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 0, -2));
     for (const p of path) expect(Math.abs(p.x) < 1.1 && Math.abs(p.z) < 1.1).toBe(false);
     room.dispose();
+  });
+
+  it("builds every painted room: its own shell, drifting particles, the cozy furniture and the same walking", () => {
+    const skus = (catalog.items as { sku: string; slot: string }[]).filter((i) => i.slot === "environment").map((i) => i.sku);
+    for (const [sku, theme] of Object.entries(ROOM_SKUS)) {
+      expect(skus, sku).toContain(sku);
+      expect(ROOM_THEMES[theme], sku).toBeTruthy();
+      expect((themes.themes as Record<string, { mode: string }>)[sku]?.mode, sku).toBe("room3d");
+      const room = buildWorld(environmentFor(sku), 6, 6, null);
+      expect(room.object.name).toBe(`environment:room.${theme}.v2`);
+      for (const name of [`room.${theme}.v2:shell`, "wall_back", "wall_left", "col_floor"]) expect(room.object.getObjectByName(name), `${sku} ${name}`).toBeTruthy();
+      expect(room.camera.azimuth![0]).toBe(room.camera.azimuth![1]);
+      expect(room.itemProp!("bed_basic")!.getObjectByName("card:bed_basic"), sku).toBeTruthy();
+      // The air moves: particles drift and wrap round inside the room.
+      const air = room.object.children.find((c) => c.name.startsWith("particles:"))!;
+      expect(air, sku).toBeTruthy();
+      const pts = air.children[0] as THREE.Points;
+      const before = Array.from(pts.geometry.attributes.position.array as Float32Array);
+      for (let i = 0; i < 120; i++) room.update!(1 / 30, i / 30, new THREE.Vector3());
+      const after = Array.from(pts.geometry.attributes.position.array as Float32Array);
+      expect(after, sku).not.toEqual(before);
+      for (let i = 0; i < after.length; i += 3) {
+        expect(Math.abs(after[i]), sku).toBeLessThanOrEqual(3.01);
+        expect(after[i + 1], sku).toBeGreaterThanOrEqual(-0.01);
+        expect(Math.abs(after[i + 2]), sku).toBeLessThanOrEqual(3.01);
+      }
+      room.dispose();
+    }
+    // Every environment the catalog sells has a look; none falls back to the starter room by accident.
+    for (const sku of skus) expect(ENVIRONMENTS[sku], sku).toBeTruthy();
   });
 
   it("builds the neon district: towers, neon, hologram, traffic, a follow camera and haze", () => {

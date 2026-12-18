@@ -148,3 +148,34 @@ async def test_scene_is_environment_dna_and_layout_rules_keep_room_walkable(clie
     )
     assert r.status_code == 422 and r.json()["error"]["code"] == "layout_blocks_spawn"
     assert "キャラクター" in r.json()["error"]["message"]
+
+
+async def test_painted_rooms_are_sold_and_compile_to_their_own_theme(client):
+    import json
+    from pathlib import Path
+
+    _, room = await _room(client)
+    cat = (await client.get("/v1/catalog", headers=H("alice"))).json()["items"]
+    rooms = [
+        i["sku"]
+        for i in cat
+        if i["slot"] == "environment" and i["sku"] not in ("env_cozy_home", "env_neon_city", "env_neon_rain")
+    ]
+    assert len(rooms) >= 9
+    themes = json.loads(
+        (Path(__file__).parents[3] / "assets/scenes/themes.json").read_text(encoding="utf-8")
+    )["themes"]
+    for sku in rooms:
+        assert themes[sku]["mode"] == "room3d" and themes[sku]["camera"] == "room.fixed.v1", sku
+    co = (
+        await client.post(
+            "/v1/checkout", headers=H("alice"), json={"sku": "env_tet_home", "idempotency_key": key()}
+        )
+    ).json()
+    await client.post(f"/v1/dev/payments/fake/{co['order']['id']}/pay", headers=H("alice"))
+    r = await client.put(
+        f"/v1/rooms/{room['id']}/environment", headers=H("alice"), json={"sku": "env_tet_home"}
+    )
+    assert r.json()["environment"] == "env_tet_home"
+    scene = (await client.get(f"/v1/rooms/{room['id']}/scene", headers=H("alice"))).json()
+    assert scene["theme"] == "env_tet_home" and scene["lighting"] == "tet.day" and scene["mode"] == "room3d"

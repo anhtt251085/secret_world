@@ -4,7 +4,16 @@
   "themes": {
     "env_cozy_home": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "cozy.day", "weather": null},
     "env_neon_city": {"mode": "district", "camera": "city.follow.v1", "lighting": "neon.night", "weather": null},
-    "env_neon_rain": {"mode": "district", "camera": "city.follow.v1", "lighting": "neon.rain", "weather": "rain"}
+    "env_neon_rain": {"mode": "district", "camera": "city.follow.v1", "lighting": "neon.rain", "weather": "rain"},
+    "env_starlight_bedroom": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "starlight.night", "weather": null},
+    "env_sakura_tearoom": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "sakura.day", "weather": null},
+    "env_under_sea": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "ocean.day", "weather": null},
+    "env_candy_cafe": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "candy.day", "weather": null},
+    "env_snow_cabin": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "cabin.snow", "weather": "snow"},
+    "env_star_station": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "station.space", "weather": null},
+    "env_wizard_library": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "library.night", "weather": null},
+    "env_tet_home": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "tet.day", "weather": null},
+    "env_treehouse": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "treehouse.day", "weather": null}
   },
   "fallback": {"mode": "room3d", "camera": "room.fixed.v1", "lighting": "cozy.day", "weather": null}
 }

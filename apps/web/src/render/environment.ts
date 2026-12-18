@@ -17,6 +17,7 @@ import type { SceneDNA } from "../api/client";
 import { buildCity, type CityPreset } from "./city";
 import { buildCozyRoom, COZY_MOOD } from "./cozyRoom";
 import { buildCozyRoom25D } from "./cozyRoom25d";
+import { ROOM_MOODS, ROOM_THEMES } from "./rooms25d";
 
 /** Kit pieces are authored on a 1 m grid; the world uses this many metres per kit metre. */
 export const KIT_SCALE = 1.5;
@@ -171,7 +172,7 @@ export const MOODS = {
 
 export type EnvironmentDef =
   | { kind: "room"; layout: RoomLayout; mood: Mood }
-  | { kind: "cozy"; mood: Mood }
+  | { kind: "cozy"; mood: Mood; /** A painted room theme (rooms25d.ts); the cozy room when absent. */ theme?: string }
   | { kind: "city"; city: CityPreset; mood: Mood };
 
 /** Catalog environment SKUs (slot "environment") and what they look like. */
@@ -189,6 +190,20 @@ export const ENVIRONMENTS: Record<string, EnvironmentDef> = {
     mood: MOODS.neonRain,
   },
 };
+
+/** The painted 2.5D rooms beyond the starter room: environment SKU -> room theme id. */
+export const ROOM_SKUS: Record<string, string> = {
+  env_starlight_bedroom: "starlight",
+  env_sakura_tearoom: "sakura",
+  env_under_sea: "ocean",
+  env_candy_cafe: "candy",
+  env_snow_cabin: "cabin",
+  env_star_station: "station",
+  env_wizard_library: "library",
+  env_tet_home: "tet",
+  env_treehouse: "treehouse",
+};
+for (const [sku, theme] of Object.entries(ROOM_SKUS)) ENVIRONMENTS[sku] = { kind: "cozy", theme, mood: { ...COZY_MOOD, ...ROOM_MOODS[theme] } };
 export const DEFAULT_ENVIRONMENT = "env_cozy_home";
 
 /**
@@ -197,7 +212,8 @@ export const DEFAULT_ENVIRONMENT = "env_cozy_home";
  */
 export function buildWorld(def: EnvironmentDef, width: number, depth: number, kit: Kit | null, style: "v1" | "v2" = "v2"): Environment {
   if (def.kind === "city") return buildCity(def.city, def.mood);
-  if (def.kind === "cozy") return style === "v2" ? buildCozyRoom25D(width, depth, def.mood) : buildCozyRoom(width, depth, def.mood);
+  if (def.kind === "cozy")
+    return style === "v2" ? buildCozyRoom25D(width, depth, def.mood, def.theme ? ROOM_THEMES[def.theme] : undefined) : buildCozyRoom(width, depth, def.mood);
   return buildEnvironment(width, depth, kit, def);
 }
 

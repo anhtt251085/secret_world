@@ -137,6 +137,14 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.locator(".scene canvas").click({ position: { x: sbox.width * 0.3, y: sbox.height * 0.85 } });
   await page.waitForSelector('.scene[data-gesture="walk:tap"]', { timeout: 5_000 });
   step("tapping the floor walks the character there");
+  // The painted rooms: buy two in the picker and walk into each.
+  for (const [sku, shot] of [["env_sakura_tearoom", "e2e_room_sakura.png"], ["env_under_sea", "e2e_room_sea.png"]]) {
+    await page.locator(`.env[data-sku="${sku}"]`).click();
+    await page.waitForSelector(`.scene[data-environment="${sku}"]`, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(OUT, shot) });
+  }
+  step("bought the Sakura Tea Room and Under the Sea rooms and moved into each");
   await page.locator('.env[data-sku="env_neon_rain"]').click();
   await page.waitForSelector('.scene[data-environment="env_neon_rain"]', { timeout: 30_000 });
   await page.screenshot({ path: path.join(OUT, "e2e_room_night.png") });

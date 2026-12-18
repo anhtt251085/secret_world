@@ -11,9 +11,9 @@ import * as THREE from "three";
 import type { CameraSpec, Environment, Mood } from "./environment";
 import { COZY_MOOD, cozyWalking, WALL_H } from "./cozyRoom";
 
-const PX = 256; // texture pixels per metre
-const WINDOW = { x: 0, w: 1.7, bottom: 0.8, top: 2.0 };
-const DOOR = { z: 1.5, w: 0.95, h: 1.85 };
+export const PX = 256; // texture pixels per metre
+export const WINDOW = { x: 0, w: 1.7, bottom: 0.8, top: 2.0 };
+export const DOOR = { z: 1.5, w: 0.95, h: 1.85 };
 
 /** One fixed three-quarter view; the player can zoom but not orbit. */
 export const COZY25_CAMERA: CameraSpec = {
@@ -28,10 +28,10 @@ export const COZY25_CAMERA: CameraSpec = {
   azimuth: [0.39, 0.39],
 };
 
-type Owned = { dispose(): void };
-type Ctx = CanvasRenderingContext2D;
+export type Owned = { dispose(): void };
+export type Ctx = CanvasRenderingContext2D;
 
-function painted(w: number, h: number, draw: (g: Ctx, w: number, h: number) => void, owned: Owned[]): THREE.CanvasTexture {
+export function painted(w: number, h: number, draw: (g: Ctx, w: number, h: number) => void, owned: Owned[]): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -44,28 +44,28 @@ function painted(w: number, h: number, draw: (g: Ctx, w: number, h: number) => v
   return t;
 }
 
-function flat(map: THREE.Texture | null, owned: Owned[], opts: THREE.MeshBasicMaterialParameters = {}) {
+export function flat(map: THREE.Texture | null, owned: Owned[], opts: THREE.MeshBasicMaterialParameters = {}) {
   const m = new THREE.MeshBasicMaterial({ map, toneMapped: false, ...opts });
   owned.push(m);
   return m;
 }
 
-function plane(w: number, h: number, mat: THREE.Material, owned: Owned[]): THREE.Mesh {
+export function plane(w: number, h: number, mat: THREE.Material, owned: Owned[]): THREE.Mesh {
   const g = new THREE.PlaneGeometry(w, h);
   owned.push(g);
   return new THREE.Mesh(g, mat);
 }
 
-const rr = (g: Ctx, x: number, y: number, w: number, h: number, r: number) => {
+export const rr = (g: Ctx, x: number, y: number, w: number, h: number, r: number) => {
   g.beginPath();
   g.roundRect(x, y, w, h, r);
 };
-const vgrad = (g: Ctx, y0: number, y1: number, stops: [number, string][]) => {
+export const vgrad = (g: Ctx, y0: number, y1: number, stops: [number, string][]) => {
   const gr = g.createLinearGradient(0, y0, 0, y1);
   for (const [o, c] of stops) gr.addColorStop(o, c);
   return gr;
 };
-const OUTLINE = "#8a5a5e";
+export const OUTLINE = "#8a5a5e";
 
 // ---- painted walls and floor ------------------------------------------------------------------------
 
@@ -108,7 +108,7 @@ function paintWainscot(g: Ctx, w: number, h: number) {
   g.fillRect(0, h - 26, w, 26);
 }
 
-function paintShade(g: Ctx, w: number, h: number, side: "left" | "right" | null, amount: number) {
+export function paintShade(g: Ctx, w: number, h: number, side: "left" | "right" | null, amount: number) {
   // ceiling and floor contact shadows, plus a corner shadow
   g.fillStyle = vgrad(g, 0, 60, [
     [0, "rgba(120,70,90,0.18)"],
@@ -346,7 +346,7 @@ function paintClock(g: Ctx, x: number, y: number) {
   g.stroke();
 }
 
-function paintDoor(g: Ctx, cx: number, h: number) {
+export function paintDoor(g: Ctx, cx: number, h: number) {
   const dw = DOOR.w * PX;
   const dh = DOOR.h * PX;
   const x0 = cx - dw / 2;
@@ -449,18 +449,43 @@ function paintFloor(g: Ctx, w: number, h: number) {
   g.fillRect(0, 0, w, h);
 }
 
-function buildShell(width: number, depth: number, mood: Mood, owned: Owned[]): THREE.Group {
-  const shell = new THREE.Group();
-  shell.name = "room.cozy.v2:shell";
-  const hw = width / 2;
-  const hd = depth / 2;
+/**
+ * What a painted room looks like: its two walls (window and door included), its floor, the diorama's cut
+ * edge and, optionally, something drifting in the air. Every theme shares the same layout space, walking
+ * rules and furniture cards, so a room can switch themes without moving anything.
+ */
+export interface RoomTheme {
+  id: string;
+  /** Back wall, canvas `w` x `h` px (PX per metre); the window is centred, WINDOW gives its size. */
+  back(g: Ctx, w: number, h: number, mood: Mood): void;
+  /** Left wall: canvas left is the front of the room; `doorX` is the door's centre in px. */
+  left(g: Ctx, w: number, h: number, mood: Mood, doorX: number): void;
+  floor(g: Ctx, w: number, h: number): void;
+  /** Cut edge of the diorama, top to bottom. */
+  edge: [string, string];
+  particles?: ParticleSpec;
+}
 
-  const floor = plane(width, depth, flat(painted(width * PX, depth * PX, paintFloor, owned), owned), owned);
-  floor.rotation.x = -Math.PI / 2;
-  floor.name = "col_floor";
-  shell.add(floor);
+/** Things drifting in the room's air: petals, bubbles, snow past the window, sparkles. */
+export interface ParticleSpec {
+  kind: "petal" | "bubble" | "snow" | "sparkle" | "firefly" | "leaf" | "sprinkle";
+  colors: string[];
+  count: number;
+  /** Metres per second, down (positive) or up (negative). */
+  fall: number;
+  /** Sprite size in metres. */
+  size: number;
+  /** Side-to-side sway in metres. */
+  sway?: number;
+  /** Where they live, in room fractions [x0, x1, y0, y1, z0, z1] (x/z from -0.5 to 0.5, y from 0 to 1). */
+  box?: [number, number, number, number, number, number];
+  /** Glowing sprites, blended additively and twinkling. */
+  glow?: boolean;
+}
 
-  const backTex = painted(width * PX, WALL_H * PX, (g, w, h) => {
+export const COZY_THEME: RoomTheme = {
+  id: "cozy",
+  back(g, w, h, mood) {
     paintWallpaper(g, w, h, "#fff0e6", "#ffe0d6", false);
     paintWainscot(g, w, h);
     paintWindow(g, w / 2 + WINDOW.x * PX, h, mood);
@@ -469,31 +494,48 @@ function buildShell(width: number, depth: number, mood: Mood, owned: Owned[]): T
     paintClock(g, w / 2 + 2.3 * PX, h - 1.75 * PX);
     paintFairyLights(g, w);
     paintShade(g, w, h, "left", 0);
-  }, owned);
+  },
+  left(g, w, h, _mood, doorX) {
+    paintWallpaper(g, w, h, "#ffe6ea", "#ffd9e0", true);
+    paintWainscot(g, w, h);
+    paintDoor(g, doorX, h);
+    paintFrame(g, w / 2 + 0.6 * PX, h - 1.9 * PX);
+    paintShade(g, w, h, "right", 0.06);
+  },
+  floor: paintFloor,
+  edge: ["#f7c6d4", "#e9a9bd"],
+};
+
+function buildShell(width: number, depth: number, mood: Mood, theme: RoomTheme, owned: Owned[]): THREE.Group {
+  const shell = new THREE.Group();
+  shell.name = `room.${theme.id}.v2:shell`;
+  const hw = width / 2;
+  const hd = depth / 2;
+
+  const floor = plane(width, depth, flat(painted(width * PX, depth * PX, theme.floor, owned), owned), owned);
+  floor.rotation.x = -Math.PI / 2;
+  floor.name = "col_floor";
+  shell.add(floor);
+
+  const backTex = painted(width * PX, WALL_H * PX, (g, w, h) => theme.back(g, w, h, mood), owned);
   const back = plane(width, WALL_H, flat(backTex, owned), owned);
   back.position.set(0, WALL_H / 2, -hd);
   back.name = "wall_back";
   shell.add(back);
 
   // Left wall: canvas left is the front of the room (z = +hd), right is the back corner.
-  const leftTex = painted(depth * PX, WALL_H * PX, (g, w, h) => {
-    paintWallpaper(g, w, h, "#ffe6ea", "#ffd9e0", true);
-    paintWainscot(g, w, h);
-    paintDoor(g, (hd - DOOR.z) * PX, h);
-    paintFrame(g, (hd + 0.6) * PX, h - 1.9 * PX);
-    paintShade(g, w, h, "right", 0.06);
-  }, owned);
+  const leftTex = painted(depth * PX, WALL_H * PX, (g, w, h) => theme.left(g, w, h, mood, (hd - DOOR.z) * PX), owned);
   const left = plane(depth, WALL_H, flat(leftTex, owned), owned);
   left.rotation.y = Math.PI / 2;
   left.position.set(-hw, WALL_H / 2, 0);
   left.name = "wall_left";
   shell.add(left);
 
-  // The diorama's cut edge: a soft pink base under the floor's open sides.
+  // The diorama's cut edge: a soft base under the floor's open sides.
   const edgeTex = painted(256, 64, (g, w, h) => {
     g.fillStyle = vgrad(g, 0, h, [
-      [0, "#f7c6d4"],
-      [1, "#e9a9bd"],
+      [0, theme.edge[0]],
+      [1, theme.edge[1]],
     ]);
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#ffffff";
@@ -661,11 +703,163 @@ function cardProp(sku: string, owned: Owned[]): THREE.Object3D {
   return g;
 }
 
-export function buildCozyRoom25D(width: number, depth: number, mood: Mood = COZY_MOOD): Environment {
+/** Sprite for one particle kind and colour (64 px, drawn once). */
+function particleSprite(kind: ParticleSpec["kind"], color: string, owned: Owned[]): THREE.CanvasTexture {
+  return painted(64, 64, (g) => {
+    g.translate(32, 32);
+    g.fillStyle = color;
+    g.strokeStyle = color;
+    switch (kind) {
+      case "petal":
+        g.rotate(0.6);
+        g.beginPath();
+        g.moveTo(0, -24);
+        g.bezierCurveTo(20, -14, 18, 16, 0, 24);
+        g.bezierCurveTo(-18, 16, -20, -14, 0, -24);
+        g.fill();
+        g.fillStyle = "rgba(255,255,255,0.5)";
+        g.beginPath();
+        g.ellipse(-4, -6, 4, 10, 0.2, 0, Math.PI * 2);
+        g.fill();
+        break;
+      case "leaf":
+        g.rotate(-0.5);
+        g.beginPath();
+        g.moveTo(0, -26);
+        g.quadraticCurveTo(22, 0, 0, 26);
+        g.quadraticCurveTo(-22, 0, 0, -26);
+        g.fill();
+        g.strokeStyle = "rgba(255,255,255,0.55)";
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(0, -20);
+        g.lineTo(0, 22);
+        g.stroke();
+        break;
+      case "bubble":
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(0, 0, 24, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = "rgba(255,255,255,0.18)";
+        g.fill();
+        g.fillStyle = "rgba(255,255,255,0.9)";
+        g.beginPath();
+        g.ellipse(-9, -10, 6, 4, -0.6, 0, Math.PI * 2);
+        g.fill();
+        break;
+      case "snow":
+        g.lineWidth = 4;
+        g.lineCap = "round";
+        for (let i = 0; i < 6; i++) {
+          g.rotate(Math.PI / 3);
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(0, -24);
+          g.moveTo(0, -14);
+          g.lineTo(7, -20);
+          g.moveTo(0, -14);
+          g.lineTo(-7, -20);
+          g.stroke();
+        }
+        break;
+      case "sprinkle":
+        g.rotate(0.8);
+        rr(g, -6, -20, 12, 40, 6);
+        g.fill();
+        break;
+      case "sparkle":
+      case "firefly": {
+        const r = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+        r.addColorStop(0, "rgba(255,255,255,1)");
+        r.addColorStop(0.25, color);
+        r.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = r;
+        g.fillRect(-32, -32, 64, 64);
+        if (kind === "sparkle") {
+          g.fillStyle = "#ffffff";
+          g.beginPath();
+          g.moveTo(0, -30);
+          g.quadraticCurveTo(3, -3, 30, 0);
+          g.quadraticCurveTo(3, 3, 0, 30);
+          g.quadraticCurveTo(-3, 3, -30, 0);
+          g.quadraticCurveTo(-3, -3, 0, -30);
+          g.fill();
+        }
+        break;
+      }
+    }
+  }, owned);
+}
+
+/** The room's drifting particles: one point cloud per colour, wrapped round inside their box. */
+function buildParticles(spec: ParticleSpec, width: number, depth: number, owned: Owned[]) {
+  const group = new THREE.Group();
+  group.name = `particles:${spec.kind}`;
+  const [x0, x1, y0, y1, z0, z1] = spec.box ?? [-0.5, 0.5, 0, 1, -0.5, 0.5];
+  const lo = new THREE.Vector3(x0 * width, y0 * WALL_H, z0 * depth);
+  const hi = new THREE.Vector3(x1 * width, y1 * WALL_H, z1 * depth);
+  let seed = 1234;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const clouds = spec.colors.map((color) => {
+    const n = Math.max(1, Math.round(spec.count / spec.colors.length));
+    const pos = new Float32Array(n * 3);
+    const phase = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = lo.x + rnd() * (hi.x - lo.x);
+      pos[i * 3 + 1] = lo.y + rnd() * (hi.y - lo.y);
+      pos[i * 3 + 2] = lo.z + rnd() * (hi.z - lo.z);
+      phase[i] = rnd() * Math.PI * 2;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    owned.push(geo);
+    const mat = new THREE.PointsMaterial({
+      map: particleSprite(spec.kind, color, owned),
+      size: spec.size,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      alphaTest: spec.glow ? 0 : 0.05,
+      blending: spec.glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    owned.push(mat);
+    const pts = new THREE.Points(geo, mat);
+    pts.renderOrder = 5;
+    pts.frustumCulled = false;
+    group.add(pts);
+    return { pos, phase, geo, mat };
+  });
+  const sway = spec.sway ?? 0.15;
+  const update = (dt: number, t: number) => {
+    clouds.forEach(({ pos, phase, geo, mat }, k) => {
+      for (let i = 0; i < phase.length; i++) {
+        const j = i * 3;
+        const speed = spec.fall * (0.7 + 0.6 * ((phase[i] * 7) % 1));
+        pos[j + 1] -= speed * dt;
+        pos[j] += Math.cos(t * 0.9 + phase[i]) * sway * dt;
+        pos[j + 2] += Math.sin(t * 0.7 + phase[i] * 1.3) * sway * 0.5 * dt;
+        if (pos[j + 1] < lo.y) pos[j + 1] = hi.y;
+        if (pos[j + 1] > hi.y) pos[j + 1] = lo.y;
+        if (pos[j] < lo.x) pos[j] = hi.x;
+        if (pos[j] > hi.x) pos[j] = lo.x;
+        if (pos[j + 2] < lo.z) pos[j + 2] = hi.z;
+        if (pos[j + 2] > hi.z) pos[j + 2] = lo.z;
+      }
+      geo.attributes.position.needsUpdate = true;
+      if (spec.glow) mat.opacity = 0.55 + 0.45 * Math.sin(t * 2.2 + k * 2.1);
+    });
+  };
+  return { group, update };
+}
+
+export function buildCozyRoom25D(width: number, depth: number, mood: Mood = COZY_MOOD, theme: RoomTheme = COZY_THEME): Environment {
   const owned: Owned[] = [];
   const object = new THREE.Group();
-  object.name = "environment:room.cozy.v2";
-  object.add(buildShell(width, depth, mood, owned));
+  object.name = theme === COZY_THEME ? "environment:room.cozy.v2" : `environment:room.${theme.id}.v2`;
+  object.add(buildShell(width, depth, mood, theme, owned));
+  const air = theme.particles ? buildParticles(theme.particles, width, depth, owned) : null;
+  if (air) object.add(air.group);
   return {
     kind: "room",
     object,
@@ -677,6 +871,7 @@ export function buildCozyRoom25D(width: number, depth: number, mood: Mood = COZY
     camera: COZY25_CAMERA,
     itemSpread: 1,
     itemProp: (sku: string) => cardProp(sku, owned),
+    update: air ? (dt, elapsed) => air.update(dt, elapsed) : undefined,
     dispose() {
       for (const o of owned) o.dispose();
     },

@@ -33,6 +33,11 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 - Two new wearable slots: `back` (wings and capes, one at a time) and `hand` (props held in the right
   hand that move with the arm). The hooded cape and bat wings moved to `back`.
 - Look picker: try-on chips grouped by set, with a "whole set" button that puts on one item per slot.
+- Nine new painted rooms (`render/rooms25d.ts`, notes in `docs/v2_rooms.md`), sold in the room picker:
+  Starlight Bedroom, Sakura Tea Room, Under the Sea, Candy Café, Snowy Cabin, Star Station, Wizard's
+  Library, Tết Home and Treehouse. Each has its own walls, window view, door and floor, plus something
+  drifting in the air (fireflies, petals, bubbles, sprinkles, snow, stardust, sparkles, leaves). They share
+  the starter room's layout, walking rules and furniture cards.
 - Motion library (`render/chibiMotion.ts`), shared by the preview and the room: 14 clips (wave, jump,
   hop, kick, offer, tilt, twirl, cheer, dance, shy, bow, clap, stretch with a yawn, glance) that ease in
   and out of the rest pose. They include eye glances, new shy and sleepy expressions, and a "zzz" emote.
