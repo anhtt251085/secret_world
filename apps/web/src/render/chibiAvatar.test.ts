@@ -198,6 +198,30 @@ describe("rich motions", () => {
     a.dispose();
   });
 
+  it("flutters bat wings, faster in the air", () => {
+    const a = make();
+    a.setOutfit(["wings_bat", "hat_pumpkin"]);
+    expect(a.outfit).toEqual(["hat_pumpkin", "wings_bat"]);
+    const wing = a.object.getObjectByName("wingL")!;
+    const swing = (frames: number) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < frames; i++) {
+        a.update(1 / 60);
+        lo = Math.min(lo, wing.rotation.z);
+        hi = Math.max(hi, wing.rotation.z);
+      }
+      return hi - lo;
+    };
+    const resting = swing(70);
+    a.playGesture("cheer");
+    const flying = swing(50);
+    expect(resting).toBeGreaterThan(0.05);
+    expect(flying).toBeGreaterThan(resting);
+    expect(a.object.getObjectByName("layer_wingL")!.renderOrder).toBeLessThan(a.object.getObjectByName("layer_hairBack")!.renderOrder);
+    a.dispose();
+  });
+
   it("plays idle routines and glances around when left alone", () => {
     const a = make();
     const clips = new Set<string>();

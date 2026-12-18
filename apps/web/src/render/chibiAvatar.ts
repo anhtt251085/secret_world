@@ -140,6 +140,8 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     ahoge: headPt(J.ahoge),
     tail: J.tail,
     cape: J.cape,
+    wingL: J.wingL,
+    wingR: J.wingR,
     legL: J.hipL,
     legR: J.hipR,
     body: [200, GROUND],
@@ -154,9 +156,9 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     for (const p of chibiPieces(look, "o", skus).pieces) if (!o.includes(p.bone)) o.push(p.bone);
     return o;
   };
-  // A card for every bone the look can show: bare-headed (ahoge) and caped (the cape).
+  // A card for every bone the look can show: bare-headed (ahoge), caped (the cape) and winged.
   const order: ChibiBone[] = stacking([]);
-  for (const b of stacking(["cape_hooded"])) if (!order.includes(b)) order.splice(order.indexOf("tail") + 1 || 1, 0, b);
+  for (const b of stacking(["cape_hooded", "wings_bat"])) if (!order.includes(b)) order.splice(order.indexOf("tail") + 1 || 1, 0, b);
   order.push("emote");
   type Card = { pivot: THREE.Group; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; order: number; z: number };
   const piece = {} as Partial<Record<ChibiBone, Card>>;
@@ -614,6 +616,11 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
         capeCard.pivot.rotation.z = sway * 0.3;
         capeCard.pivot.scale.x = 1 + Math.abs(flap) * 0.18 + (walking ? 0.05 + Math.sin(t * 7) * 0.02 : 0);
       }
+      // Bat wings flutter gently, and fast in the air.
+      const airborne = up > 0.012;
+      const wing = Math.sin(t * (airborne ? 22 : 6)) * (airborne ? 0.3 : 0.12) + flap * 0.25;
+      rot("wingL", -wing);
+      rot("wingR", wing);
       rot("ahoge", springs.ahoge.step(-headTilt * 2 - flap * 1.4, dt));
       const happyTail = (gestureFace?.[0] ?? emotion?.expression) === "joy";
       rot("tail", springs.tail.step(Math.sin(t * (walking || happyTail ? 7 : 1.7)) * (walking || happyTail ? 0.3 : 0.15), dt));

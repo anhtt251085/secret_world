@@ -76,6 +76,14 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForTimeout(800);
   await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-magic.png") });
   step("chibi preview wears the magic set: witch dress, witch hat, hooded cape");
+  // The Halloween set swaps the hat and the accessory: pumpkin hat for the witch hat, bat wings for the cape.
+  for (const sku of ["hat_pumpkin", "wings_bat"]) await page.locator(`[data-testid=try-on] [data-sku=${sku}]`).click();
+  const spooky = await page.locator("[data-testid=try-on] [aria-pressed=true]").evaluateAll((els) => els.map((e) => e.dataset.sku).sort());
+  assert.deepEqual(spooky, ["dress_witch", "hat_pumpkin", "wings_bat"]);
+  await page.waitForSelector("[data-testid=look-preview] svg [data-layer=wingL]");
+  await page.waitForTimeout(800);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-halloween.png") });
+  step("chibi preview wears the Halloween set: pumpkin hat and bat wings");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();

@@ -16,6 +16,8 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   floor, furniture and toys as painted cut-out cards, and one fixed three-quarter view (zoom only).
   Walking rules are the same as v1. The neon districts are still the v1 3D city.
 - Lively poses: a wink, leg kicks on hops, a hand held out (preview reactions and room idle poses).
+- The "halloween" set: little bat wings on their own bones (they flutter, and flap fast in the air)
+  and a round pumpkin hat with a curly stem and a tiny smile.
 - Motion library (`render/chibiMotion.ts`), shared by the preview and the room: 14 clips (wave, jump,
   hop, kick, offer, tilt, twirl, cheer, dance, shy, bow, clap, stretch with a yawn, glance) that ease in
   and out of the rest pose. They include eye glances, new shy and sleepy expressions, and a "zzz" emote.

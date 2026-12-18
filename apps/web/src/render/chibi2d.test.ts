@@ -131,6 +131,24 @@ describe("v2 chibi renderer", () => {
       }
   });
 
+  it("draws the Halloween set: bat wings behind everything and a pumpkin hat", () => {
+    const look = toChibi({ species: "cat", tuft: "curl" }, { hair: "long" });
+    const pieces = (o: string[]) => chibiPieces(look, "x", o).pieces;
+    const skus = (catalog.items as { sku: string; collection?: string }[]).filter((i) => i.collection === "halloween").map((i) => i.sku);
+    expect(skus.sort()).toEqual(["hat_pumpkin", "wings_bat"]);
+    for (const sku of skus) expect(WEARABLES_CHIBI).toContain(sku);
+    const winged = pieces(["wings_bat"]).map((x) => x.bone);
+    expect(winged.slice(0, 2).sort()).toEqual(["wingL", "wingR"]); // drawn first, behind the hair
+    for (const b of winged) expect(CHIBI_BONES).toContain(b);
+    const hat = pieces(["hat_pumpkin"]);
+    expect(hat.find((x) => x.id === "hat")!.svg).toContain("#ff9b3d");
+    expect(hat.map((x) => x.id)).not.toContain("ahoge");
+    // A pumpkin hat keeps the cape's hood down.
+    expect(pieces(["hat_pumpkin", "cape_hooded"]).map((x) => x.id)).not.toContain("hood");
+    for (const species of ["cat", "bunny", "bear", "dog"] as const)
+      expect(wellFormed(decodeURIComponent(chibiDataUrl(toChibi({ species }), ["wings_bat", "hat_pumpkin", "dress_witch"]).split(",")[1])), species).toBe(true);
+  });
+
   it("makes well-formed standalone SVG for every part, wearable and expression", () => {
     const outfit = ["tee_white", "skirt_pleated", "hat_straw", "glasses_round", "sneakers_canvas"];
     for (const p of parts) {

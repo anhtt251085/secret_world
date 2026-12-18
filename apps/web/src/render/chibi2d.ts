@@ -46,6 +46,8 @@ export interface Face {
 }
 
 export type ChibiBone =
+  | "wingL"
+  | "wingR"
   | "hairBack"
   | "lockL"
   | "lockR"
@@ -65,7 +67,7 @@ export type ChibiBone =
   | "emote";
 
 /** Draw order, back to front. Hair and ears belong to the head; locks and the ahoge swing on springs. */
-export const CHIBI_BONES: ChibiBone[] = ["hairBack", "lockL", "lockR", "cape", "tail", "legL", "legR", "body", "armL", "head", "face", "earL", "earR", "hairFront", "ahoge", "armR", "emote"];
+export const CHIBI_BONES: ChibiBone[] = ["wingL", "wingR", "hairBack", "lockL", "lockR", "cape", "tail", "legL", "legR", "body", "armL", "head", "face", "earL", "earR", "hairFront", "ahoge", "armR", "emote"];
 
 /** Bones that turn with the head. */
 export const HEAD_GROUP = new Set<ChibiBone>(["head", "face", "earL", "earR", "hairFront", "ahoge"]);
@@ -187,6 +189,9 @@ export function chibiJoints(look: ChibiLook) {
     tail: [212, 334 + up] as const,
     /** Where the cape hangs from (it flares and sways about this point). */
     cape: [200, 262 + up] as const,
+    /** Bat wing roots on the back (they flap about these points). */
+    wingL: [184, 300 + up] as const,
+    wingR: [216, 300 + up] as const,
     earL: [ear[0], ear[1]] as const,
     earR: [400 - ear[0], ear[1]] as const,
     ahoge: [204, 58] as const,
@@ -287,7 +292,8 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   const witch = wear.has("dress_witch");
   const witchHat = wear.has("hat_witch");
   const cape = wear.has("cape_hooded");
-  const hoodUp = cape && !witchHat && !wear.has("hat_straw");
+  const pumpkin = wear.has("hat_pumpkin");
+  const hoodUp = cape && !witchHat && !pumpkin && !wear.has("hat_straw");
   const CAPE = "#5b74c4";
   const capeD = shade(CAPE, -0.2);
   const capeL = line(CAPE);
@@ -344,7 +350,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   add("earR", "earR", mirrorX(earSvg));
 
   // ---- front hair: bangs with cel shading and a shine ring, face-framing side locks ----------------
-  const hat = wear.has("hat_straw") || witchHat || hoodUp;
+  const hat = wear.has("hat_straw") || witchHat || pumpkin || hoodUp;
   const sideLen = look.hair === "short" ? 270 : look.hair === "bob" ? 318 : 336;
   const side = `<path d="M90 138C70 196 66 262 82 ${sideLen}L90 ${sideLen - 16}L98 ${sideLen + 4}C104 ${sideLen - 50} 110 230 122 176Z" ${H} ${S(hol)}/><path d="M92 170C84 220 84 262 90 ${sideLen - 30}" fill="none" stroke="${hd}" stroke-width="4" opacity=".55"/>`;
   const cuts = VALLEYS(bangPts)
@@ -397,6 +403,17 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
       "hat",
       "hairFront",
       `<g transform="rotate(-6 200 96)"><path d="M136 98C150 44 176 4 204 -36C222 -62 256 -70 278 -50C290 -40 298 -26 302 -8L292 -6C284 -24 270 -32 256 -30C244 0 252 52 266 98Z" fill="${W}" ${S(wl)}/><path d="M214 -30C232 -52 258 -54 274 -40" fill="none" stroke="${shade(W, 0.4)}" stroke-width="5" stroke-linecap="round" opacity=".8"/><path d="M160 60Q170 20 194 -14" fill="none" stroke="${shade(W, 0.3)}" stroke-width="6" stroke-linecap="round" opacity=".6"/><path d="M140 78Q200 64 262 78L266 96Q200 82 136 96Z" fill="#ff9f43" ${S(line("#ff9f43"), 2.5)}/><path d="M232 76l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7-5.5-4.5 7-.5z" fill="#ffd84d" ${S("#c9932a", 1.8)}/><ellipse cx="200" cy="100" rx="136" ry="24" fill="${W}" ${S(wl)}/><path d="M74 104Q200 124 326 104" fill="none" stroke="${shade(W, -0.25)}" stroke-width="3"/><path d="M110 92Q200 80 290 92" fill="none" stroke="${shade(W, 0.35)}" stroke-width="4" stroke-linecap="round" opacity=".6"/><path d="M298 -8V14" stroke="#c9932a" stroke-width="2"/><path d="M298 12l4.5 9 10 1.2-7.4 6.8 2 9.8-9.1-5-9.1 5 2-9.8-7.4-6.8 10-1.2z" fill="#ffd84d" ${S("#c9932a", 2)}/></g>`,
+    );
+  } else if (pumpkin) {
+    // A round pumpkin hat sitting a little askew: three lobes, a curly stem with a leaf, a tiny smile.
+    const O = "#ff9b3d";
+    const od = "#e8721c";
+    const ol = line(O);
+    const lobe = (cx: number, rx: number, fill: string) => `<ellipse cx="${cx}" cy="58" rx="${rx}" ry="50" fill="${fill}" ${S(ol)}/>`;
+    add(
+      "hat",
+      "hairFront",
+      `<g transform="rotate(-8 200 96)">${lobe(146, 56, od)}${lobe(254, 56, od)}${lobe(200, 60, O)}<path d="M120 40Q132 26 148 22" fill="none" stroke="#ffc98a" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="M176 30Q188 20 202 18" fill="none" stroke="#ffd9a8" stroke-width="7" stroke-linecap="round"/><path d="M150 100Q200 114 250 100L248 110Q200 122 152 110Z" fill="#6b3fa0" ${S(line("#6b3fa0"), 2.5)}/><path d="M184 66q6 -7 12 0M204 66q6 -7 12 0" fill="none" stroke="#7a3410" stroke-width="3.5" stroke-linecap="round"/><path d="M190 78q10 9 20 0" fill="none" stroke="#7a3410" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="180" cy="76" rx="7" ry="4" fill="#ff6f6f" opacity=".5"/><ellipse cx="222" cy="76" rx="7" ry="4" fill="#ff6f6f" opacity=".5"/><path d="M196 12Q194 -6 206 -16" fill="none" stroke="#5a7a2a" stroke-width="10" stroke-linecap="round"/><path d="M206 -6Q232 -24 246 -4Q226 4 206 -6Z" fill="#7cc35a" ${S(line("#7cc35a"), 2.5)}/><path d="M210 -6Q226 -10 240 -6" fill="none" stroke="#5a9a3a" stroke-width="2"/><path d="M190 -2q-14 -4 -12 -16q4 -8 10 -2" fill="none" stroke="#5a9a3a" stroke-width="3" stroke-linecap="round"/></g>`,
     );
   } else if (hat) {
     add(
@@ -515,6 +532,14 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
     bodySvg += `<g transform="translate(200 ${u(268)})"><path d="M-2 2L-12 30L-5 27L-1 34ZM2 2L12 30L5 27L1 34Z" fill="${LINING}" ${S(line(LINING), 2)}/><path d="M0 0L-18 -9Q-25 2 -18 11ZM0 0L18 -9Q25 2 18 11Z" fill="${LINING}" ${S(line(LINING), 2.5)}/><path d="M0 -8l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffd84d" ${S("#c9932a", 2)}/></g>`;
   }
   add("body", "body", bodySvg);
+  if (wear.has("wings_bat")) {
+    // Little bat wings behind everything: scalloped edges, finger ribs, a soft lilac membrane.
+    const W = "#4e2d72";
+    const wl = line(W);
+    const wing = `<g transform="translate(0 ${n(J.up)}) rotate(14 184 300)"><path d="M184 298C164 266 110 248 52 254Q70 278 68 318Q86 310 100 334Q118 316 140 332Q158 314 182 318Z" fill="${W}" ${S(wl)}/><path d="M176 300C156 278 116 266 72 266Q82 286 80 310Q94 306 104 322Q120 310 138 320Q154 308 172 310Z" fill="#8d63c4" opacity=".55"/><path d="M182 302L58 258M180 306Q122 300 72 314M180 310Q140 316 104 330" fill="none" stroke="${shade(W, -0.25)}" stroke-width="3" stroke-linecap="round"/><path d="M172 288C150 272 112 262 70 262" fill="none" stroke="#b896e8" stroke-width="3.5" stroke-linecap="round" opacity=".8"/><path d="M118 284c-4 -6 -12 -2 -8 4l8 7l8 -7c4 -6 -4 -10 -8 -4z" fill="#ff8fb8"/></g>`;
+    add("wingL", "wingL", wing);
+    add("wingR", "wingR", mirrorX(wing));
+  }
   if (cape) {
     // The cape hangs behind the body and legs: lining inside, the outside turned out at the front edges.
     const top0 = u(258);
@@ -560,7 +585,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
 
   // Draw order: back hair and locks, tail, legs, body, left arm, the head group (as built above), right arm.
   const rank = (b: ChibiBone) =>
-    HEAD_GROUP.has(b) ? 5 : ({ hairBack: 0, lockL: 0, lockR: 0, cape: 0.5, tail: 1, legL: 2, legR: 2, body: 3, armL: 4, armR: 6, emote: 7 } as Record<string, number>)[b];
+    HEAD_GROUP.has(b) ? 5 : ({ wingL: -1, wingR: -1, hairBack: 0, lockL: 0, lockR: 0, cape: 0.5, tail: 1, legL: 2, legR: 2, body: 3, armL: 4, armR: 6, emote: 7 } as Record<string, number>)[b];
   const pieces = out
     .map((x, i) => ({ x, i }))
     .sort((a, b) => rank(a.x.bone) - rank(b.x.bone) || a.i - b.i)
@@ -783,6 +808,8 @@ export const WEARABLES_CHIBI = [
   "dress_witch",
   "hat_witch",
   "cape_hooded",
+  "wings_bat",
+  "hat_pumpkin",
 ];
 
 /** A damped spring: hair, ears, tail and the ahoge lag behind the head and settle (anime follow-through). */
@@ -927,6 +954,10 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     const capeSwing = springs.cape.step(-headTilt * 0.25 + Math.abs(bounce) * 0.02, dt);
     const [cx, cy] = J.cape;
     set("cape", `rotate(${n(-headTilt * 0.15 + hair * 0.2)} ${cx} ${cy}) translate(${cx} ${cy}) scale(${n(1 + Math.max(0, capeSwing) * 0.12)} 1) translate(${-cx} ${-cy})`);
+    // Bat wings flutter gently, and fast while the body is in the air.
+    const flutter = still ? 0 : Math.sin(t * 6) * 7 + (lift > 2 ? Math.sin(t * 24) * 16 : 0) + bounce * 0.15;
+    set("wingL", `rotate(${n(flutter)} ${J.wingL[0]} ${J.wingL[1]})`);
+    set("wingR", `rotate(${n(-flutter)} ${J.wingR[0]} ${J.wingR[1]})`);
     set("armL", `rotate(${n(armL - 10)})`);
     set("armR", `rotate(${n(armR + 10)})`);
     // A raised or crossing left arm comes in front of the hair and head (the right arm always is).
