@@ -23,6 +23,8 @@ class Slot(StrEnum):
     bottom = "bottom"
     shoes = "shoes"
     accessory = "accessory"
+    back = "back"
+    hand = "hand"
     furniture = "furniture"
     activity = "activity"
     environment = "environment"
@@ -45,7 +47,9 @@ class Socket(StrEnum):
     collar = "collar"
 
 
-WEARABLE_SLOTS = frozenset({Slot.head, Slot.face, Slot.top, Slot.bottom, Slot.shoes, Slot.accessory})
+WEARABLE_SLOTS = frozenset(
+    {Slot.head, Slot.face, Slot.top, Slot.bottom, Slot.shoes, Slot.accessory, Slot.back, Slot.hand}
+)
 PLACEABLE_SLOTS = frozenset({Slot.furniture, Slot.activity})
 
 

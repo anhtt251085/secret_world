@@ -141,6 +141,8 @@ export interface CatalogItem {
   description: string | null;
   starter: boolean;
   price: { currency: string; amount_minor: number } | null;
+  /** The set an item belongs to ("magic", "fairy", ...), if any. */
+  collection?: string | null;
 }
 
 export interface RoomOut {

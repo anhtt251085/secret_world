@@ -21,6 +21,26 @@ export function toggleTryOn(current: readonly string[], item: CatalogItem, all: 
   return [...current.filter((s) => !sameSlot.has(s)), item.sku];
 }
 
+/** The order sets are shown in; a set not listed here comes after these. */
+export const SET_ORDER = ["basics", "cozy", "summer", "magic", "halloween", "little_devil", "fairy", "angel", "matsuri", "vn_festival", "seaside", "winter", "royal"];
+
+/** Clothes grouped by collection (items keep their order within a set); items without one are "basics". */
+export function groupByCollection(items: readonly CatalogItem[]): [string, CatalogItem[]][] {
+  const groups = new Map<string, CatalogItem[]>();
+  for (const i of items) {
+    const key = i.collection ?? "basics";
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  }
+  const rank = (c: string) => (SET_ORDER.includes(c) ? SET_ORDER.indexOf(c) : SET_ORDER.length);
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b));
+}
+
+/** A whole set, one item per slot (the first of each slot wins). */
+export function wearSet(items: readonly CatalogItem[]): string[] {
+  const seen = new Set<string>();
+  return items.filter((i) => !seen.has(i.slot) && seen.add(i.slot)).map((i) => i.sku);
+}
+
 /**
  * Three looks assembled from approved parts for the chosen species. A style word steers the choice and
  * "shuffle" asks for three more. Assembly is free and deterministic, so nothing is generated or paid for.
@@ -166,19 +186,34 @@ export function LookPicker({
         title={t(view === "3d" ? "look.drag" : "look.tap")}
       />
       {clothes.length > 0 && (
-        <div className="row try-on" data-testid="try-on">
+        <div className="try-on" data-testid="try-on">
           <span className="hint">{t("look.tryOn")}</span>
-          {clothes.map((i) => (
-            <button
-              key={i.sku}
-              type="button"
-              data-sku={i.sku}
-              aria-pressed={tryOn.includes(i.sku)}
-              className={tryOn.includes(i.sku) ? "chip on" : "chip"}
-              onClick={() => setTryOn((cur) => toggleTryOn(cur, i, clothes))}
-            >
-              {i.name}
-            </button>
+          {groupByCollection(clothes).map(([collection, items]) => (
+            <div key={collection} className="row try-set" data-collection={collection}>
+              <span className="set-name">{t(`collection.${collection}` as MessageKey)}</span>
+              {items.map((i) => (
+                <button
+                  key={i.sku}
+                  type="button"
+                  data-sku={i.sku}
+                  aria-pressed={tryOn.includes(i.sku)}
+                  className={tryOn.includes(i.sku) ? "chip on" : "chip"}
+                  onClick={() => setTryOn((cur) => toggleTryOn(cur, i, clothes))}
+                >
+                  {i.name}
+                </button>
+              ))}
+              {collection !== "basics" && items.length > 1 && (
+                <button
+                  type="button"
+                  className="chip set"
+                  data-set={collection}
+                  onClick={() => setTryOn(wearSet(items))}
+                >
+                  ✨ {t("look.wholeSet")}
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}

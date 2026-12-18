@@ -111,3 +111,27 @@ async def test_checkout_idempotency(client):
     a = (await client.post("/v1/checkout", headers=H("alice"), json=payload)).json()
     b = (await client.post("/v1/checkout", headers=H("alice"), json=payload)).json()
     assert a["order"]["id"] == b["order"]["id"] and b["replayed"] is True
+
+
+async def test_wings_and_props_equip_on_the_back_and_hand_slots(client):
+    ch = await onboard(client, "mai", locale="vi", country="VN")
+    cat = (await client.get("/v1/catalog", headers=H("mai", "vi"))).json()
+    lantern = next(i for i in cat["items"] if i["sku"] == "lantern_star")
+    assert lantern["name"] == "Đèn ông sao" and lantern["collection"] == "vn_festival"
+    owned = {}
+    for sku in ("wings_fairy", "lantern_star", "cape_royal"):
+        co = await _buy(client, "mai", sku)
+        await client.post(f"/v1/dev/payments/fake/{co['order']['id']}/pay", headers=H("mai"))
+    for i in (await client.get("/v1/inventory", headers=H("mai"))).json()["items"]:
+        owned[i["sku"]] = i["id"]
+    url = f"/v1/characters/{ch['id']}/equipment"
+    r = await client.put(f"{url}/back", headers=H("mai"), json={"entitlement_id": owned["wings_fairy"]})
+    assert r.json()["slots"]["back"]["sku"] == "wings_fairy"
+    r = await client.put(f"{url}/hand", headers=H("mai"), json={"entitlement_id": owned["lantern_star"]})
+    assert r.json()["slots"]["hand"]["sku"] == "lantern_star"
+    # One item per slot: the royal cape replaces the wings on the back.
+    r = await client.put(f"{url}/back", headers=H("mai"), json={"entitlement_id": owned["cape_royal"]})
+    slots = r.json()["slots"]
+    assert slots["back"]["sku"] == "cape_royal" and slots["hand"]["sku"] == "lantern_star"
+    r = await client.put(f"{url}/hand", headers=H("mai"), json={"entitlement_id": owned["cape_royal"]})
+    assert r.json()["error"]["code"] == "item_slot_mismatch"

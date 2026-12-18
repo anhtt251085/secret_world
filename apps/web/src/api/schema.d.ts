@@ -1378,7 +1378,7 @@ export interface components {
          * Slot
          * @enum {string}
          */
-        Slot: "head" | "face" | "top" | "bottom" | "shoes" | "accessory" | "furniture" | "activity" | "environment";
+        Slot: "head" | "face" | "top" | "bottom" | "shoes" | "accessory" | "back" | "hand" | "furniture" | "activity" | "environment";
         /**
          * Socket
          * @enum {string}

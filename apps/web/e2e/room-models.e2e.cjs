@@ -84,6 +84,19 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForTimeout(800);
   await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-halloween.png") });
   step("chibi preview wears the Halloween set: pumpkin hat and bat wings");
+  // Whole sets in one tap, one item per slot: the fairy garden, then Tết & Mid-Autumn.
+  const onNow = async () => (await page.locator("[data-testid=try-on] [aria-pressed=true]").evaluateAll((els) => els.map((e) => e.dataset.sku))).sort();
+  await page.locator("[data-testid=try-on] [data-set=fairy]").click();
+  assert.deepEqual(await onNow(), ["crown_flower", "dress_fairy", "mask_fairy", "shoes_petal", "wand_star", "wings_fairy"]);
+  await page.waitForFunction(() => (document.querySelector("[data-testid=look-preview] svg")?.getAttribute("data-wearing") ?? "").includes("wings_fairy"));
+  await page.waitForTimeout(800);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-fairy.png") });
+  step("chibi preview wears the whole fairy set from one tap");
+  await page.locator("[data-testid=try-on] [data-set=vn_festival]").click();
+  assert.deepEqual(await onNow(), ["ao_dai", "envelope_lixi", "hat_nonla"]);
+  await page.waitForTimeout(800);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-vn.png") });
+  step("chibi preview wears the Tết set: áo dài, nón lá and a lucky envelope");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();

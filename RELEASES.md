@@ -18,6 +18,21 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 - Lively poses: a wink, leg kicks on hops, a hand held out (preview reactions and room idle poses).
 - The "halloween" set: little bat wings on their own bones (they flutter, and flap fast in the air)
   and a round pumpkin hat with a curly stem and a tiny smile.
+- The wardrobe (`render/chibiWardrobe.ts`, design brief in `docs/v2_wardrobe.md`): 31 new items in
+  eight sets, each with a hero colour and a silhouette that reads at a glance:
+  - Little Devil: soft horns, spiky wings with a cherry lining, a black heart dress, a heart lollipop.
+  - Fairy Garden: rainbow see-through wings, a butterfly mask (eyes stay visible), a flower crown, a
+    petal dress, a star wand, petal slippers, star face stickers.
+  - Angel: a floating halo, feathered wings, a cream dress with gold trim.
+  - Summer Festival: a yukata (left over right) with an obi bow, a fox mask worn on the side of the
+    head, a goldfish uchiwa fan, geta.
+  - Tết & Mid-Autumn: a red áo dài over white trousers, a nón lá, a lucky red envelope, a star lantern.
+  - Seaside: a sailor dress, a sailor cap, heart sunglasses.
+  - Cosy Winter: a pompom beanie, a knit scarf, fluffy boots, a mug of cocoa.
+  - Royal: a little tiara, a red cape with a fluffy trim.
+- Two new wearable slots: `back` (wings and capes, one at a time) and `hand` (props held in the right
+  hand that move with the arm). The hooded cape and bat wings moved to `back`.
+- Look picker: try-on chips grouped by set, with a "whole set" button that puts on one item per slot.
 - Motion library (`render/chibiMotion.ts`), shared by the preview and the room: 14 clips (wave, jump,
   hop, kick, offer, tilt, twirl, cheer, dance, shy, bow, clap, stretch with a yawn, glance) that ease in
   and out of the rest pose. They include eye glances, new shy and sleepy expressions, and a "zzz" emote.

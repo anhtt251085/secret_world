@@ -17,6 +17,7 @@ import {
   WEARABLES_CHIBI,
 } from "./chibi2d";
 import catalog from "../../../../assets/catalog/catalog_v1.json";
+import { CAPES, DRESS_STYLES, FACEWEAR, HANDHELD, HEADWEAR, NECKWEAR, SHOES, WARDROBE_SKUS, WINGS } from "./chibiWardrobe";
 
 const base = { species: "cat", parts: {}, palette: {} };
 const parts = lib.parts as { part_id: string; slot: string; species: string[] }[];
@@ -147,6 +148,68 @@ describe("v2 chibi renderer", () => {
     expect(pieces(["hat_pumpkin", "cape_hooded"]).map((x) => x.id)).not.toContain("hood");
     for (const species of ["cat", "bunny", "bear", "dog"] as const)
       expect(wellFormed(decodeURIComponent(chibiDataUrl(toChibi({ species }), ["wings_bat", "hat_pumpkin", "dress_witch"]).split(",")[1])), species).toBe(true);
+  });
+
+  it("draws the whole wardrobe: every set item is in the catalog, on its slot and well-formed", () => {
+    type Item = { sku: string; slot: string; collection?: string };
+    const items = catalog.items as Item[];
+    const bySku = new Map(items.map((i) => [i.sku, i]));
+    const slotOf: Record<string, string[]> = {
+      top: Object.keys(DRESS_STYLES),
+      back: [...Object.keys(WINGS), ...Object.keys(CAPES)],
+      head: Object.keys(HEADWEAR),
+      face: Object.keys(FACEWEAR),
+      hand: Object.keys(HANDHELD),
+      shoes: Object.keys(SHOES),
+      accessory: Object.keys(NECKWEAR),
+    };
+    for (const [slot, skus] of Object.entries(slotOf))
+      for (const sku of skus) {
+        expect(bySku.get(sku)?.slot, sku).toBe(slot);
+        expect(bySku.get(sku)?.collection, sku).toBeTruthy();
+        expect(WEARABLES_CHIBI).toContain(sku);
+      }
+    expect(WARDROBE_SKUS.length).toBeGreaterThanOrEqual(30);
+    // Every catalog wearable has a drawing in the chibi (furniture, activities and environments aside).
+    const wearable = new Set(["head", "face", "top", "bottom", "shoes", "accessory", "back", "hand"]);
+    for (const i of items) if (wearable.has(i.slot)) expect(WEARABLES_CHIBI, i.sku).toContain(i.sku);
+
+    const look = toChibi({ species: "cat", tuft: "curl" }, { hair: "twintails" });
+    const pieces = (o: string[]) => chibiPieces(look, "x", o).pieces;
+    const svgOf = (o: string[], id: string) => pieces(o).find((x) => x.id === id)?.svg ?? "";
+    const base = pieces([]);
+    for (const sku of WARDROBE_SKUS) {
+      const worn = pieces([sku]);
+      // Each item changes the drawing, and every piece is on a known bone.
+      expect(JSON.stringify(worn), sku).not.toBe(JSON.stringify(base));
+      for (const x of worn) expect(CHIBI_BONES).toContain(x.bone);
+      for (const species of ["cat", "bunny", "bear", "dog"] as const)
+        expect(wellFormed(decodeURIComponent(chibiDataUrl(toChibi({ species }), [sku]).split(",")[1])), `${sku} ${species}`).toBe(true);
+    }
+    // Dresses carry their own colours and win over a tee; wings sit on the wing bones; capes behind the legs.
+    expect(svgOf(["dress_devil"], "body")).toContain("#2f2536");
+    expect(svgOf(["yukata", "tee_white"], "body")).toBe(svgOf(["yukata"], "body"));
+    expect(svgOf(["yukata"], "body")).toContain("#e8364f"); // the obi
+    expect(svgOf(["ao_dai"], "legL")).toContain("#ffffff"); // trousers under the áo dài
+    for (const w of Object.keys(WINGS)) expect(pieces([w]).slice(0, 2).map((x) => x.bone).sort(), w).toEqual(["wingL", "wingR"]);
+    const royal = pieces(["cape_royal"]).map((x) => x.bone);
+    expect(royal.indexOf("cape")).toBeLessThan(royal.indexOf("legL"));
+    expect(pieces(["cape_royal"]).map((x) => x.id)).not.toContain("hood"); // no hood on a royal cape
+    // Hats hide the ahoge and keep the ears in front; bands (halo, horns) keep the ahoge.
+    for (const h of Object.keys(HEADWEAR)) {
+      const ids = pieces([h]).map((x) => x.id);
+      if (HEADWEAR[h].kind === "hat") {
+        expect(ids, h).not.toContain("ahoge");
+        expect(ids.indexOf("earL"), h).toBeGreaterThan(ids.indexOf("hat"));
+      } else expect(ids, h).toContain("headband");
+    }
+    // Any head item keeps the hooded cape's hood down.
+    expect(pieces(["cape_hooded", "halo"]).map((x) => x.id)).not.toContain("hood");
+    // Hand props go in the right hand, so they move with the arm.
+    expect(svgOf(["wand_star"], "armR").length).toBeGreaterThan(svgOf([], "armR").length);
+    expect(svgOf(["wand_star"], "armL")).toBe(svgOf([], "armL"));
+    // A face item never covers the eye openings with an opaque fill (the mask has holes).
+    expect(svgOf(["mask_fairy"], "faceItem")).toContain("evenodd");
   });
 
   it("makes well-formed standalone SVG for every part, wearable and expression", () => {
