@@ -52,6 +52,9 @@ describe("v2 chibi renderer", () => {
     const faces = new Set(EXPRESSIONS.map((expression) => chibiMarkup(look, "x", [], { expression })));
     expect(faces.size).toBe(EXPRESSIONS.length);
     expect(chibiMarkup(look, "x", [], { blink: true })).not.toBe(chibiMarkup(look, "x"));
+    const wink = chibiMarkup(look, "x", [], { wink: true });
+    expect(wink).not.toBe(chibiMarkup(look, "x"));
+    expect(wink).not.toBe(chibiMarkup(look, "x", [], { blink: true }));
     expect(chibiMarkup(look, "x", [], { talk: true, expression: "calm" })).not.toBe(chibiMarkup(look, "x", [], { expression: "calm" }));
     const emotes = new Set(EMOTES.map((emote) => chibiMarkup(look, "x", [], {}, { emote })));
     expect(emotes.size).toBe(EMOTES.length);

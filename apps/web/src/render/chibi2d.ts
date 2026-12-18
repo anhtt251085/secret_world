@@ -38,6 +38,8 @@ export interface Face {
   expression?: Expression;
   blink?: boolean;
   talk?: boolean;
+  /** The character's left eye (on the viewer's right) closes in a playful wink. */
+  wink?: boolean;
 }
 
 export type ChibiBone =
@@ -296,7 +298,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   add("head", "head", `${neck}<path d="${FACE}" fill="${sk}" ${S(sol)}/>${foreheadShadow}`);
 
   // ---- face -----------------------------------------------------------------------------------------
-  add("face", "face", drawFace(look, p, face.expression ?? "neutral", !!face.blink, !!face.talk));
+  add("face", "face", drawFace(look, p, face.expression ?? "neutral", !!face.blink, !!face.talk, !!face.wink));
 
   // ---- animal ears ----------------------------------------------------------------------------------
   const style = earStyle(look);
@@ -487,11 +489,10 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
 }
 
 /** Eyes, brows, nose, mouth and cheeks for one expression (head space). */
-function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, talk: boolean): string {
+function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, talk: boolean, wink = false): string {
   const ek = 1 + 0.4 * clamp1(look.morphs.eye_size);
   const cr = clamp1(look.morphs.cheek_roundness);
   const lash = mix(look.eyeColor, "#1c0a16", 0.72);
-  const closed = blink || expr === "joy" || expr === "calm";
   const darkI = mix(look.eyeColor, "#0a0410", 0.75);
   // One eye in local coordinates with its outer corner at -x; the right eye is mirrored.
   const eye = ([x, y]: [number, number], i: number) => {
@@ -499,8 +500,13 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
     const big = expr === "curious" && i === 1 ? 1.08 : 1;
     const tilt = expr === "sadness" ? -9 : expr === "surprise" ? 0 : 0;
     const g = (s: string) => `<g transform="translate(${x} ${y}) ${mirror} scale(${n(ek * big)}) rotate(${tilt})">${s}</g>`;
+    if (wink && i === 1 && expr !== "dizzy")
+      return g(
+        `<path d="M-26 6Q0 -20 26 6" fill="none" stroke="${lash}" stroke-width="7" stroke-linecap="round"/><path d="M-24 0l-11 -5M-22 8l-10 4" stroke="${lash}" stroke-width="3.5" stroke-linecap="round"/>`,
+      );
     if (expr === "dizzy")
       return g(`<path d="M0 0m-2 0a2 2 0 1 1 4 0a7 7 0 1 1 -14 0a12 12 0 1 1 24 0a17 17 0 1 1 -34 0" fill="none" stroke="${lash}" stroke-width="3.5" stroke-linecap="round"/>`);
+    const closed = (blink && !wink) || expr === "joy" || expr === "calm";
     if (closed) {
       if (expr === "joy" && !blink) return g(`<path d="M-26 10Q0 -24 26 10" fill="none" stroke="${lash}" stroke-width="7" stroke-linecap="round"/><path d="M-24 4l-10 -4" stroke="${lash}" stroke-width="4" stroke-linecap="round"/>`);
       return g(
@@ -582,6 +588,7 @@ function drawFace(look: ChibiLook, p: string, expr: Expression, blink: boolean, 
   if (expr === "curious") mouth = `<ellipse cx="205" cy="267" rx="4" ry="4.5" fill="${MOUTH}"/>`;
   if (expr === "calm") mouth = MOUTHS.smile;
   if (expr === "dizzy") mouth = `<path d="M187 268q4.3 -6 8.6 0t8.6 0t8.6 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if (wink && (expr === "neutral" || expr === "curious")) mouth = smileOpen(10, 12);
   if (talk && expr !== "joy" && expr !== "surprise") mouth = smileOpen(8, 12);
   const showBrows = expr !== "joy" && expr !== "calm";
   return `${cheeks}${EYES.map(eye).join("")}${showBrows ? EYES.map(brow).join("") : ""}${nose}${mouth}`;
@@ -674,15 +681,17 @@ export const WEARABLES_CHIBI = ["tee_white", "hoodie_mint", "skirt_pleated", "ha
 interface Reaction {
   expression: Expression;
   emote: Emote;
-  motion: "wave" | "jump" | "tilt" | "hop";
+  motion: "wave" | "jump" | "tilt" | "hop" | "kick" | "offer";
+  wink?: boolean;
   seconds: number;
 }
 const REACTIONS: Reaction[] = [
-  { expression: "joy", emote: "sparkle", motion: "wave", seconds: 1.8 },
+  { expression: "neutral", emote: "sparkle", motion: "wave", seconds: 1.8, wink: true },
   { expression: "surprise", emote: "exclaim", motion: "jump", seconds: 1.3 },
+  { expression: "joy", emote: "heart", motion: "kick", seconds: 1.7 },
+  { expression: "neutral", emote: "note", motion: "offer", seconds: 1.9, wink: true },
   { expression: "curious", emote: "question", motion: "tilt", seconds: 1.6 },
   { expression: "joy", emote: "heart", motion: "hop", seconds: 1.6 },
-  { expression: "calm", emote: "note", motion: "tilt", seconds: 1.8 },
 ];
 
 /** A damped spring: hair, ears, tail and the ahoge lag behind the head and settle (anime follow-through). */
@@ -780,6 +789,7 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     face.expression = active?.expression ?? "neutral";
     face.emote = active ? active.emote : null;
     face.blink = blinking;
+    face.wink = !!active?.wink && w > 0.25 && w < active.seconds - 0.2;
     draw();
 
     const breathe = still ? 0 : Math.sin(t * 2.2);
@@ -790,6 +800,8 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     let headTilt = still ? 0 : Math.sin(t * 1.1) * 2;
     let armR = -10 - breathe * 2;
     let armL = 10 + breathe * 2;
+    let legL = 0;
+    let legR = 0;
     if (active && !still) {
       const p = w / active.seconds;
       if (active.motion === "jump" || active.motion === "hop") {
@@ -811,9 +823,24 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
         }
         armL = active.motion === "jump" ? 70 : 40;
         armR = active.motion === "jump" ? -70 : -40;
+        if (active.motion === "hop") legR = -36 * Math.max(0, Math.sin(((p * 2) % 1) * Math.PI)); // a little skip kick
       } else if (active.motion === "wave") {
-        armR = -150 + Math.sin(w * 13) * 22;
+        armR = -95 + Math.sin(w * 13) * 20;
+        armL = 70; // the other hand held out
         headTilt = 6;
+      } else if (active.motion === "kick") {
+        // Stand on one leg and kick the other up and out, arms out for balance.
+        const e = Math.min(1, w * 4, (active.seconds - w) * 4);
+        legR = -48 * e;
+        armL = 10 + 40 * e;
+        armR = -10 - 60 * e;
+        headTilt = -8 * e;
+        sx = 1 - 0.02 * e;
+      } else if (active.motion === "offer") {
+        // Hold a hand out, palm up, with a little head tilt.
+        const e = Math.min(1, w * 4, (active.seconds - w) * 4);
+        armL = 10 + 72 * e;
+        headTilt = 8 * e;
       } else {
         headTilt = 14 * Math.sin(Math.min(1, p * 4) * Math.PI * 0.5);
         armL = 30;
@@ -837,6 +864,8 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     set("ahoge", `rotate(${n(ah)} ${J.ahoge[0]} ${J.ahoge[1]})`);
     const tail = springs.tail.step((still ? 0 : Math.sin(t * 1.6) * 10) + (active?.expression === "joy" ? Math.sin(t * 12) * 14 : 0), dt);
     set("tail", `rotate(${n(tail)} ${J.tail[0]} ${J.tail[1]})`);
+    set("legL", `rotate(${n(legL)} ${J.hipL[0]} ${J.hipL[1]})`);
+    set("legR", `rotate(${n(legR)} ${J.hipR[0]} ${J.hipR[1]})`);
     set("armL", `rotate(${n(armL - 10)})`);
     set("armR", `rotate(${n(armR + 10)})`);
     if (face.emote) set("emote", `translate(0 ${n(still ? 0 : -Math.min(1, w * 3) * 10)})`);

@@ -43,10 +43,28 @@ const GESTURE_FACE: Record<string, [Expression, Emote | null]> = {
   nod: ["calm", null],
 };
 
+/** Cute poses the character strikes now and then while standing still. */
+export type IdlePose = "wink" | "kick" | "offer";
+export const IDLE_POSES: IdlePose[] = ["wink", "kick", "offer"];
+const POSE_SECONDS = 1.9;
+
 export interface ChibiAvatar extends Avatar {
   readonly outfit: string[];
   setOutfit(skus: readonly string[]): void;
-  readonly faceState: { dizzy: boolean; expression: Expression; emote: Emote | null; blink: boolean; talk: boolean };
+  readonly faceState: {
+    dizzy: boolean;
+    expression: Expression;
+    emote: Emote | null;
+    blink: boolean;
+    talk: boolean;
+    wink: boolean;
+    /** Lively idle pose being played, if any. */
+    pose: IdlePose | null;
+    /** Which leg kicks up on hops (and in the kick pose). */
+    kick: "legL" | "legR" | null;
+    /** The hand held out (greeting, talking, the offer pose). */
+    handOut: boolean;
+  };
   /** Resolves once the first set of layers is painted. */
   readonly ready: Promise<void>;
 }
@@ -163,15 +181,15 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
   let build = 0;
   let disposed = false;
   let shownFace = "";
-  let wantFace = "neutral|0|0";
+  let wantFace = "neutral|0|0|0";
   let shownEmote: Emote | null = null;
 
-  const faceKey = (e: Expression, blink: boolean, talk: boolean) => `${e}|${blink ? 1 : 0}|${talk ? 1 : 0}`;
+  const faceKey = (e: Expression, blink: boolean, talk: boolean, wink: boolean) => `${e}|${blink ? 1 : 0}|${talk ? 1 : 0}|${wink ? 1 : 0}`;
   const faceTex = (key: string) => {
     let tex = faces.get(key);
     if (!tex) {
-      const [e, b, tk] = key.split("|");
-      tex = paint(chibiBoneSvg(look, ["face"], outfit, { expression: e as Expression, blink: b === "1", talk: tk === "1" }));
+      const [e, b, tk, w] = key.split("|");
+      tex = paint(chibiBoneSvg(look, ["face"], outfit, { expression: e as Expression, blink: b === "1", talk: tk === "1", wink: w === "1" }));
       faces.set(key, tex);
       tex.then((x) => owned.push(x)).catch(() => faces.delete(key));
     }
@@ -237,7 +255,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     });
     shownFace = "";
     // The common faces first; other expressions paint when first shown.
-    await Promise.all(["neutral|0|0", "neutral|1|0", "neutral|0|1"].map(faceTex));
+    await Promise.all(["neutral|0|0|0", "neutral|1|0|0", "neutral|0|1|0"].map(faceTex));
     showFace(wantFace);
   };
   const ready = repaint().catch((e) => console.warn(e));
@@ -259,7 +277,20 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
   const pos = new THREE.Vector3();
   const lastPos = new THREE.Vector3();
   const cam = new THREE.Vector3();
-  const state: ChibiAvatar["faceState"] = { dizzy: false, expression: "neutral", emote: null, blink: false, talk: false };
+  const state: ChibiAvatar["faceState"] = {
+    dizzy: false,
+    expression: "neutral",
+    emote: null,
+    blink: false,
+    talk: false,
+    wink: false,
+    pose: null,
+    kick: null,
+    handOut: false,
+  };
+  let pose: { name: IdlePose; t: number } | null = null;
+  let nextPose = 6 + Math.random() * 4;
+  let hopCount = 0;
   const springs = {
     earL: new Spring(130, 8),
     earR: new Spring(130, 8),
@@ -302,7 +333,9 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
           dizzyUntil = t + DIZZY_SECONDS;
         }
       }
+      if (name === "hop") hopCount++;
       gesture = { name, t: 0 };
+      pose = null;
       return "procedural";
     },
     speak(seconds) {
@@ -363,6 +396,25 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       }
       lift.rotation.z = walking ? Math.sin(walkPhase) * 0.045 : 0;
 
+      // Now and then, standing still, strike a cute pose (wink, leg kick, hand held out).
+      const idle = !walking && !gesture && !emotion && !state.dizzy && t >= talkUntil;
+      if (pose) {
+        pose.t += dt;
+        if (pose.t > POSE_SECONDS || !idle) pose = null;
+      } else if (idle && t > nextPose) {
+        pose = { name: IDLE_POSES[Math.floor(Math.random() * IDLE_POSES.length)], t: 0 };
+      }
+      if (!idle || pose) nextPose = Math.max(nextPose, t + 7 + Math.random() * 6);
+      let wink = false;
+      let kick: "legL" | "legR" | null = null;
+      let handOut = false;
+      const kickLeg = (b: "legL" | "legR", amount: number) => {
+        // Kick outward and up from the hip; the other leg takes the weight.
+        if (b === "legL") legL = -amount;
+        else legR = amount;
+        kick = b;
+      };
+
       // Gestures.
       let gestureFace: [Expression, Emote | null] | null = null;
       const front = (b: "armL" | "armR", on: boolean) => {
@@ -378,8 +430,12 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
         gestureFace = GESTURE_FACE[gesture.name] ?? null;
         switch (gesture.name) {
           case "wave":
-            armR = e * (2.3 + Math.sin(g * 14) * 0.35);
+            // Wave with one hand, hold the other out, and wink.
+            armR = e * (1.6 + Math.sin(g * 14) * 0.32);
+            armL = -1.25 * e;
+            handOut = true;
             headTilt = 0.12 * e;
+            wink = g > 0.2;
             front("armR", true);
             break;
           case "hop":
@@ -393,6 +449,8 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
             legL = -0.25 * h.lift;
             legR = 0.25 * h.lift;
             if (gesture.name === "startle") gestureFace = ["surprise", "exclaim"];
+            // A happy hop kicks one leg up (alternating legs), like a little skip.
+            else kickLeg(hopCount % 2 ? "legR" : "legL", 0.8 * Math.min(1, h.lift * 1.6));
             break;
           }
           case "nod":
@@ -413,6 +471,34 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
             front("armL", true);
             break;
         }
+      }
+      if (pose) {
+        const e = envelope(pose.t, POSE_SECONDS);
+        if (pose.name === "wink") {
+          wink = pose.t > 0.25 && pose.t < POSE_SECONDS - 0.25;
+          headTilt = 0.16 * e;
+          armR = 1.55 * e; // a hand raised beside the face
+          front("armR", true);
+          gestureFace = ["neutral", "sparkle"];
+        } else if (pose.name === "kick") {
+          kickLeg("legR", 0.75 * e);
+          headTilt = -0.12 * e;
+          armL = -0.7 * e;
+          armR = 0.5 * e;
+          lift.rotation.z = -0.05 * e;
+          gestureFace = ["joy", "heart"];
+        } else {
+          armL = -1.3 * e; // hand held out, palm up
+          handOut = true;
+          headTilt = 0.1 * e;
+          wink = pose.t > 0.5 && pose.t < 1.1;
+          gestureFace = ["neutral", "note"];
+        }
+      }
+      // Talking with a hand held out, like explaining something.
+      if (t < talkUntil && !gesture && !pose) {
+        armL = -1.0 + Math.sin(t * 3) * 0.08;
+        handOut = true;
       }
       if (state.dizzy) {
         headTilt = Math.sin(t * 9) * 0.16;
@@ -461,7 +547,13 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       state.emote = emote;
       state.blink = blink;
       state.talk = talking;
-      showFace(faceKey(expr, blink && (expr === "neutral" || expr === "surprise" || expr === "curious" || expr === "sadness"), talking));
+      state.wink = wink && !state.dizzy;
+      state.pose = pose?.name ?? null;
+      state.kick = kick;
+      state.handOut = handOut;
+      showFace(
+        faceKey(expr, blink && (expr === "neutral" || expr === "surprise" || expr === "curious" || expr === "sadness"), talking, state.wink),
+      );
       showEmote(emote);
       const em = P("emote")!.pivot;
       em.position.y = at(J.emote[0], J.emote[1]).y + Math.sin(t * 5) * 0.012;

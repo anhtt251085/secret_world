@@ -80,6 +80,61 @@ describe("chibi room avatar", () => {
   });
 });
 
+describe("lively poses", () => {
+  const make = () => createChibiAvatar(toChibi({ species: "cat" }, { hair: "twintails" }), { height: 1.15 });
+
+  it("winks and holds a hand out while waving", () => {
+    const a = make();
+    a.playGesture("wave");
+    for (let i = 0; i < 20; i++) a.update(1 / 30);
+    expect(a.faceState.wink).toBe(true);
+    expect(a.faceState.handOut).toBe(true);
+    expect(a.object.getObjectByName("armL")!.rotation.z).toBeLessThan(-0.5);
+    a.dispose();
+  });
+
+  it("kicks a leg up on hops, alternating legs", () => {
+    const a = make();
+    const kicks: string[] = [];
+    for (let hop = 0; hop < 2; hop++) {
+      a.playGesture("hop");
+      let kicked: string | null = null;
+      for (let i = 0; i < 24; i++) {
+        a.update(1 / 30);
+        kicked = a.faceState.kick ?? kicked;
+      }
+      kicks.push(kicked!);
+      for (let i = 0; i < 30; i++) a.update(0.1); // let the dizzy window pass
+    }
+    expect(kicks[0]).not.toBe(kicks[1]);
+    a.dispose();
+  });
+
+  it("holds a hand out while talking", () => {
+    const a = make();
+    a.speak(2);
+    a.update(0.1);
+    expect(a.faceState.handOut).toBe(true);
+    for (let i = 0; i < 25; i++) a.update(0.1);
+    expect(a.faceState.handOut).toBe(false);
+    a.dispose();
+  });
+
+  it("strikes cute idle poses when standing still, and none while busy", () => {
+    const a = make();
+    const seen = new Set<string>();
+    for (let i = 0; i < 1200; i++) {
+      a.update(0.1);
+      if (a.faceState.pose) seen.add(a.faceState.pose);
+    }
+    expect(seen.size).toBeGreaterThan(0);
+    a.playGesture("nod");
+    a.update(0.1);
+    expect(a.faceState.pose).toBeNull();
+    a.dispose();
+  });
+});
+
 describe("hop curve", () => {
   it("crouches first, stretches in the air and squashes on landing", () => {
     expect(hopCurve(0.1).sy).toBeLessThan(1);
