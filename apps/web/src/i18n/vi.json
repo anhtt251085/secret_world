@@ -62,5 +62,9 @@
   "style.cheeky": "Tinh nghịch",
   "style.fluffy": "Bông xù",
   "look.drag": "Kéo để xoay",
-  "look.tryOn": "Mặc thử (chỉ xem trước):"
+  "look.tryOn": "Mặc thử (chỉ xem trước):",
+  "look.view": "Kiểu xem trước",
+  "look.view2d": "2D",
+  "look.view3d": "3D",
+  "look.tap": "Chạm để vẫy tay"
 }

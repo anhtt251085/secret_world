@@ -2,7 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiClient, CatalogItem, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
 import { WEARABLE_SKUS } from "../render/animal";
+import { createLayeredStage } from "../render/layered2d";
 import { createTurntable, type Turntable } from "../render/turntable";
+
+/** Both previews draw a saved look the same way; the picker can switch between them. */
+type Stage = Pick<Turntable, "show" | "wear" | "snapshot" | "dispose">;
+export type LookView = "2d" | "3d";
+const VIEW_KEY = "tla.lookView";
+function savedView(): LookView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "3d" ? "3d" : "2d";
+  } catch {
+    return "2d";
+  }
+}
 
 /** Style words the assembler understands (the part library's vocabulary, a friendly subset). */
 export const STYLE_WORDS = ["cute", "sleepy", "sporty", "elegant", "cheeky", "fluffy"] as const;
@@ -38,28 +51,38 @@ export function LookPicker({
   const [thumbs, setThumbs] = useState<(string | null)[]>([]);
   const [clothes, setClothes] = useState<CatalogItem[]>([]);
   const [tryOn, setTryOn] = useState<string[]>([]);
+  const [view, setView] = useState<LookView>(savedView);
   const stage = useRef<HTMLDivElement>(null);
-  const table = useRef<Turntable | null>(null);
+  const table = useRef<Stage | null>(null);
+  const current = useRef({ value, tryOn });
+  current.current = { value, tryOn };
 
-  // One turntable (one WebGL context) for the live preview and the thumbnails.
+  // One preview for the live look and the thumbnails: 2D layers, or a 3D turntable (one WebGL context).
   useEffect(() => {
     if (!stage.current) return;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     try {
-      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      table.current = createTurntable(stage.current, { reducedMotion });
+      table.current = view === "2d" ? createLayeredStage(stage.current, { reducedMotion }) : createTurntable(stage.current, { reducedMotion });
+      table.current.wear(current.current.tryOn);
+      table.current.show(current.current.value);
     } catch (e) {
-      console.warn("3D preview unavailable; showing colour swatches", e);
+      console.warn("preview unavailable; showing colour swatches", e);
+    }
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* the choice is just not remembered */
     }
     return () => {
       table.current?.dispose();
       table.current = null;
     };
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     const tt = table.current;
     setThumbs(tt ? looks.map((dna) => tt.snapshot(dna)) : []);
-  }, [looks]);
+  }, [looks, view]);
 
   useEffect(() => {
     table.current?.show(value);
@@ -110,7 +133,28 @@ export function LookPicker({
           </button>
         ))}
       </div>
-      <div className="turntable" ref={stage} data-testid="look-preview" title={t("look.drag")} />
+      <div className="row view-switch" role="group" aria-label={t("look.view")}>
+        {(["2d", "3d"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            data-view={v}
+            aria-pressed={view === v}
+            className={view === v ? "chip on" : "chip"}
+            onClick={() => setView(v)}
+          >
+            {t(v === "2d" ? "look.view2d" : "look.view3d")}
+          </button>
+        ))}
+      </div>
+      <div
+        key={view}
+        className={view === "2d" ? "turntable layered" : "turntable"}
+        ref={stage}
+        data-testid="look-preview"
+        data-view={view}
+        title={t(view === "2d" ? "look.tap" : "look.drag")}
+      />
       {clothes.length > 0 && (
         <div className="row try-on" data-testid="try-on">
           <span className="hint">{t("look.tryOn")}</span>

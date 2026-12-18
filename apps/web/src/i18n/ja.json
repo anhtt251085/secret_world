@@ -62,5 +62,9 @@
   "style.cheeky": "いたずらっぽい",
   "style.fluffy": "ふわふわ",
   "look.drag": "ドラッグで回転",
-  "look.tryOn": "試着（プレビューのみ）："
+  "look.tryOn": "試着（プレビューのみ）：",
+  "look.view": "プレビューの表示",
+  "look.view2d": "2D",
+  "look.view3d": "3D",
+  "look.tap": "タップで手をふるよ"
 }

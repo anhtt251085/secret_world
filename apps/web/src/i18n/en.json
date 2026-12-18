@@ -62,5 +62,9 @@
   "style.cheeky": "Cheeky",
   "style.fluffy": "Fluffy",
   "look.drag": "Drag to turn",
-  "look.tryOn": "Try on (preview only):"
+  "look.tryOn": "Try on (preview only):",
+  "look.view": "Preview style",
+  "look.view2d": "2D",
+  "look.view3d": "3D",
+  "look.tap": "Tap to wave"
 }
