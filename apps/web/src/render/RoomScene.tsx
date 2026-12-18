@@ -325,7 +325,7 @@ export function RoomScene({
           ? createAnimalAvatar(look, { height: 0.95 })
           : view === "2d"
             ? create2DAvatar(toLook2D(look), { height: 0.95 })
-            : createChibiAvatar((appearance?.dna ? dnaChibi(appearance.dna) : null) ?? toChibi(look), { height: 0.95 });
+            : createChibiAvatar((appearance?.dna ? dnaChibi(appearance.dna) : null) ?? toChibi(look), { height: 1.15 });
       animal.setOutfit(outfitRef.current);
       setWearing(animal.outfit.sort().join(","));
       setAvatar(animal);

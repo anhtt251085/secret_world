@@ -21,6 +21,7 @@ import {
   type Expression,
   GROUND,
   HEAD_GROUP,
+  headPoint,
   Spring,
   WEARABLES_CHIBI,
 } from "./chibi2d";
@@ -70,8 +71,6 @@ function paint(svg: string): Promise<THREE.Texture> {
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const envelope = (k: number, total: number) => Math.min(smooth(k / 0.2), smooth((total - k) / 0.3));
-const clamp1 = (v: number | undefined) => Math.max(-1, Math.min(1, v ?? 0));
-const HEAD_SCALE = { default: [1, 1], round: [0.97, 1.02], bean: [1.08, 0.94] } as const;
 
 /** Squash and stretch of a hop: crouch (anticipation), stretch in the air, squash on landing. */
 export function hopCurve(p: number): { lift: number; sx: number; sy: number } {
@@ -94,9 +93,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
   const k = height / (GROUND - J.headTop); // world metres per drawing unit
   const at = (x: number, y: number) => new THREE.Vector2((x - 200) * k, (GROUND - y) * k);
   // Head-local points (ears, ahoge, locks) in drawing space, after the head's own shape transform.
-  const hs = HEAD_SCALE[look.head];
-  const hx = hs[0] * (1 + 0.16 * clamp1(look.morphs.head_width));
-  const headPt = (p: readonly number[]) => [200 + (p[0] - 200) * hx, 190 + (p[1] - 190) * hs[1] + J.up];
+  const headPt = (p: readonly number[]) => headPoint(look, p);
 
   const root = new THREE.Group();
   root.name = "avatar";
