@@ -14,7 +14,9 @@ import {
   SKIN_TONES,
   Spring,
   toChibi,
+  WEARABLES_CHIBI,
 } from "./chibi2d";
+import catalog from "../../../../assets/catalog/catalog_v1.json";
 
 const base = { species: "cat", parts: {}, palette: {} };
 const parts = lib.parts as { part_id: string; slot: string; species: string[] }[];
@@ -89,6 +91,44 @@ describe("v2 chibi renderer", () => {
     // Hanging ears go in front of the bangs.
     const lop = chibiPieces(toChibi({ species: "bunny", ears: "lop" }), "x").pieces.map((x) => x.bone);
     expect(lop.indexOf("earL")).toBeGreaterThan(lop.indexOf("hairFront"));
+  });
+
+  it("draws the magic set: witch dress and hat, and a hooded cape that leaves the ears out", () => {
+    const look = toChibi({ species: "cat", tuft: "curl" }, { hair: "twintails" });
+    const pieces = (o: string[]) => chibiPieces(look, "x", o).pieces;
+    const ids = (o: string[]) => pieces(o).map((x) => x.id);
+    const svgOf = (o: string[], id: string) => pieces(o).find((x) => x.id === id)?.svg ?? "";
+    // Every set item is in the catalog, and the chibi can draw it.
+    const skus = (catalog.items as { sku: string; collection?: string }[]).filter((i) => i.collection === "magic").map((i) => i.sku);
+    expect(skus.sort()).toEqual(["cape_hooded", "dress_witch", "hat_witch"]);
+    for (const sku of skus) expect(WEARABLES_CHIBI).toContain(sku);
+    // Witch hat: a hat layer, no ahoge, ears in front.
+    expect(ids(["hat_witch"])).toContain("hat");
+    expect(ids(["hat_witch"])).not.toContain("ahoge");
+    const hatOrder = pieces(["hat_witch"]).map((x) => x.id);
+    expect(hatOrder.indexOf("earL")).toBeGreaterThan(hatOrder.indexOf("hat"));
+    // Witch dress: its own purple, with stars, and it wins over a tee worn at the same time.
+    expect(svgOf(["dress_witch"], "body")).toContain("#6a4bb0");
+    expect(svgOf(["dress_witch"], "body")).toContain("#ffd84d");
+    expect(svgOf(["dress_witch", "tee_white"], "body")).toBe(svgOf(["dress_witch"], "body"));
+    // Hooded cape: a cape layer behind the legs, the hood up behind the head and its rim over the hair.
+    const cape = pieces(["cape_hooded"]);
+    const bones = cape.map((x) => x.bone);
+    expect(bones).toContain("cape");
+    expect(bones.indexOf("cape")).toBeLessThan(bones.indexOf("legL"));
+    expect(cape.find((x) => x.id === "hood")?.bone).toBe("hairBack");
+    const capeIds = cape.map((x) => x.id);
+    expect(capeIds.indexOf("earL")).toBeGreaterThan(capeIds.indexOf("hat"));
+    expect(capeIds).not.toContain("ahoge");
+    // With a hat on, the hood is down: no hood shell, and the hat is the witch hat.
+    const both = pieces(["cape_hooded", "hat_witch"]);
+    expect(both.map((x) => x.id)).not.toContain("hood");
+    expect(both.find((x) => x.id === "hat")!.svg).toContain("#5a3c9e");
+    for (const o of [["dress_witch", "hat_witch", "cape_hooded"], ["cape_hooded"], ["cape_hooded", "hoodie_mint", "skirt_pleated"]])
+      for (const species of ["cat", "bunny", "bear", "dog"] as const) {
+        const l = toChibi({ species }, { hair: "long" });
+        expect(wellFormed(decodeURIComponent(chibiDataUrl(l, o).split(",")[1])), `${species} ${o}`).toBe(true);
+      }
   });
 
   it("makes well-formed standalone SVG for every part, wearable and expression", () => {

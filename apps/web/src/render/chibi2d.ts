@@ -46,6 +46,7 @@ export type ChibiBone =
   | "hairBack"
   | "lockL"
   | "lockR"
+  | "cape"
   | "tail"
   | "legL"
   | "legR"
@@ -61,7 +62,7 @@ export type ChibiBone =
   | "emote";
 
 /** Draw order, back to front. Hair and ears belong to the head; locks and the ahoge swing on springs. */
-export const CHIBI_BONES: ChibiBone[] = ["hairBack", "lockL", "lockR", "tail", "legL", "legR", "body", "armL", "head", "face", "earL", "earR", "hairFront", "ahoge", "armR", "emote"];
+export const CHIBI_BONES: ChibiBone[] = ["hairBack", "lockL", "lockR", "cape", "tail", "legL", "legR", "body", "armL", "head", "face", "earL", "earR", "hairFront", "ahoge", "armR", "emote"];
 
 /** Bones that turn with the head. */
 export const HEAD_GROUP = new Set<ChibiBone>(["head", "face", "earL", "earR", "hairFront", "ahoge"]);
@@ -181,6 +182,8 @@ export function chibiJoints(look: ChibiLook) {
     shoulderL: [200 - 23 * bw, 268 + up] as const,
     shoulderR: [200 + 23 * bw, 268 + up] as const,
     tail: [212, 334 + up] as const,
+    /** Where the cape hangs from (it flares and sways about this point). */
+    cape: [200, 262 + up] as const,
     earL: [ear[0], ear[1]] as const,
     earR: [400 - ear[0], ear[1]] as const,
     ahoge: [204, 58] as const,
@@ -277,6 +280,23 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
     `<circle cx="${x}" cy="84" r="36" ${H} ${S(hol)}/><path d="M${x - 22} 78Q${x - 4} 56 ${x + 18} 72M${x - 18} 96Q${x + 4} 104 ${x + 22} 88" fill="none" stroke="${hd}" stroke-width="3"/><path d="M${x - 14} 66Q${x} 58 ${x + 12} 64" fill="none" stroke="${hl}" stroke-width="5" stroke-linecap="round" opacity=".8"/>`;
   add("hairBack", "hairBack", `${look.hair === "buns" ? bun(116) + bun(284) : ""}<path d="${backHair(len, hairFlare)}" fill="url(#${p}back)" ${S(hol)}/>`);
 
+  // ---- the "magic" set: witch dress and hat, hooded cape --------------------------------------------
+  const witch = wear.has("dress_witch");
+  const witchHat = wear.has("hat_witch");
+  const cape = wear.has("cape_hooded");
+  const hoodUp = cape && !witchHat && !wear.has("hat_straw");
+  const CAPE = "#5b74c4";
+  const capeD = shade(CAPE, -0.2);
+  const capeL = line(CAPE);
+  const LINING = "#ffd6e4";
+  // Hood up: the back of the hood sits behind the head (over the back hair); its rim frames the face later.
+  if (hoodUp)
+    add(
+      "hood",
+      "hairBack",
+      `<path d="M200 6C298 6 344 96 342 196C340 262 318 318 284 346L116 346C82 318 60 262 58 196C56 96 102 6 200 6Z" fill="${CAPE}" ${S(capeL)}/><path d="M200 30C282 30 318 110 316 200C314 258 296 300 270 326L130 326C104 300 86 258 84 200C82 110 118 30 200 30Z" fill="${shade(LINING, -0.12)}"/>`,
+    );
+
   const LOCK = "M98 114C40 146 20 250 34 350C44 420 38 480 24 536L40 518L48 540L60 514C80 452 86 392 78 324C70 250 84 176 118 132Z";
   const lockShade = `<path d="M84 160C60 230 58 320 66 400C70 440 64 490 54 520" fill="none" stroke="${hd}" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M92 150C78 200 76 250 80 290" fill="none" stroke="${hl}" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
   const tie = (x: number, y: number) =>
@@ -321,7 +341,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   add("earR", "earR", mirrorX(earSvg));
 
   // ---- front hair: bangs with cel shading and a shine ring, face-framing side locks ----------------
-  const hat = wear.has("hat_straw");
+  const hat = wear.has("hat_straw") || witchHat || hoodUp;
   const sideLen = look.hair === "short" ? 270 : look.hair === "bob" ? 318 : 336;
   const side = `<path d="M90 138C70 196 66 262 82 ${sideLen}L90 ${sideLen - 16}L98 ${sideLen + 4}C104 ${sideLen - 50} 110 230 122 176Z" ${H} ${S(hol)}/><path d="M92 170C84 220 84 262 90 ${sideLen - 30}" fill="none" stroke="${hd}" stroke-width="4" opacity=".55"/>`;
   const cuts = VALLEYS(bangPts)
@@ -357,13 +377,33 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
         : `<path d="M172 66L182 26L196 58L206 16L218 58L234 30L236 68Z" ${H} ${S(hol)}/>`,
     );
   }
-  if (hat) {
+  if (hoodUp) {
+    // The hood's rim over the crown, soft and fluffy at the edge, with a slit where each ear comes through.
+    const [ex, ey] = J.earL;
+    const slit = (x: number) => `<ellipse cx="${x}" cy="${n(Math.max(ey + 8, 40))}" rx="20" ry="9" fill="${capeD}" ${S(capeL, 2.5)}/>`;
+    add(
+      "hat",
+      "hairFront",
+      `<path d="M64 206C58 96 118 18 200 16C282 18 342 96 336 206L312 200C310 112 266 60 200 58C134 60 90 112 88 200Z" fill="${CAPE}" ${S(capeL)}/><path d="M90 200C92 114 136 64 200 62C264 64 308 114 310 200" fill="none" stroke="${line("#fff4e6")}" stroke-width="15" stroke-linecap="round"/><path d="M90 200C92 114 136 64 200 62C264 64 308 114 310 200" fill="none" stroke="#fff4e6" stroke-width="11" stroke-linecap="round"/><path d="M92 196C94 116 138 68 200 66C262 68 306 116 308 196" fill="none" stroke="#f1dcc6" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><path d="M120 50Q200 14 280 50" fill="none" stroke="${shade(CAPE, 0.35)}" stroke-width="6" stroke-linecap="round" opacity=".7"/>${hangingEars ? "" : slit(ex) + slit(400 - ex)}`,
+    );
+  } else if (witchHat) {
+    // A floppy pointed hat: the tip droops to one side and a little star charm hangs from it.
+    const W = "#5a3c9e";
+    const wl = line(W);
+    add(
+      "hat",
+      "hairFront",
+      `<g transform="rotate(-6 200 96)"><path d="M136 98C150 44 176 4 204 -36C222 -62 256 -70 278 -50C290 -40 298 -26 302 -8L292 -6C284 -24 270 -32 256 -30C244 0 252 52 266 98Z" fill="${W}" ${S(wl)}/><path d="M214 -30C232 -52 258 -54 274 -40" fill="none" stroke="${shade(W, 0.4)}" stroke-width="5" stroke-linecap="round" opacity=".8"/><path d="M160 60Q170 20 194 -14" fill="none" stroke="${shade(W, 0.3)}" stroke-width="6" stroke-linecap="round" opacity=".6"/><path d="M140 78Q200 64 262 78L266 96Q200 82 136 96Z" fill="#ff9f43" ${S(line("#ff9f43"), 2.5)}/><path d="M232 76l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7-5.5-4.5 7-.5z" fill="#ffd84d" ${S("#c9932a", 1.8)}/><ellipse cx="200" cy="100" rx="136" ry="24" fill="${W}" ${S(wl)}/><path d="M74 104Q200 124 326 104" fill="none" stroke="${shade(W, -0.25)}" stroke-width="3"/><path d="M110 92Q200 80 290 92" fill="none" stroke="${shade(W, 0.35)}" stroke-width="4" stroke-linecap="round" opacity=".6"/><path d="M298 -8V14" stroke="#c9932a" stroke-width="2"/><path d="M298 12l4.5 9 10 1.2-7.4 6.8 2 9.8-9.1-5-9.1 5 2-9.8-7.4-6.8 10-1.2z" fill="#ffd84d" ${S("#c9932a", 2)}/></g>`,
+    );
+  } else if (hat) {
     add(
       "hat",
       "hairFront",
       `<g transform="rotate(-7 200 92)"><path d="M130 98Q132 40 200 38Q268 40 270 98Z" fill="#f4d27a" ${S("#9a7430")}/><path d="M134 76Q200 66 266 76L268 92Q200 82 132 92Z" fill="${bowC}"/><ellipse cx="200" cy="100" rx="132" ry="26" fill="#f4d27a" ${S("#9a7430")}/><path d="M88 104Q200 122 312 104" fill="none" stroke="#d9b24f" stroke-width="3"/><path d="M156 50Q200 42 244 50" fill="none" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" opacity=".8"/>${tie(262, 84)}</g>`,
     );
-    // Ears poke out in front of the hat.
+  }
+  if (hat) {
+    // Ears poke out in front of the hat (or through the hood).
     const hatPiece = out.pop()!;
     const ears = out.filter((x) => x.bone === "earL" || x.bone === "earR");
     for (const e of ears) out.splice(out.indexOf(e), 1);
@@ -380,11 +420,18 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
   const bw = J.bw;
   const sx = (x: number) => n(200 + (x - 200) * bw);
   const u = (y: number) => n(y + J.up);
-  const dress = !wear.has("hoodie_mint") && !wear.has("tee_white");
-  const top = wear.has("hoodie_mint") ? "#7fe3c6" : wear.has("tee_white") ? "#fbfaf7" : look.outfitColor;
+  // One top at a time: the witch dress wins over a hoodie or tee worn with it.
+  const hoodie = !witch && wear.has("hoodie_mint");
+  const tee = !witch && wear.has("tee_white");
+  const dress = witch || (!hoodie && !tee);
+  const top = witch ? "#6a4bb0" : hoodie ? "#7fe3c6" : tee ? "#fbfaf7" : look.outfitColor;
   const topD = shade(top, -0.16);
   const tol = line(top);
-  const skirtC = wear.has("skirt_pleated") ? "#e5486f" : look.outfitColor;
+  const skirtC = witch ? top : wear.has("skirt_pleated") ? "#e5486f" : look.outfitColor;
+  // The witch dress has a lilac petticoat and an orange bow; other dresses keep white lace and the accent bow.
+  const lace = witch ? "#e6d8ff" : "#ffffff";
+  const laceL = line(witch ? "#c8b4f0" : "#f2d6de");
+  const bowD = witch ? "#ff9f43" : bowC;
   const shoe = wear.has("sneakers_canvas") ? "#ffffff" : mix(look.outfitColor, "#3a1424", 0.62);
 
   const legSvg = (x: number, s: number) => {
@@ -406,16 +453,27 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
 
   let bodySvg = "";
   // Hood (hoodie) sits behind the neck.
-  if (wear.has("hoodie_mint")) bodySvg += `<path d="M168 ${u(258)}Q200 ${u(240)} 232 ${u(258)}L226 ${u(276)}Q200 ${u(266)} 174 ${u(276)}Z" fill="${topD}" ${S(tol)}/>`;
+  // Hood down (a hat is on): it folds behind the neck.
+  if (cape && !hoodUp)
+    bodySvg += `<path d="M160 ${u(256)}Q200 ${u(234)} 240 ${u(256)}L232 ${u(280)}Q200 ${u(266)} 168 ${u(280)}Z" fill="${CAPE}" ${S(capeL)}/><path d="M174 ${u(262)}Q200 ${u(250)} 226 ${u(262)}" fill="none" stroke="${LINING}" stroke-width="5" stroke-linecap="round"/>`;
+  if (hoodie) bodySvg += `<path d="M168 ${u(258)}Q200 ${u(240)} 232 ${u(258)}L226 ${u(276)}Q200 ${u(266)} 174 ${u(276)}Z" fill="${topD}" ${S(tol)}/>`;
   // Bottoms.
   const flare = look.body === "round" ? 8 : 0;
-  if (dress && !wear.has("skirt_pleated")) {
+  if (dress && (witch || !wear.has("skirt_pleated"))) {
     const hem = u(376);
-    bodySvg += `<path d="M${sx(136 - flare)} ${hem}Q200 ${u(388)} ${sx(264 + flare)} ${hem}L${sx(268 + flare)} ${u(382)}Q200 ${u(396)} ${sx(132 - flare)} ${u(382)}Z" fill="#ffffff" ${S(line("#f2d6de"))}/>`;
-    bodySvg += `<path d="M${sx(134 - flare)} ${u(382)}` + Array.from({ length: 12 }, () => `q5.5 7 11 0`).join("") + `" fill="#ffffff" ${S(line("#f2d6de"), 2)}/>`;
+    bodySvg += `<path d="M${sx(136 - flare)} ${hem}Q200 ${u(388)} ${sx(264 + flare)} ${hem}L${sx(268 + flare)} ${u(382)}Q200 ${u(396)} ${sx(132 - flare)} ${u(382)}Z" fill="${lace}" ${S(laceL)}/>`;
+    bodySvg += `<path d="M${sx(134 - flare)} ${u(382)}` + Array.from({ length: 12 }, () => `q5.5 7 11 0`).join("") + `" fill="${lace}" ${S(laceL, 2)}/>`;
     bodySvg += `<path d="M${sx(174)} ${u(318)}Q200 ${u(312)} ${sx(226)} ${u(318)}C${sx(244)} ${u(336)} ${sx(258 + flare)} ${u(356)} ${sx(266 + flare)} ${hem}Q200 ${u(388)} ${sx(134 - flare)} ${hem}C${sx(142 - flare)} ${u(356)} ${sx(156)} ${u(336)} ${sx(174)} ${u(318)}Z" fill="${skirtC}" ${S(line(skirtC))}/>`;
     bodySvg += `<path d="M${sx(188)} ${u(326)}Q${sx(180)} ${u(352)} ${sx(168)} ${u(380)}M${sx(212)} ${u(326)}Q${sx(220)} ${u(352)} ${sx(232)} ${u(380)}M200 ${u(328)}V${u(384)}" fill="none" stroke="${shade(skirtC, -0.2)}" stroke-width="2.5" opacity=".7"/>`;
     bodySvg += `<path d="M${sx(226)} ${u(320)}C${sx(244)} ${u(338)} ${sx(258 + flare)} ${u(358)} ${sx(266 + flare)} ${hem}Q${sx(250)} ${u(382)} ${sx(236)} ${u(384)}C${sx(234)} ${u(356)} ${sx(228)} ${u(336)} ${sx(218)} ${u(322)}Z" fill="${shade(skirtC, -0.25)}" opacity=".35"/>`;
+    if (witch) {
+      // Pointed hem tips over the petticoat and a scatter of little stars and moons.
+      bodySvg += `<path d="M${sx(140 - flare)} ${u(372)}L${sx(152 - flare)} ${u(390)}L${sx(166)} ${u(378)}ZM${sx(260 + flare)} ${u(372)}L${sx(248 + flare)} ${u(390)}L${sx(234)} ${u(378)}ZM${sx(188)} ${u(382)}L200 ${u(396)}L${sx(212)} ${u(382)}Z" fill="${skirtC}" ${S(line(skirtC), 2.5)}/>`;
+      const star = (x: number, y: number, r: number) =>
+        `<path transform="translate(${sx(x)} ${u(y)}) scale(${r})" d="M0 -5l1.5 3.4 3.7.4-2.8 2.5.8 3.7-3.2-1.9-3.2 1.9.8-3.7-2.8-2.5 3.7-.4z" fill="#ffd84d"/>`;
+      bodySvg += star(170, 346, 1.1) + star(222, 338, 0.9) + star(244, 362, 1) + star(190, 368, 0.8) + star(158, 366, 0.7);
+      bodySvg += `<path d="M${sx(208)} ${u(358)}a6 6 0 1 0 6 8a5 5 0 1 1 -6 -8z" fill="#fff3b0"/>`;
+    }
   } else if (wear.has("skirt_pleated")) {
     bodySvg += `<path d="M${sx(172)} ${u(318)}L${sx(228)} ${u(318)}L${sx(258)} ${u(370)}Q200 ${u(380)} ${sx(142)} ${u(370)}Z" fill="${skirtC}" ${S(line(skirtC))}/>`;
     bodySvg += `<path d="M${sx(186)} ${u(320)}L${sx(170)} ${u(374)}M${sx(200)} ${u(320)}V${u(377)}M${sx(214)} ${u(320)}L${sx(230)} ${u(374)}M${sx(178)} ${u(340)}H${sx(222)}" fill="none" stroke="${shade(skirtC, -0.25)}" stroke-width="2.5"/><path d="M${sx(146)} ${u(362)}Q200 ${u(372)} ${sx(254)} ${u(362)}" fill="none" stroke="#ffffff" stroke-width="3" opacity=".7"/>`;
@@ -424,35 +482,54 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
     bodySvg += `<path d="M${sx(172)} ${u(316)}L${sx(228)} ${u(316)}L${sx(234)} ${u(350)}L${sx(206)} ${u(350)}L200 ${u(338)}L${sx(194)} ${u(350)}L${sx(166)} ${u(350)}Z" fill="${sh}" ${S(line(sh))}/>`;
   }
   // Tops.
-  if (wear.has("hoodie_mint")) {
+  if (hoodie) {
     bodySvg += `<path d="M${sx(176)} ${u(262)}Q200 ${u(256)} ${sx(224)} ${u(262)}L${sx(232)} ${u(330)}Q200 ${u(336)} ${sx(168)} ${u(330)}Z" fill="${top}" ${S(tol)}/>`;
     bodySvg += `<path d="M188 ${u(268)}v22M212 ${u(268)}v22" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="188" cy="${u(292)}" r="3" fill="#ffffff"/><circle cx="212" cy="${u(292)}" r="3" fill="#ffffff"/><path d="M${sx(180)} ${u(304)}H${sx(220)}L${sx(216)} ${u(322)}H${sx(184)}Z" fill="${topD}" ${S(tol, 2)}/>`;
-  } else if (wear.has("tee_white")) {
+  } else if (tee) {
     bodySvg += `<path d="M${sx(176)} ${u(262)}Q200 ${u(256)} ${sx(224)} ${u(262)}L${sx(228)} ${u(322)}Q200 ${u(326)} ${sx(172)} ${u(322)}Z" fill="${top}" ${S(line("#d9cfd2"))}/>`;
     bodySvg += `<path d="M190 ${u(262)}Q200 ${u(272)} 210 ${u(262)}" fill="none" stroke="#d9cfd2" stroke-width="3"/><path d="M200 ${u(282)}l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffcf4d" ${S("#c9932a", 2)}/>`;
   } else {
     // Dress bodice with a Peter Pan collar, a big bow, buttons and a waist ribbon.
     bodySvg += `<path d="M${sx(178)} ${u(262)}Q200 ${u(256)} ${sx(222)} ${u(262)}L${sx(226)} ${u(322)}Q200 ${u(326)} ${sx(174)} ${u(322)}Z" fill="${top}" ${S(tol)}/>`;
     bodySvg += `<path d="M${sx(220)} ${u(264)}L${sx(225)} ${u(320)}L${sx(212)} ${u(322)}Z" fill="${topD}" opacity=".6"/>`;
-    bodySvg += `<rect x="${sx(173)}" y="${u(314)}" width="${n(54 * bw)}" height="9" rx="4" fill="${bowC}" ${S(line(bowC), 2)}/>`;
-    bodySvg += `<circle cx="200" cy="${u(292)}" r="2.8" fill="#ffffff" ${S(tol, 1.5)}/><circle cx="200" cy="${u(304)}" r="2.8" fill="#ffffff" ${S(tol, 1.5)}/>`;
+    bodySvg += `<rect x="${sx(173)}" y="${u(314)}" width="${n(54 * bw)}" height="9" rx="4" fill="${bowD}" ${S(line(bowD), 2)}/>`;
+    const btn = witch ? "#ffd84d" : "#ffffff";
+    bodySvg += `<circle cx="200" cy="${u(292)}" r="2.8" fill="${btn}" ${S(tol, 1.5)}/><circle cx="200" cy="${u(304)}" r="2.8" fill="${btn}" ${S(tol, 1.5)}/>`;
   }
   // Collar and bow for every top but the hoodie.
-  if (!wear.has("hoodie_mint")) {
-    const collar = `<path d="M200 ${u(262)}Q186 ${u(258)} 176 ${u(262)}Q172 ${u(278)} 188 ${u(280)}Q198 ${u(278)} 200 ${u(266)}Z" fill="#ffffff" ${S(line("#e6d6dc"), 2.5)}/>`;
+  if (!hoodie) {
+    const collar = witch
+      ? `<path d="M200 ${u(262)}Q186 ${u(258)} 174 ${u(262)}L170 ${u(284)}L186 ${u(276)}Q198 ${u(276)} 200 ${u(266)}Z" fill="${lace}" ${S(laceL, 2.5)}/>`
+      : `<path d="M200 ${u(262)}Q186 ${u(258)} 176 ${u(262)}Q172 ${u(278)} 188 ${u(280)}Q198 ${u(278)} 200 ${u(266)}Z" fill="#ffffff" ${S(line("#e6d6dc"), 2.5)}/>`;
     bodySvg += collar + mirrorX(collar);
-    bodySvg += `<g transform="translate(200 ${u(270)})"><path d="M0 0L-20 -10Q-28 2 -20 12ZM0 0L20 -10Q28 2 20 12Z" fill="${bowC}" ${S(line(bowC), 2.5)}/><path d="M-3 3L-10 24L-4 22L0 28ZM3 3L10 24L4 22L0 28Z" fill="${bowC}" ${S(line(bowC), 2)}/><ellipse rx="6" ry="5.5" fill="${shade(bowC, -0.12)}" ${S(line(bowC), 2.5)}/><path d="M-16 -4Q-12 -6 -8 -3" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></g>`;
+    // The cape's clasp takes the place of the collar bow.
+    if (!cape)
+      bodySvg += `<g transform="translate(200 ${u(270)})"><path d="M0 0L-20 -10Q-28 2 -20 12ZM0 0L20 -10Q28 2 20 12Z" fill="${bowD}" ${S(line(bowD), 2.5)}/><path d="M-3 3L-10 24L-4 22L0 28ZM3 3L10 24L4 22L0 28Z" fill="${bowD}" ${S(line(bowD), 2)}/><ellipse rx="6" ry="5.5" fill="${shade(bowD, -0.12)}" ${S(line(bowD), 2.5)}/><path d="M-16 -4Q-12 -6 -8 -3" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></g>`;
+  }
+  if (cape) {
+    // Cape ties: a ribbon bow with a little gold star clasp at the throat, the ribbon tails hanging down.
+    bodySvg += `<path d="M${sx(178)} ${u(260)}Q200 ${u(270)} ${sx(222)} ${u(260)}" fill="none" stroke="${capeD}" stroke-width="7" stroke-linecap="round"/>`;
+    bodySvg += `<g transform="translate(200 ${u(268)})"><path d="M-2 2L-12 30L-5 27L-1 34ZM2 2L12 30L5 27L1 34Z" fill="${LINING}" ${S(line(LINING), 2)}/><path d="M0 0L-18 -9Q-25 2 -18 11ZM0 0L18 -9Q25 2 18 11Z" fill="${LINING}" ${S(line(LINING), 2.5)}/><path d="M0 -8l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffd84d" ${S("#c9932a", 2)}/></g>`;
   }
   add("body", "body", bodySvg);
+  if (cape) {
+    // The cape hangs behind the body and legs: lining inside, the outside turned out at the front edges.
+    const top0 = u(258);
+    const hemY = u(408);
+    const outer = `M${sx(170)} ${top0}Q200 ${u(250)} ${sx(230)} ${top0}C${sx(262)} ${u(290)} ${sx(284)} ${u(350)} ${sx(296)} ${hemY}Q200 ${u(424)} ${sx(104)} ${hemY}C${sx(116)} ${u(350)} ${sx(138)} ${u(290)} ${sx(170)} ${top0}Z`;
+    const edge = (k: number) =>
+      `<path d="M${sx(200 + k * 30)} ${top0}C${sx(200 + k * 62)} ${u(290)} ${sx(200 + k * 84)} ${u(350)} ${sx(200 + k * 96)} ${hemY}Q${sx(200 + k * 80)} ${u(414)} ${sx(200 + k * 62)} ${u(416)}C${sx(200 + k * 58)} ${u(350)} ${sx(200 + k * 46)} ${u(300)} ${sx(200 + k * 22)} ${u(264)}Z" fill="${CAPE}" ${S(capeL, 2.5)}/><path d="M${sx(200 + k * 50)} ${u(300)}C${sx(200 + k * 64)} ${u(340)} ${sx(200 + k * 74)} ${u(372)} ${sx(200 + k * 80)} ${u(404)}" fill="none" stroke="${shade(CAPE, 0.3)}" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+    add("cape", "cape", `<path d="${outer}" fill="${LINING}" ${S(capeL)}/><path d="M${sx(150)} ${u(330)}Q200 ${u(320)} ${sx(250)} ${u(330)}L${sx(270)} ${u(404)}Q200 ${u(416)} ${sx(130)} ${u(404)}Z" fill="${shade(LINING, -0.1)}" opacity=".6"/>${edge(-1)}${edge(1)}`);
+  }
 
   // Arms: puffy sleeves (or long hoodie sleeves), slim forearms, little mitten hands.
   const arm = (s: number) => {
     const hand = `<circle cx="0" cy="50" r="7.5" fill="${sk}" ${S(sol, 2)}/><ellipse cx="${s * 6}" cy="46" rx="3.2" ry="4.5" fill="${sk}" ${S(sol, 1.8)}/>`;
-    if (wear.has("hoodie_mint"))
+    if (hoodie)
       return `<rect x="-8.5" y="-6" width="17" height="48" rx="8" fill="${top}" ${S(tol, 2.5)}/><rect x="-8.5" y="36" width="17" height="7" rx="3" fill="${topD}" ${S(tol, 2)}/>${hand}`;
-    const sleeve = wear.has("tee_white")
+    const sleeve = tee
       ? `<path d="M-11 -6H11L12 16H-12Z" fill="${top}" ${S(line("#d9cfd2"), 2.5)}/>`
-      : `<ellipse cx="0" cy="6" rx="13" ry="13" fill="${top}" ${S(tol, 2.5)}/><ellipse cx="0" cy="17" rx="10" ry="4" fill="#ffffff" ${S(line("#e6d6dc"), 2)}/><path d="M${-s * 6} -2Q${-s * 2} 4 ${-s * 4} 12" fill="none" stroke="${topD}" stroke-width="2.5"/>`;
+      : `<ellipse cx="0" cy="6" rx="13" ry="13" fill="${top}" ${S(tol, 2.5)}/><ellipse cx="0" cy="17" rx="10" ry="4" fill="${lace}" ${S(witch ? laceL : line("#e6d6dc"), 2)}/><path d="M${-s * 6} -2Q${-s * 2} 4 ${-s * 4} 12" fill="none" stroke="${topD}" stroke-width="2.5"/>`;
     return `<rect x="-5" y="12" width="10" height="38" rx="5" fill="${sk}" ${S(sol, 2)}/>${sleeve}${hand}`;
   };
   add("armL", "armL", arm(-1));
@@ -480,7 +557,7 @@ export function chibiPieces(look: ChibiLook, p: string, outfit: readonly string[
 
   // Draw order: back hair and locks, tail, legs, body, left arm, the head group (as built above), right arm.
   const rank = (b: ChibiBone) =>
-    HEAD_GROUP.has(b) ? 5 : ({ hairBack: 0, lockL: 0, lockR: 0, tail: 1, legL: 2, legR: 2, body: 3, armL: 4, armR: 6, emote: 7 } as Record<string, number>)[b];
+    HEAD_GROUP.has(b) ? 5 : ({ hairBack: 0, lockL: 0, lockR: 0, cape: 0.5, tail: 1, legL: 2, legR: 2, body: 3, armL: 4, armR: 6, emote: 7 } as Record<string, number>)[b];
   const pieces = out
     .map((x, i) => ({ x, i }))
     .sort((a, b) => rank(a.x.bone) - rank(b.x.bone) || a.i - b.i)
@@ -676,7 +753,17 @@ export interface ChibiStage {
   dispose(): void;
 }
 
-export const WEARABLES_CHIBI = ["tee_white", "hoodie_mint", "skirt_pleated", "hat_straw", "glasses_round", "sneakers_canvas"];
+export const WEARABLES_CHIBI = [
+  "tee_white",
+  "hoodie_mint",
+  "skirt_pleated",
+  "hat_straw",
+  "glasses_round",
+  "sneakers_canvas",
+  "dress_witch",
+  "hat_witch",
+  "cape_hooded",
+];
 
 interface Reaction {
   expression: Expression;
@@ -734,7 +821,7 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
   const face: Face & { emote: Emote | null } = { expression: "neutral", blink: false, talk: false, emote: null };
   const t0 = performance.now();
   const still = !!opts.reducedMotion;
-  const springs = { neck: new Spring(60, 8), ear: new Spring(120, 7), hair: new Spring(50, 5), tail: new Spring(40, 4), ahoge: new Spring(140, 5) };
+  const springs = { neck: new Spring(60, 8), ear: new Spring(120, 7), hair: new Spring(50, 5), tail: new Spring(40, 4), ahoge: new Spring(140, 5), cape: new Spring(45, 5) };
 
   const draw = () => {
     const sig = look ? JSON.stringify([key, skin, outfit, face]) : "";
@@ -866,6 +953,10 @@ export function createChibiStage(host: HTMLElement, opts: { reducedMotion?: bool
     set("tail", `rotate(${n(tail)} ${J.tail[0]} ${J.tail[1]})`);
     set("legL", `rotate(${n(legL)} ${J.hipL[0]} ${J.hipL[1]})`);
     set("legR", `rotate(${n(legR)} ${J.hipR[0]} ${J.hipR[1]})`);
+    // The cape lags behind like the hair and flares out on a bounce or a jump.
+    const capeSwing = springs.cape.step(-headTilt * 0.25 + Math.abs(bounce) * 0.02, dt);
+    const [cx, cy] = J.cape;
+    set("cape", `rotate(${n(-headTilt * 0.15 + hair * 0.2)} ${cx} ${cy}) translate(${cx} ${cy}) scale(${n(1 + Math.max(0, capeSwing) * 0.12)} 1) translate(${-cx} ${-cy})`);
     set("armL", `rotate(${n(armL - 10)})`);
     set("armR", `rotate(${n(armR + 10)})`);
     if (face.emote) set("emote", `translate(0 ${n(still ? 0 : -Math.min(1, w * 3) * 10)})`);

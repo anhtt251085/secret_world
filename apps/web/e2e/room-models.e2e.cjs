@@ -66,6 +66,16 @@ const OUT = process.env.OUT_DIR ?? os.tmpdir();
   await page.waitForTimeout(1500);
   await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-chibi-tryon.png") });
   step("chibi preview wears the tried-on hat and hoodie");
+  // The magic set: one item per slot, so the witch dress and hat replace the hoodie and the straw hat.
+  for (const sku of ["dress_witch", "hat_witch", "cape_hooded"]) await page.locator(`[data-testid=try-on] [data-sku=${sku}]`).click();
+  const magic = await page.locator("[data-testid=try-on] [aria-pressed=true]").evaluateAll((els) => els.map((e) => e.dataset.sku).sort());
+  assert.deepEqual(magic, ["cape_hooded", "dress_witch", "hat_witch"]);
+  await page.waitForSelector("[data-testid=look-preview] svg [data-layer=cape]");
+  const worn = (await page.locator("[data-testid=look-preview] svg").getAttribute("data-wearing")).split(",").sort();
+  assert.deepEqual(worn, ["cape_hooded", "dress_witch", "hat_witch"]);
+  await page.waitForTimeout(800);
+  await page.locator(".looks").screenshot({ path: path.join(OUT, "e2e-looks-magic.png") });
+  step("chibi preview wears the magic set: witch dress, witch hat, hooded cape");
   await page.locator(".card > button").click();
 
   const t0 = Date.now();

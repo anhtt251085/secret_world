@@ -15,6 +15,11 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
 - World (`render/cozyRoom25d.ts`): the cozy starter room painted in 2.5D, with illustrated walls and
   floor, furniture and toys as painted cut-out cards, and one fixed three-quarter view (zoom only).
   Walking rules are the same as v1. The neon districts are still the v1 3D city.
+- Lively poses: a wink, leg kicks on hops, a hand held out (preview reactions and room idle poses).
+- The "magic" outfit set (catalog collection `magic`): the little witch dress (starry purple, lilac
+  petticoat), the floppy witch hat with a star charm, and a hooded cape on its own bone that sways and
+  flares. The hood goes up when no hat is worn and leaves openings for the animal ears; with a hat it
+  folds down behind the neck. v1 renderers do not draw these items and do not list them.
 - v1 for comparison: `?look=v1-2d` (layered animal) or `?look=v1-3d` (3D placeholder, 3D room).
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`

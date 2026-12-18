@@ -141,6 +141,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     earR: headPt(J.earR),
     ahoge: headPt(J.ahoge),
     tail: J.tail,
+    cape: J.cape,
     legL: J.hipL,
     legR: J.hipR,
     body: [200, GROUND],
@@ -148,9 +149,16 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     armR: J.shoulderR,
     emote: J.emote,
   };
-  // Cards in the drawing's back-to-front order (it depends on the look: hanging ears go over the bangs).
-  const order: ChibiBone[] = [];
-  for (const p of chibiPieces(look, "o").pieces) if (!order.includes(p.bone)) order.push(p.bone);
+  // Cards in the drawing's back-to-front order. It depends on the look (hanging ears go over the bangs) and on
+  // the outfit (ears come in front of a hat or a hood), so restack() re-sorts the cards when the outfit changes.
+  const stacking = (skus: readonly string[]) => {
+    const o: ChibiBone[] = [];
+    for (const p of chibiPieces(look, "o", skus).pieces) if (!o.includes(p.bone)) o.push(p.bone);
+    return o;
+  };
+  // A card for every bone the look can show: bare-headed (ahoge) and caped (the cape).
+  const order: ChibiBone[] = stacking([]);
+  for (const b of stacking(["cape_hooded"])) if (!order.includes(b)) order.splice(order.indexOf("tail") + 1 || 1, 0, b);
   order.push("emote");
   type Card = { pivot: THREE.Group; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; order: number; z: number };
   const piece = {} as Partial<Record<ChibiBone, Card>>;
@@ -173,6 +181,18 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
     piece[b] = { pivot, mesh, mat, order: 20 + i, z: i * 0.003 };
   });
   const P = (b: ChibiBone) => piece[b];
+  const restack = (skus: readonly string[]) => {
+    const now = stacking(skus).filter((b) => piece[b]);
+    const rest = order.filter((b) => !now.includes(b));
+    [...now, ...rest].forEach((b, i) => {
+      const c = piece[b]!;
+      c.order = 20 + i;
+      c.z = i * 0.003;
+      c.mesh.renderOrder = c.order;
+      c.pivot.position.z = c.z;
+    });
+  };
+  restack([]);
 
   let outfit: string[] = [];
   let owned: THREE.Texture[] = [];
@@ -313,6 +333,7 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       const next = skus.filter((s) => WEARABLES_CHIBI.includes(s)).sort();
       if (next.join() === outfit.join()) return;
       outfit = next;
+      restack(outfit);
       repaint().catch((e) => console.warn(e));
     },
     setEmotion(e) {
@@ -532,6 +553,12 @@ export function createChibiAvatar(look: ChibiLook, opts: { height?: number } = {
       const sway = springs.lock.step(-headTilt * 1.4 - lift.rotation.z * 1.5 + flap * 0.4 + Math.sin(t * 1.3) * 0.02, dt);
       rot("lockL", sway);
       rot("lockR", sway);
+      // The cape swings with the hair and flares out when the body bounces or walks.
+      const capeCard = P("cape");
+      if (capeCard) {
+        capeCard.pivot.rotation.z = sway * 0.3;
+        capeCard.pivot.scale.x = 1 + Math.abs(flap) * 0.18 + (walking ? 0.05 + Math.sin(t * 7) * 0.02 : 0);
+      }
       rot("ahoge", springs.ahoge.step(-headTilt * 2 - flap * 1.4, dt));
       const happyTail = (gestureFace?.[0] ?? emotion?.expression) === "joy";
       rot("tail", springs.tail.step(Math.sin(t * (walking || happyTail ? 7 : 1.7)) * (walking || happyTail ? 0.3 : 0.15), dt));

@@ -3,7 +3,7 @@ import type { ApiClient, CatalogItem, CharacterDNA } from "../api/client";
 import type { MessageKey } from "../i18n";
 import { WEARABLE_SKUS } from "../render/animal";
 import { createLayeredStage } from "../render/layered2d";
-import { createChibiStage, SKIN_TONES } from "../render/chibi2d";
+import { createChibiStage, SKIN_TONES, WEARABLES_CHIBI } from "../render/chibi2d";
 import { savedLookView } from "../state/lookView";
 import { createTurntable, type Turntable } from "../render/turntable";
 
@@ -98,12 +98,16 @@ export function LookPicker({
     let live = true;
     api
       .catalog()
-      .then((c) => live && setClothes(c.items.filter((i) => (WEARABLE_SKUS as readonly string[]).includes(i.sku))))
+      .then((c) => {
+        // The v2 chibi draws more clothes (the "magic" set) than the v1 renderers.
+        const drawn: readonly string[] = view === "chibi" ? WEARABLES_CHIBI : WEARABLE_SKUS;
+        if (live) setClothes(c.items.filter((i) => drawn.includes(i.sku)));
+      })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, view]);
 
   useEffect(() => {
     let live = true;

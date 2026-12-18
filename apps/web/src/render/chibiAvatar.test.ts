@@ -78,6 +78,20 @@ describe("chibi room avatar", () => {
     expect(v.y).toBeLessThan(1.25);
     a.dispose();
   });
+
+  it("wears the hooded cape on its own card, with the ears restacked in front of the hood", () => {
+    const a = make();
+    const card = (n: string) => a.object.getObjectByName(`layer_${n}`)!;
+    // Bare head: the bangs cover the ear roots.
+    expect(card("earL").renderOrder).toBeLessThan(card("hairFront").renderOrder);
+    a.setOutfit(["cape_hooded", "dress_witch"]);
+    expect(a.outfit).toEqual(["cape_hooded", "dress_witch"]);
+    expect(card("cape").renderOrder).toBeLessThan(card("legL").renderOrder);
+    expect(card("earL").renderOrder).toBeGreaterThan(card("hairFront").renderOrder);
+    a.setOutfit([]);
+    expect(card("earL").renderOrder).toBeLessThan(card("hairFront").renderOrder);
+    a.dispose();
+  });
 });
 
 describe("lively poses", () => {
