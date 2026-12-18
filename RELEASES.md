@@ -68,6 +68,9 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   "cute" pass), `chirp` (procedural babble) and `auto`. `GET .../messages/{turn}/voice` is metered by a daily
   character budget; the web plays the clip with lip flaps for its real length and falls back to the device
   voice. `make voice-models` fetches the pinned models.
+- A static Character Factory demo (`apps/web/factory.html`, `npm run build:factory`): the real look picker,
+  wardrobe try-on and chibi preview with no server. `scripts/build_factory_demo.py` records the assembled looks
+  (every species x style, 12 shuffle batches) and the catalogue from the real API into `var/factory-demo`.
 
 ## v1.0 (2026-12-18) — commit `b5a47f0`
 

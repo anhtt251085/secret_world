@@ -126,7 +126,7 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
 .looks .try-on { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
 .looks .try-set { flex-wrap: wrap; align-items: center; }
 .looks .try-set .set-name { font-size: 12px; font-weight: 700; opacity: 0.7; min-width: 92px; }
-.looks .chip.set { background: linear-gradient(90deg, #ffe3f1, #e8e0ff); }
+.looks .chip.set { background: linear-gradient(90deg, #ffe3f1, #e8e0ff); color: #8a3fc2; }
 .looks .look { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 12px; }
 .looks .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.15); }
 .looks .turntable { width: 220px; height: 220px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff 0 35%, #ffeef5 70%, #ffe0ec); cursor: grab; touch-action: none; overflow: hidden; }

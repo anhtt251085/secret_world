@@ -53,7 +53,8 @@ export function LookPicker({
   value,
   onChange,
 }: {
-  api: ApiClient;
+  /** Only these two calls are used, so a static demo can stand in for the API. */
+  api: Pick<ApiClient, "catalog" | "assembleLooks">;
   species: string;
   t: (k: MessageKey, p?: Record<string, string>) => string;
   value: CharacterDNA | null;

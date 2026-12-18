@@ -89,5 +89,9 @@
   "onboarding.voiceHear": "Hear it",
   "voice.sweet": "Sweet",
   "voice.bright": "Bright",
-  "voice.soft": "Soft"
+  "voice.soft": "Soft",
+  "demo.title": "Character Factory",
+  "demo.intro": "Pick an animal and a style, choose one of three looks, a skin tone, and try clothes on. Tap the character!",
+  "demo.note": "Demo: looks are assembled from approved parts, recorded from the real assembler. Chat, voice and making a character from a photo need the server.",
+  "demo.made": "Your character"
 }
