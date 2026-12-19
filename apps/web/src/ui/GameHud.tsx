@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { MessageKey } from "../i18n";
 import { levelFor, maxHearts, maxMana, PETS, petLevel, petSkills, SPELL_ORDER, SPELLS, spellsAt, STARS_TO_WIN, upgradeCost, type Upgrades, xpFor } from "../game/rules";
-import { useGame, type Toast } from "../game/store";
+import { useGame, type Controls, type Toast } from "../game/store";
 import { playSfx } from "../game/sfx";
 import { activeGame } from "../game/layer";
 import { HEART } from "../game/story";
@@ -19,13 +19,42 @@ function toastText(t: T, toast: Toast): string {
   return t(toast.key as MessageKey, p);
 }
 
+/** Full-screen play: the scene fills the screen (CSS), and the browser goes full screen where it lets a page. */
+let askedFullscreen = false;
+export function setFullscreen(on: boolean): void {
+  useGame.setState({ full: on });
+  if (typeof document === "undefined") return;
+  try {
+    if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      askedFullscreen = true;
+      document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => (askedFullscreen = false));
+    } else if (!on && document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => undefined);
+    }
+  } catch {
+    /* the page stays in its frame; the scene still fills it */
+  }
+}
+
+/** Where each spell sits on the thumb wheel: an arc around the big middle button, mirrored for the left hand. */
+export function wheelSpot(i: number, n: number, hand: Controls["hand"], radius = 120): CSSProperties {
+  const deg = n <= 1 ? 135 : 180 - (90 * i) / (n - 1); // from beside the thumb up to above it
+  const a = (deg * Math.PI) / 180;
+  // x < 0 is toward the middle of the screen (for the right hand); the wheel hangs from its corner.
+  const x = Math.round(Math.cos(a) * radius);
+  const y = Math.round(Math.sin(a) * radius);
+  return hand === "left" ? { transform: `translate(${-x}px, ${-y}px)` } : { transform: `translate(${x}px, ${-y}px)` };
+}
+
 /**
  * Sparkle Quest's HUD (the buttons act on the game running in the scene, see activeGame) over the scene: hearts, mana, level, score and rewards, the spell bar, the boss bar,
  * messages, the shop (upgrades and pets) and the help card. State comes from the game store.
  */
 export function GameHud({ t, world }: { t: T; world: boolean }) {
   const g = useGame();
-  const [panel, setPanel] = useState<"" | "shop" | "help" | "book">("");
+  const [panel, setPanel] = useState<"" | "shop" | "help" | "book" | "menu">("");
+  /** Phones: a "play full screen" card first (also the tap browsers need before sound and full screen). */
+  const [cover, setCover] = useState(() => useGame.getState().controls.touch && !useGame.getState().full);
   const [confirmReset, setConfirmReset] = useState(false);
   const [, tick] = useState(0);
   const p = g.progress;
@@ -43,17 +72,37 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
   const xpHi = xpFor(level + 1);
   const petLv = petLevel(p.upgrades);
   const skills = petSkills(petLv);
+  const c = g.controls;
+  const covered = cover && c.touch && !g.full;
   useEffect(() => {
-    useGame.setState({ paused: panel !== "" });
+    useGame.setState({ paused: panel !== "" || covered });
     return () => useGame.setState({ paused: false });
-  }, [panel]);
+  }, [panel, covered]);
+  useEffect(() => {
+    // Leaving the browser's full screen (a back swipe, Esc) leaves full-screen play too.
+    const onChange = () => {
+      if (!document.fullscreenElement && askedFullscreen) {
+        askedFullscreen = false;
+        useGame.setState({ full: false });
+      }
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const ring = SPELL_ORDER.length + (c.auto ? 0 : 1);
+  const helpKeys = c.touch
+    ? (["game.touchHelp1", "game.touchHelp2", "game.touchHelp3", "game.helpText3", "game.helpText4", "game.touchHelp4", "game.helpText6"] as const)
+    : (["1", "2", "3", "4", "5", "6", "7"] as const).map((n) => `game.helpText${n}` as const);
   const heartFull = p.story.heart >= HEART.max;
   const sp = storyParams(t, p.story);
 
   return (
     <div
-      className={`game-hud${hurt ? " hurt" : ""}`}
+      className={`game-hud${hurt ? " hurt" : ""}${c.touch ? " touch" : ""}${c.hand === "left" ? " hand-left" : ""}${c.auto ? " auto" : ""}`}
       data-testid="game-hud"
+      data-touch={c.touch ? "1" : "0"}
+      data-auto={c.auto ? "1" : "0"}
+      data-full={g.full ? "1" : "0"}
       data-score={p.score}
       data-coins={p.coins}
       data-hearts={g.hearts}
@@ -103,13 +152,22 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
         <span className="score" title={t("game.best", { score: String(p.best) })}>
           {t("game.score")} <b>{p.score.toLocaleString()}</b>
         </span>
+        {!c.touch && (
         <span className="hud-buttons">
           <button type="button" onClick={() => setPanel(panel === "book" ? "" : "book")} aria-label={t("story.book")} data-testid="wish-book-open">📖</button>
           <button type="button" onClick={() => setPanel(panel === "shop" ? "" : "shop")} aria-label={t("game.shop")} data-testid="game-shop">🛍️</button>
           <button type="button" onClick={() => setPanel(panel === "help" ? "" : "help")} aria-label={t("game.help")}>❓</button>
           <button type="button" onClick={() => g.setSfx(!g.sfx)} aria-pressed={g.sfx} aria-label={t("game.sound")}>{g.sfx ? "🔊" : "🔈"}</button>
+          <button type="button" onClick={() => setFullscreen(!g.full)} aria-pressed={g.full} aria-label={t(g.full ? "game.exitFull" : "game.full")} data-testid="game-full">{g.full ? "🗗" : "⛶"}</button>
         </span>
+        )}
       </div>
+
+      {c.touch && (
+        <button type="button" className="hud-menu-button" onClick={() => setPanel(panel === "menu" ? "" : "menu")} aria-label={t("game.menu")} aria-expanded={panel === "menu"} data-testid="game-menu">
+          ☰
+        </button>
+      )}
 
       {g.boss ? (
         <div className="hud-boss">
@@ -147,7 +205,7 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
         ))}
       </div>
 
-      <div className="hud-spells" role="toolbar" aria-label={t("game.spells")}>
+      <div className={c.touch ? "hud-spells wheel" : "hud-spells"} role="toolbar" aria-label={t("game.spells")} data-testid="spell-bar">
         {SPELL_ORDER.map((id, i) => {
           const s = SPELLS[id];
           const locked = !known.includes(id);
@@ -157,33 +215,43 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
               key={id}
               type="button"
               className={`spell${g.spell === id ? " on" : ""}${locked ? " locked" : ""}${g.mana < s.mana ? " dry" : ""}`}
+              style={c.touch ? wheelSpot(i, ring, c.hand) : undefined}
               onClick={() => activeGame()?.choose(id)}
               title={`${t(`game.spell.${id}` as MessageKey)} — ${t(`game.spellHint.${id}` as MessageKey)}`}
               data-spell={id}
               aria-pressed={g.spell === id}
             >
               <span className="icon">{locked ? "🔒" : s.icon}</span>
-              <span className="key">{i + 1}</span>
+              {!c.touch && <span className="key">{i + 1}</span>}
               {s.mana > 0 && <span className="cost">{s.mana}</span>}
               {locked && <span className="lv">{t("game.level", { level: String(s.unlock) })}</span>}
               {left > 0 && <span className="cool" style={{ height: `${Math.min(100, (100 * left) / s.cooldown)}%` }} />}
             </button>
           );
         })}
-        <button type="button" className="spell cast" onClick={() => activeGame()?.castSelected()} data-testid="game-cast" title={t("game.castHint")}>
-          <span className="icon">🪄</span>
-          <span className="label">{t("game.cast")}</span>
-        </button>
+        {!c.auto && (
+          <button
+            type="button"
+            className={`spell cast${c.touch ? " middle" : ""}`}
+            onClick={() => activeGame()?.castSelected()}
+            data-testid="game-cast"
+            title={t("game.castHint")}
+          >
+            <span className="icon">🪄</span>
+            <span className="label">{t("game.cast")}</span>
+          </button>
+        )}
         <button
           type="button"
-          className={`spell burst${heartFull ? " ready" : " dry"}`}
+          className={`spell burst${heartFull ? " ready" : " dry"}${c.touch && c.auto ? " middle" : ""}`}
+          style={c.touch && !c.auto ? wheelSpot(ring - 1, ring, c.hand) : undefined}
           onClick={() => activeGame()?.wishBurst()}
           disabled={!heartFull}
           data-testid="wish-burst"
           title={heartFull ? t("story.burst") : t("story.heartHint", sp)}
         >
           <span className="icon">💖</span>
-          <span className="key">E</span>
+          {!c.touch && <span className="key">E</span>}
           <span className="label">{t("story.burst")}</span>
         </button>
       </div>
@@ -271,14 +339,63 @@ export function GameHud({ t, world }: { t: T; world: boolean }) {
         </div>
       )}
       {panel === "book" && <WishBook t={t} onClose={() => setPanel("")} />}
+      {panel === "menu" && (
+        <div className="hud-panel hud-menu" role="dialog" aria-label={t("game.menu")} data-testid="game-menu-panel">
+          <div className="grid">
+            <button type="button" onClick={() => setPanel("book")} data-testid="wish-book-open">📖<span>{t("story.book")}</span></button>
+            <button type="button" onClick={() => setPanel("shop")} data-testid="game-shop">🛍️<span>{t("game.shop")}</span></button>
+            <button type="button" onClick={() => setPanel("help")}>❓<span>{t("game.help")}</span></button>
+            <button type="button" onClick={() => g.setSfx(!g.sfx)} aria-pressed={g.sfx}>{g.sfx ? "🔊" : "🔈"}<span>{t("game.sound")}</span></button>
+            <button type="button" onClick={() => g.setControls({ auto: !c.auto })} aria-pressed={c.auto} data-testid="auto-cast">
+              {c.auto ? "🎯" : "🪄"}<span>{t(c.auto ? "game.autoOn" : "game.autoOff")}</span>
+            </button>
+            <button type="button" onClick={() => g.setControls({ hand: c.hand === "right" ? "left" : "right" })} data-testid="hand">
+              {c.hand === "right" ? "🫱" : "🫲"}<span>{t(c.hand === "right" ? "game.handRight" : "game.handLeft")}</span>
+            </button>
+            <button type="button" onClick={() => { setFullscreen(!g.full); setPanel(""); }} aria-pressed={g.full} data-testid="game-full">
+              {g.full ? "🗗" : "⛶"}<span>{t(g.full ? "game.exitFull" : "game.full")}</span>
+            </button>
+          </div>
+          <div className="row end">
+            <button type="button" className="chip on" onClick={() => setPanel("")}>
+              {t("game.close")}
+            </button>
+          </div>
+        </div>
+      )}
+      {covered && (
+        <div className="hud-cover" data-testid="play-cover">
+          <button
+            type="button"
+            className="play"
+            onClick={() => {
+              setCover(false);
+              setFullscreen(true);
+            }}
+            data-testid="play-full"
+          >
+            ▶ {t("game.playFull")}
+          </button>
+          <p>{t("game.playHint")}</p>
+          <button type="button" className="chip" onClick={() => setCover(false)} data-testid="play-here">
+            {t("game.playHere")}
+          </button>
+        </div>
+      )}
       {panel === "help" && (
         <div className="hud-panel" role="dialog" aria-label={t("game.help")}>
           <h3>✨ {t("game.title")}</h3>
           <ol>
-            {(["1", "2", "3", "4", "5", "6", "7"] as const).map((n) => (
-              <li key={n}>{t(`game.helpText${n}` as MessageKey)}</li>
+            {helpKeys.map((k) => (
+              <li key={k}>{t(k as MessageKey)}</li>
             ))}
           </ol>
+          {!c.touch && (
+            <label className="row toggle">
+              <input type="checkbox" checked={c.auto} onChange={(e) => g.setControls({ auto: e.target.checked })} data-testid="auto-cast" />
+              {t("game.autoCast")} <small>{t("game.autoCastHint")}</small>
+            </label>
+          )}
           <div className="row end">
             <button type="button" className="chip on" onClick={() => setPanel("")}>
               {t("game.close")}

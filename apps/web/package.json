@@ -9,6 +9,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "node e2e/room-models.e2e.cjs",
+    "e2e:mobile": "node e2e/mobile.e2e.cjs",
     "gen:api": "openapi-typescript ../../packages/contracts/openapi.json -o src/api/schema.d.ts",
     "build:factory": "vite build -c vite.factory.config.ts"
   },

@@ -26,6 +26,8 @@ import {
 import { createPostFx, pickQuality, type PostFx } from "./postfx";
 import { loadItemModel, loadManifest, resolveModelUrl, type ModelManifest } from "./models";
 import { GameLayer } from "../game/layer";
+import { TouchPad } from "../game/touch";
+import { useGame } from "../game/store";
 
 /** Pastel palette for placeholder props. */
 const ITEM_COLORS: Record<string, number> = {
@@ -186,6 +188,13 @@ export function RoomScene({
   const [lastEffect, setLastEffect] = useState("");
   const [bubble, setBubble] = useState("");
   const [itemStats, setItemStats] = useState({ models: 0, placeholders: 0 });
+  /** Full-screen play on phones and tablets (the game HUD's ⛶ button). */
+  const full = useGame((s) => game && s.full);
+  useEffect(() => {
+    if (!full) return;
+    document.body.classList.add("playing");
+    return () => document.body.classList.remove("playing");
+  }, [full]);
 
   const burst = (kind: ReturnType<typeof burstFor>) => {
     const a = avatarRef.current;
@@ -217,7 +226,8 @@ export function RoomScene({
     if (!manifest || kit === undefined) return;
     const el = mount.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    // Phones and tablets: a little under their full pixel density keeps the frame rate up and the battery cool.
+    renderer.setPixelRatio(Math.min(useGame.getState().controls.touch ? 1.75 : 2, window.devicePixelRatio));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
@@ -240,6 +250,10 @@ export function RoomScene({
     controls.maxPolarAngle = 1.32;
     controls.minAzimuthAngle = -0.75;
     controls.maxAzimuthAngle = 0.75;
+    if (game) {
+      // In the game one finger walks (game/touch.ts); two fingers turn and zoom the view.
+      controls.touches = { ONE: -1 as unknown as THREE.TOUCH, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    }
     controls.update();
     const hemi = new THREE.HemisphereLight(0xfff6fb, 0xf3d6e4, 1.2);
     scene.add(hemi);
@@ -389,6 +403,7 @@ export function RoomScene({
         camera,
       );
       if (moved > 6) return; // that was a drag to look around
+      if (pad?.consumed()) return; // the thumb stick or a flick, not a tap
       if (gameRef.current?.tap(raycaster)) return; // a monster, the pet, a reward or a prop
       if (!raycaster.intersectObject(a.object, true).length) {
         const e = envRef.current;
@@ -435,6 +450,15 @@ export function RoomScene({
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointermove", onMove);
     renderer.domElement.addEventListener("click", onClick);
+    const pad = game
+      ? new TouchPad(renderer.domElement, {
+          canMove: () => gameRef.current?.canMove() ?? false,
+          stick: (x, y) => gameRef.current?.stick(x, y),
+          dash: (x, y) => {
+            if (gameRef.current?.dash(x, y)) setLastGesture("dash:flick");
+          },
+        })
+      : null;
 
     const resize = () => {
       const w = el.clientWidth;
@@ -447,6 +471,9 @@ export function RoomScene({
     };
     resize();
     window.addEventListener("resize", resize);
+    // The scene also changes size without the window doing so (full-screen play, a phone turning).
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => resize());
+    observer?.observe(el);
 
     const timer = new THREE.Timer();
     const step = new THREE.Vector3();
@@ -537,6 +564,11 @@ export function RoomScene({
           pathRef.current = [];
         },
         canvas: renderer.domElement,
+        moving: () => {
+          const a = avatarRef.current;
+          if (!a) return false;
+          return pathRef.current.length > 0 || Math.hypot(targetRef.current.x - a.object.position.x, targetRef.current.z - a.object.position.z) > 0.05;
+        },
         snapshot: () => {
           // Draw a fresh frame and read it back in the same task (no preserveDrawingBuffer needed).
           fx.render();
@@ -555,6 +587,8 @@ export function RoomScene({
       gameRef.current = null;
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", resize);
+      observer?.disconnect();
+      pad?.dispose();
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointermove", onMove);
@@ -775,7 +809,7 @@ export function RoomScene({
   return (
     <div
       ref={mount}
-      className="scene"
+      className={full ? "scene full" : "scene"}
       data-avatar={avatarKind}
       data-environment={env ? (room?.environment ?? DEFAULT_ENVIRONMENT) : ""}
       data-fx={fxQuality}

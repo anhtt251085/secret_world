@@ -58,6 +58,24 @@ export interface GameHost {
   canvas?: HTMLCanvasElement;
   /** A picture of the scene right now (data: URL), for postcards. */
   snapshot?(): string | null;
+  /** The character is still walking to a tapped spot (auto-cast waits until they stand still). */
+  moving?(): boolean;
+}
+
+/** One-thumb play (game/touch.ts): dash speed, length and rest, and how long to stand before auto-casting. */
+export const DASH = { speed: 9, seconds: 0.2, rest: 0.7, grace: 0.45 };
+export const AUTO_CAST_AFTER = 0.18;
+/** Metres around a Grumble's middle that still count as tapping it (fingers are bigger than cursors). */
+export const TAP_SLACK = 0.55;
+
+/** A short buzz on phones that can (Android); quiet when sounds are off. */
+export function buzz(ms: number): void {
+  if (!useGame.getState().sfx) return;
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* no vibration here */
+  }
 }
 
 interface Monster {
@@ -178,6 +196,15 @@ export class GameLayer {
   private pending: { spell: SpellId; target: Monster } | null = null;
   private keys = new Set<string>();
   private keyWalking = false;
+  /** The thumb stick's push, screen space (x right, y down), length 0..1. */
+  private stickV = { x: 0, y: 0 };
+  /** The Grumble the player tapped: auto-cast aims at it while it is in range. */
+  private lock: Monster | null = null;
+  private stillFor = 0;
+  private dashLeft = 0;
+  private dashDir = new THREE.Vector3();
+  private dashReady = 0;
+  private heroShown = 0;
   private faintedAt = 0;
   private sceneryCool = new Map<string, number>();
   private chestOpened = new Set<string>();
@@ -319,9 +346,25 @@ export class GameLayer {
       if (!opaqueAt(hit.object as THREE.Mesh, hit.uv)) continue;
       const m = this.monsters.find((x) => x.card === hit.object);
       if (m) {
-        this.cast(useGame.getState().spell, m);
+        this.aimAt(m);
         return true;
       }
+    }
+    // A finger that lands just beside a Grumble still means that Grumble.
+    let near: Monster | null = null;
+    let best = Infinity;
+    for (const m of this.monsters) {
+      if (m.state === "calm" || m.state === "spawn") continue;
+      const reach = TAP_SLACK + m.size * 0.35;
+      const d = ray.ray.distanceSqToPoint(this.center(m));
+      if (d < reach * reach && d < best) {
+        best = d;
+        near = m;
+      }
+    }
+    if (near) {
+      this.aimAt(near);
+      return true;
     }
     if (this.pet?.root.visible) {
       const hit = ray.intersectObject(this.pet.card, false)[0];
@@ -394,6 +437,45 @@ export class GameLayer {
     this.keys.delete(e.key.toLowerCase());
   };
   private onBlur = () => this.keys.clear();
+
+  /** A tapped Grumble becomes the target: cast at it now (walking closer if needed), and keep aiming at it. */
+  private aimAt(m: Monster) {
+    this.lock = m;
+    this.cast(useGame.getState().spell, m);
+  }
+
+  /** The thumb stick (game/touch.ts): screen-space push, (0, 0) to let go. */
+  stick(x: number, y: number): void {
+    this.stickV = { x, y };
+  }
+
+  /** Whether the thumb may move the character now. */
+  canMove(): boolean {
+    const s = useGame.getState();
+    return s.phase === "play" && !s.dialog && !s.postcard && !s.paused;
+  }
+
+  /** A quick hop in a screen direction that nothing can hit (a flick on phones). */
+  dash(x: number, y: number): boolean {
+    const a = this.host.avatar();
+    if (!a || !this.canMove() || this.now < this.dashReady) return false;
+    const right = tmp2.setFromMatrixColumn(this.host.camera.matrixWorld, 0).setY(0).normalize();
+    const back = tmp.setFromMatrixColumn(this.host.camera.matrixWorld, 2).setY(0).normalize();
+    this.dashDir.set(0, 0, 0).addScaledVector(right, x).addScaledVector(back, y).setY(0);
+    if (this.dashDir.lengthSq() < 1e-6) return false;
+    this.dashDir.normalize();
+    this.dashLeft = DASH.seconds;
+    this.dashReady = this.now + DASH.seconds + DASH.rest;
+    this.graceUntil = Math.max(this.graceUntil, this.now + DASH.grace);
+    this.pending = null;
+    this.host.stop();
+    a.object.rotation.y = Math.atan2(this.dashDir.x, this.dashDir.z);
+    a.playGesture("hop");
+    this.puff(a.object.position.clone(), 0.6);
+    playSfx("dash");
+    buzz(12);
+    return true;
+  }
 
   /** Pick a spell from the bar or the keys; the burst goes off at once. */
   choose(id: SpellId): void {
@@ -800,6 +882,7 @@ export class GameLayer {
     this.text(mult > 1 ? `+${points} x${mult}` : `+${points}`, head, "#ffb020");
     this.host.effects.burst("hearts", head, m.boss ? 12 : 5);
     playSfx("calm");
+    buzz(15);
     const after = levelFor(useGame.getState().progress.xp);
     if (after > before) this.levelUp(after);
     this.story.calmed();
@@ -840,6 +923,7 @@ export class GameLayer {
     if (m.bubble) (m.bubble.material as THREE.Material).dispose();
     this.monsters = this.monsters.filter((x) => x !== m);
     if (this.pending?.target === m) this.pending = null;
+    if (this.lock === m) this.lock = null;
   }
 
   private updateMonsters(dt: number, a: Avatar, env: Environment) {
@@ -1095,6 +1179,7 @@ export class GameLayer {
     useGame.setState({ hearts, hurtAt: performance.now(), combo: 0 });
     this.chain = 0;
     playSfx("hurt");
+    buzz(40);
     if (a) {
       a.playGesture("hop");
       a.setEmotion("surprise");
@@ -1533,23 +1618,46 @@ export class GameLayer {
     if (s.phase === "fainted" && this.now - this.faintedAt > 2.6) this.wakeUp();
     this.story.update(dt);
     const talking = !!s.dialog || !!s.postcard || s.paused;
-    // Keyboard walking, relative to the camera.
-    if (this.keys.size && s.phase === "play" && !talking) {
-      const k = this.keys;
-      const x = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0);
-      const z = (k.has("s") || k.has("arrowdown") ? 1 : 0) - (k.has("w") || k.has("arrowup") ? 1 : 0);
-      if (x || z) {
-        const right = tmp2.setFromMatrixColumn(this.host.camera.matrixWorld, 0).setY(0).normalize();
-        const back = new THREE.Vector3().setFromMatrixColumn(this.host.camera.matrixWorld, 2).setY(0).normalize();
-        const goal = a.object.position.clone().addScaledVector(right, x * 0.7).addScaledVector(back, z * 0.7);
-        env.clamp(goal, 0.3);
-        this.host.walkTo(goal);
-        this.keyWalking = true;
-        this.pending = null;
-      }
+    // A dash: a quick slide nothing can hit.
+    if (this.dashLeft > 0) {
+      const step = Math.min(this.dashLeft, dt);
+      this.dashLeft -= step;
+      const p = a.object.position.clone().addScaledVector(this.dashDir, DASH.speed * step);
+      env.clamp(p, 0.3);
+      this.host.teleport(p);
+      if (this.random() < 0.6) this.spark(p.clone().setY(0.3), "#ffd1ea", new THREE.Vector3(0, 0.8, 0), 0.4, 0.25);
+    }
+    // Walking with the keys or the thumb stick, relative to the camera.
+    const k = this.keys;
+    let x = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0);
+    let z = (k.has("s") || k.has("arrowdown") ? 1 : 0) - (k.has("w") || k.has("arrowup") ? 1 : 0);
+    let push = x || z ? 1 : 0;
+    if (!push && (this.stickV.x || this.stickV.y)) {
+      x = this.stickV.x;
+      z = this.stickV.y;
+      push = Math.hypot(x, z);
+    }
+    if (push > 0.12 && s.phase === "play" && !talking && this.dashLeft <= 0) {
+      const right = tmp2.setFromMatrixColumn(this.host.camera.matrixWorld, 0).setY(0).normalize();
+      const back = new THREE.Vector3().setFromMatrixColumn(this.host.camera.matrixWorld, 2).setY(0).normalize();
+      const dir = right.multiplyScalar(x).addScaledVector(back, z).setY(0).normalize();
+      // A light push walks slowly (the walk eases in near its goal), a full push at full pace.
+      const goal = a.object.position.clone().addScaledVector(dir, 0.25 + 0.5 * Math.min(1, push));
+      env.clamp(goal, 0.3);
+      this.host.walkTo(goal);
+      this.keyWalking = true;
+      this.pending = null;
     } else if (this.keyWalking) {
       this.keyWalking = false;
       this.host.stop();
+    }
+    // Standing still casts by itself (phones; see Controls.auto).
+    if (s.controls.auto && s.phase === "play" && !talking) this.autoCast(dt, a);
+    // Where the character is, for tests and debugging.
+    if (this.now - this.heroShown > 0.2 && this.host.canvas?.parentElement) {
+      this.heroShown = this.now;
+      const p = a.object.position;
+      this.host.canvas.parentElement.dataset.hero = `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
     }
     // A cast waiting for the character to get close enough.
     if (this.pending && !talking) {
@@ -1592,6 +1700,44 @@ export class GameLayer {
     // Save now and then (progress also saves on stars and in the shop).
     if (this.dirty && this.now - this.savedAt > 3) this.save();
     useGame.setState((st) => (st.monsters === this.monsters.length ? st : { monsters: this.monsters.length }));
+  }
+
+  /**
+   * Auto-cast: once the character has stood still for a moment, the chosen spell (or a Spark while it is
+   * cooling down or short of mana) goes to the tapped Grumble if it is in range, else the nearest one.
+   * Only casts that can happen right now: no walking closer, no "no target" or "no mana" messages.
+   */
+  private autoCast(dt: number, a: Avatar) {
+    const moving = this.keyWalking || this.dashLeft > 0 || !!this.pending || !!this.host.moving?.();
+    if (moving || !this.world) {
+      this.stillFor = 0;
+      return;
+    }
+    this.stillFor += dt;
+    if (this.stillFor < AUTO_CAST_AFTER) return;
+    const s = useGame.getState();
+    const known = spellsAt(levelFor(s.progress.xp));
+    const nowMs = performance.now();
+    const at = a.object.position;
+    const ready = (id: SpellId) => known.includes(id) && (s.readyAt[id] ?? 0) <= nowMs && this.mana >= SPELLS[id].mana;
+    const alive = (m: Monster | null): m is Monster => !!m && this.monsters.includes(m) && m.state !== "calm" && m.state !== "spawn";
+    const targetFor = (id: SpellId): Monster | "area" | null => {
+      const sp = SPELLS[id];
+      if (sp.kind === "burst") {
+        const r = sp.radius ?? 2.5;
+        return this.monsters.some((m) => alive(m) && m.root.position.distanceTo(at) < r + m.size * 0.3) ? "area" : null;
+      }
+      if (alive(this.lock) && this.lock.root.position.distanceTo(at) <= sp.range) return this.lock;
+      const t = this.autoTarget(at, sp.range);
+      return t && t.root.position.distanceTo(at) <= sp.range ? t : null;
+    };
+    for (const id of [s.spell, "spark"] as SpellId[]) {
+      if (!ready(id)) continue;
+      const t = targetFor(id);
+      if (!t) continue;
+      this.cast(id, t === "area" ? undefined : t);
+      return;
+    }
   }
 
   private patch(fn: (p: ReturnType<typeof useGame.getState>["progress"]) => ReturnType<typeof useGame.getState>["progress"]) {

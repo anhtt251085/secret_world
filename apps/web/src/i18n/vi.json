@@ -324,5 +324,21 @@
   "story.island.env_cloud_kingdom": "Vương quốc Mây",
   "story.island.env_neon_city": "Thành phố Neon",
   "story.island.env_neon_rain": "Khu Mưa Neon",
-  "game.helpText7": "Trò chuyện hoặc xoa đầu nhân vật để nạp Ánh Tim. Khi đầy, 💖 Bùng Nổ Ước Nguyện (E) làm mọi thứ xung quanh vui lên."
+  "game.helpText7": "Trò chuyện hoặc xoa đầu nhân vật để nạp Ánh Tim. Khi đầy, 💖 Bùng Nổ Ước Nguyện (E) làm mọi thứ xung quanh vui lên.",
+  "game.menu": "Menu",
+  "game.full": "Toàn màn hình",
+  "game.exitFull": "Thoát toàn màn hình",
+  "game.autoCast": "Tự niệm phép",
+  "game.autoCastHint": "Đứng yên là bé tự niệm phép vào Grumble gần nhất.",
+  "game.autoOn": "Tự niệm phép: bật",
+  "game.autoOff": "Tự niệm phép: tắt",
+  "game.handRight": "Tay phải",
+  "game.handLeft": "Tay trái",
+  "game.playFull": "Chơi toàn màn hình",
+  "game.playHint": "Chơi bằng một ngón cái: vuốt để đi, đứng yên để niệm phép, hất nhanh để lướt.",
+  "game.playHere": "Chơi ở đây",
+  "game.touchHelp1": "Đặt ngón cái ở bất cứ đâu rồi vuốt: nhân vật đi theo hướng đó. Thả tay là dừng. Chạm nhanh để đi tới một chỗ hoặc chạm vào đồ vật.",
+  "game.touchHelp2": "Đứng yên là nhân vật tự niệm phép đã chọn vào Grumble gần nhất. Chạm vào một Grumble để nhắm vào nó.",
+  "game.touchHelp3": "Hất ngón cái thật nhanh để lướt: một cú nhảy ngắn không gì chạm tới được. Tuyệt để thoát vòng hồng của Thần Hộ Đảo!",
+  "game.touchHelp4": "Phép thuật nằm trên vòng xoay cạnh ngón cái, và 💖 Bùng Nổ Ước Nguyện sáng ở giữa khi Ánh Tim đầy. Hai ngón để xoay và phóng to góc nhìn; ☰ có cửa hàng, Sổ Ước Nguyện, âm thanh và cài đặt."
 }

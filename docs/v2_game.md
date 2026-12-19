@@ -41,16 +41,35 @@ their pets and the rooms and worlds the store sells. This document is the design
 
 ## 3. Controls
 
-| Action | Touch | Keyboard |
-| --- | --- | --- |
-| Walk | tap the floor | WASD / arrow keys (relative to the camera) |
-| Cast the chosen spell | tap a Grumble, or the 🪄 button (aims at a Grumble right next to her, else the King, else the nearest) | space bar |
-| Choose a spell | tap it in the spell bar (the burst goes off at once) | 1 to 4 |
-| Magic on furniture or scenery | tap it | — |
-| Pick up rewards | walk near them (the pet helps); tap one to walk to it | — |
-| Pet the pet | tap it | — |
+The game is made for phones and tablets first, played with one thumb: **move to dodge, stand still to
+cast**. Computers keep the keyboard and mouse. A device with a touch screen and no mouse gets the touch
+layout (`detectTouch` in `game/store.ts`; `?touch=1` or `?touch=0` in the address forces it).
 
-If the target is out of range, the character walks toward it and casts as soon as it is close enough.
+| Action | Phone / tablet (one thumb) | Keyboard and mouse |
+| --- | --- | --- |
+| Walk | put the thumb anywhere and slide: a floating stick appears under it; let go to stop. A quick tap walks to a spot | WASD / arrow keys (relative to the camera), or click the floor |
+| Cast | **automatic**: standing still for a moment casts the chosen spell at the target Grumble if it is in range, else the nearest one (a Grumble right next to the character first, then the Guardian) | space bar or the 🪄 button; auto-cast can be turned on in How to play |
+| Pick the target | tap a Grumble (a tap just beside it counts too); the target stays chosen until it is cheered up | click a Grumble |
+| Dash | flick the thumb fast: a 1.8 m hop that nothing can hit (longer than the Guardian ring's radius), then a short rest | — |
+| Choose a spell | the spell wheel in the thumb's corner (the chosen spell is ringed) | 1 to 4, or the spell bar |
+| Wish Burst | the big 💖 in the middle of the wheel (glows when Heartlight is full) | E |
+| Turn and zoom the view | two fingers | drag, scroll |
+| Shop, Wish Book, help, sound, settings | the ☰ button in the other bottom corner | the top-right buttons |
+
+Auto-cast only fires casts that can happen right now: when the chosen spell is cooling down or short of
+mana it uses Spark, and it never walks closer or shows "no target" messages. A light push on the stick
+walks slowly, a full push at full pace. Phones buzz briefly when the character is bumped, dashes or
+cheers a Grumble up (Android; quiet when sounds are off).
+
+If a tapped target is out of range, the character walks toward it and casts as soon as it is close enough.
+
+**Playing on a phone.** On touch devices the game first offers "Play full screen": the scene fills the
+screen (the browser's full screen where it allows it, otherwise the page), with room left for the notch
+and the home bar. Portrait (one hand) and landscape both work. The menu has a left-hand setting that
+mirrors the wheel and the ☰ button, and an auto-cast switch. The page can be added to the home screen
+(`public/manifest.webmanifest`, the app icons) and then opens without the browser bar. Code:
+`game/touch.ts` (the gestures), `GameLayer.stick/dash/autoCast` (`game/layer.ts`), the wheel and menu in
+`ui/GameHud.tsx`; checks in `e2e/mobile.e2e.cjs` (an emulated iPhone 13, held both ways, and an iPad).
 
 ## 4. The character
 

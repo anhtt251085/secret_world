@@ -324,5 +324,21 @@
   "story.island.env_cloud_kingdom": "the Cloud Kingdom",
   "story.island.env_neon_city": "Neon City",
   "story.island.env_neon_rain": "Neon Rain",
-  "game.helpText7": "Talk to your character or pat their head to fill Heartlight. When it is full, 💖 Wish Burst (E) cheers up everything nearby."
+  "game.helpText7": "Talk to your character or pat their head to fill Heartlight. When it is full, 💖 Wish Burst (E) cheers up everything nearby.",
+  "game.menu": "Menu",
+  "game.full": "Full screen",
+  "game.exitFull": "Leave full screen",
+  "game.autoCast": "Auto-cast",
+  "game.autoCastHint": "Standing still casts your spell at the nearest Grumble.",
+  "game.autoOn": "Auto-cast: on",
+  "game.autoOff": "Auto-cast: off",
+  "game.handRight": "Right hand",
+  "game.handLeft": "Left hand",
+  "game.playFull": "Play full screen",
+  "game.playHint": "Made for one thumb: slide to walk, stand still to cast, flick to dash.",
+  "game.playHere": "Play here",
+  "game.touchHelp1": "Put your thumb anywhere and slide: your character walks that way. Let go to stop. A quick tap walks to a spot or touches a thing.",
+  "game.touchHelp2": "Stand still and your character casts the chosen spell at the nearest Grumble all by themself. Tap a Grumble to make it the target.",
+  "game.touchHelp3": "Flick your thumb fast to dash: a quick hop nothing can hit. Perfect for leaving a Guardian's pink ring!",
+  "game.touchHelp4": "Spells sit in the wheel by your thumb, and 💖 Wish Burst glows in its middle when Heartlight is full. Two fingers turn and zoom the view; ☰ holds the shop, the Wish Book, sound and settings."
 }

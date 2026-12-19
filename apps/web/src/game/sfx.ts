@@ -5,7 +5,7 @@
 import { unlockAudio } from "../ui/voice";
 import { useGame } from "./store";
 
-export type Sfx = "cast" | "hit" | "calm" | "coin" | "gem" | "hurt" | "level" | "boss" | "star" | "fizzle" | "magic" | "pet" | "talk" | "chime";
+export type Sfx = "cast" | "hit" | "calm" | "coin" | "gem" | "hurt" | "level" | "boss" | "star" | "fizzle" | "magic" | "pet" | "talk" | "chime" | "dash";
 
 type Note = [freq: number, at: number, dur: number, type?: OscillatorType, gain?: number];
 
@@ -24,6 +24,7 @@ const SOUNDS: Record<Sfx, Note[]> = {
   pet: [[1318, 0, 0.07, "triangle", 0.5], [1760, 0.08, 0.1, "triangle", 0.5]],
   talk: [[880, 0, 0.05, "sine", 0.35], [1046, 0.05, 0.06, "sine", 0.3]],
   chime: [[1568, 0, 0.3, "sine", 0.6], [2093, 0.12, 0.4, "sine", 0.5], [2637, 0.24, 0.6, "sine", 0.4]],
+  dash: [[660, 0, 0.05, "triangle", 0.4], [990, 0.03, 0.06, "triangle", 0.35], [1480, 0.07, 0.08, "sine", 0.3]],
 };
 
 let last: Partial<Record<Sfx, number>> = {};

@@ -305,3 +305,95 @@ fieldset.look { border: 2px dashed #f3b6cc; border-radius: 14px; margin: 0 0 10p
   .story-text p { font-size: 14px; }
   .hud-spells .spell.burst { width: 54px; }
 }
+
+/* ---- Phones and tablets: one-thumb play (game/touch.ts, docs/v2_game.md) ---- */
+.scene { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; }
+.scene canvas { touch-action: none; }
+.game-hud button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.game-hud { --sa-t: 0px; --sa-r: 0px; --sa-b: 0px; --sa-l: 0px; }
+body.playing { overflow: hidden; overscroll-behavior: none; }
+.scene.full {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; z-index: 1000; box-shadow: none;
+}
+.scene.full .game-hud {
+  --sa-t: env(safe-area-inset-top, 0px); --sa-r: env(safe-area-inset-right, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px); --sa-l: env(safe-area-inset-left, 0px);
+}
+.touch-stick {
+  position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, #ffffff40 0 55%, #ffffff22 56%); border: 3px solid #ffffffb0; box-shadow: 0 0 18px #ff8fb855;
+  opacity: 0; transition: opacity 0.12s;
+}
+.touch-stick[data-on="1"] { opacity: 1; }
+.touch-stick .knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, #ffd1e6); box-shadow: 0 3px 0 #ff9fc6, 0 4px 12px #8a3fc244;
+}
+
+.game-hud.touch .hud-tl { top: calc(8px + var(--sa-t)); left: calc(8px + var(--sa-l)); }
+.game-hud.touch .hud-tr { top: calc(8px + var(--sa-t)); right: calc(8px + var(--sa-r)); }
+.game-hud.touch .hud-boss, .game-hud.touch .hud-wave { top: calc(98px + var(--sa-t)); bottom: auto; width: min(76%, 340px); }
+.game-hud.touch .hud-wave.home { display: none; }
+.game-hud.touch .hud-objective { top: calc(140px + var(--sa-t)); left: calc(8px + var(--sa-l)); max-width: min(62%, 320px); }
+.game-hud.touch .hud-combo { top: 30%; }
+.game-hud.touch .hud-toasts { top: calc(180px + var(--sa-t)); }
+.game-hud.touch .hud-danger { bottom: auto; top: 40%; font-size: 16px; padding: 6px 18px; }
+
+/* The spell wheel: the big middle button in the thumb's corner, the spells on an arc around it (GameHud wheelSpot). */
+.game-hud.touch .hud-spells.wheel {
+  left: auto; right: calc(16px + var(--sa-r)); bottom: calc(16px + var(--sa-b)); transform: none;
+  width: 80px; height: 80px; display: block; pointer-events: none;
+}
+.game-hud.touch .wheel .spell {
+  position: absolute; right: 12px; bottom: 12px; width: 56px; height: 56px; border-radius: 50%; pointer-events: auto;
+  box-shadow: 0 3px 0 #ffd1e3, 0 4px 12px #8a3fc222;
+}
+.game-hud.touch .wheel .spell.on { outline-offset: 2px; }
+.game-hud.touch .wheel .spell .icon { font-size: 26px; }
+.game-hud.touch .wheel .spell .cost { right: 50%; transform: translateX(50%); bottom: -2px; }
+.game-hud.touch .wheel .spell .lv { bottom: 6px; font-size: 8px; }
+.game-hud.touch .wheel .spell.middle { right: 0; bottom: 0; width: 80px; height: 80px; flex-direction: column; }
+.game-hud.touch .wheel .spell.middle .icon { font-size: 32px; }
+.game-hud.touch .wheel .spell.middle .label { font-size: 9px; font-weight: 800; line-height: 1.1; max-width: 66px; }
+.game-hud.touch .wheel .spell.burst:not(.middle) .label { display: none; }
+.game-hud.touch.hand-left .hud-spells.wheel { right: auto; left: calc(16px + var(--sa-l)); }
+.game-hud.touch.hand-left .wheel .spell { right: auto; left: 12px; }
+.game-hud.touch.hand-left .wheel .spell.middle { left: 0; }
+
+.hud-menu-button {
+  position: absolute; left: calc(14px + var(--sa-l)); bottom: calc(20px + var(--sa-b)); width: 52px; height: 52px; padding: 0;
+  border-radius: 50%; background: #fffffff0; color: #5b4150; font-size: 24px; box-shadow: 0 3px 0 #ffd1e3, 0 4px 12px #8a3fc222;
+}
+.game-hud.touch.hand-left .hud-menu-button { left: auto; right: calc(14px + var(--sa-r)); }
+.hud-menu .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hud-menu .grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; min-height: 76px; font-size: 26px;
+  background: #fff; color: #5b4150; border-radius: 18px; box-shadow: 0 3px 0 #ffd1e3;
+}
+.hud-menu .grid button span { font-size: 11px; line-height: 1.2; }
+.hud-menu .grid button[aria-pressed="true"] { background: #fff3fa; outline: 2px solid #ff8fb8; }
+.hud-panel label.toggle { display: flex; flex-direction: row; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; font-weight: 700; }
+.hud-panel label.toggle small { font-weight: 400; color: #a08494; flex-basis: 100%; }
+.game-hud.touch .hud-panel { max-height: calc(100% - 24px - var(--sa-t) - var(--sa-b)); width: min(94%, 440px); }
+
+.hud-cover {
+  position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: radial-gradient(circle at 50% 45%, #fff7fbcc, #ffe1eeee); backdrop-filter: blur(3px); text-align: center; padding: 16px;
+}
+.hud-cover .play {
+  font-size: 22px; padding: 16px 30px; background: linear-gradient(135deg, #ff6fae, #b99bff); box-shadow: 0 5px 0 #c27ad8;
+  animation: heart-glow 1.6s ease-in-out infinite;
+}
+.hud-cover p { margin: 0; max-width: 300px; font-weight: 700; color: #8a5d7a; line-height: 1.4; }
+.hud-cover .chip { background: #fff; color: #8a5d7a; box-shadow: 0 2px 0 #ffd1e3; padding: 6px 16px; font-size: 14px; }
+
+/* Phones held sideways: less room top to bottom. */
+@media (max-height: 500px) {
+  .game-hud.touch .hud-tl { flex-direction: row; flex-wrap: wrap; max-width: 46%; align-items: center; }
+  .game-hud.touch .hud-boss, .game-hud.touch .hud-wave { top: calc(8px + var(--sa-t)); width: min(30%, 260px); }
+  .game-hud.touch .hud-objective { top: calc(64px + var(--sa-t)); }
+  .game-hud.touch .hud-toasts { top: calc(100px + var(--sa-t)); }
+  .game-hud.touch .story-dialog { bottom: 8px; padding: 8px 12px; }
+  .game-hud.touch .story-portrait { width: 48px; height: 48px; }
+  .game-hud.touch .story-line { min-height: 52px; }
+}

@@ -89,6 +89,11 @@ Chibi anime characters and a 2.5D world. See `docs/v2_plan.md`.
   sparkles and shields (Puffbun, Kitsune, Dragonling, Chick), a shop with upgrades, home magic on the
   furniture, sound effects, and a HUD in English, Japanese and Vietnamese. Saved on the device. Walk with
   WASD or arrows, spells 1 to 4, Space to cast, or tap. In the app and the factory demo.
+- Made for phones and tablets, played with one thumb: a floating thumb stick, auto-cast when standing
+  still, a flick to dash out of danger, taps beside a Grumble that still count, a spell wheel in the
+  thumb's corner with Wish Burst in its middle, one ☰ menu (with left-hand and auto-cast settings),
+  two-finger camera, full-screen play that fits around notches in portrait and landscape, short buzzes,
+  and a home-screen app icon. Keyboard and mouse play is unchanged (`docs/v2_game.md` §3).
 - Wishlight, the story of the game (`docs/v2_story.md`: who it is for, the values and selling points, the
   world, the cast, the first 15 minutes, money and metrics). Your little self wakes in the Nest, you name it
   and tell it your name, a fallen wish-star called Pip crashes in, and the grey Hush drains the room; your

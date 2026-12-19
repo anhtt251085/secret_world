@@ -55,6 +55,11 @@ export interface GameView {
   postcard: { sku: string; image: string } | null;
   /** A panel (shop, Wish Book, help) is open: the world holds still. */
   paused: boolean;
+  /** How the game is played on this device (game/touch.ts); remembered between visits. */
+  controls: Controls;
+  /** The scene fills the whole screen (phones and tablets). */
+  full: boolean;
+  setControls(c: Partial<Controls>): void;
   select(spell: SpellId): void;
   buy(which: keyof Upgrades): boolean;
   choosePet(pet: PetId): void;
@@ -62,6 +67,48 @@ export interface GameView {
   save(): void;
   reset(): void;
   setSfx(on: boolean): void;
+}
+
+export interface Controls {
+  /** A touch screen: the thumb stick, the spell wheel and the one-button menu. */
+  touch: boolean;
+  /** Standing still casts the chosen spell at the nearest Grumble in range. */
+  auto: boolean;
+  /** Which thumb holds the phone: the spell wheel sits on that side. */
+  hand: "right" | "left";
+}
+
+export const CONTROLS_KEY = "tla.controls.v1";
+
+/** Phones and tablets (a coarse pointer, or a touch screen and no mouse) get the touch layout and auto-cast. */
+export function detectTouch(): boolean {
+  if (typeof window === "undefined") return false;
+  const forced = new URLSearchParams(window.location?.search ?? "").get("touch");
+  if (forced === "1" || forced === "0") return forced === "1";
+  const q = (s: string) => typeof window.matchMedia === "function" && window.matchMedia(s).matches;
+  return q("(pointer: coarse)") || (q("(hover: none)") && (navigator.maxTouchPoints ?? 0) > 0);
+}
+
+export function parseControls(raw: string | null, touch: boolean): Controls {
+  const base: Controls = { touch, auto: touch, hand: "right" };
+  try {
+    const v = raw ? (JSON.parse(raw) as Partial<Controls>) : {};
+    return {
+      touch, // what the device is, never remembered
+      auto: typeof v.auto === "boolean" ? v.auto : base.auto,
+      hand: v.hand === "left" ? "left" : "right",
+    };
+  } catch {
+    return base;
+  }
+}
+
+function loadControls(): Controls {
+  try {
+    return parseControls(localStorage.getItem(CONTROLS_KEY), detectTouch());
+  } catch {
+    return parseControls(null, detectTouch());
+  }
 }
 
 function load(): Progress {
@@ -102,6 +149,17 @@ export const useGame = create<GameView>((set, get) => ({
   objective: null,
   postcard: null,
   paused: false,
+  controls: loadControls(),
+  full: false,
+  setControls(c) {
+    const controls = { ...get().controls, ...c };
+    try {
+      localStorage.setItem(CONTROLS_KEY, JSON.stringify({ auto: controls.auto, hand: controls.hand }));
+    } catch {
+      /* not remembered */
+    }
+    set({ controls });
+  },
   select: (spell) => set({ spell }),
   buy(which) {
     const p = get().progress;
